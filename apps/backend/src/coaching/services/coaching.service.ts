@@ -90,7 +90,7 @@ export class CoachingService implements CoachLinks, CoachingAdmin {
         name: account?.name ?? null,
         alias: link.alias,
         linkedAt: link.createdAt,
-        week: cycleWeek(programs[i].settings.startDate, today),
+        week: cycleWeek(programs[i].settings, today),
         lastWorkout: stats[i].lastWorkout,
         workouts7d: stats[i].workouts7d,
         maxPain14d: stats[i].maxPain14d,

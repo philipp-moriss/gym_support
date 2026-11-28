@@ -28,10 +28,7 @@ export function ProgramOverview({
   const { exercises, settings } = program
   const adaptive = adaptiveEntries(entries, settings.resetAt)
   const routes = useScopedRoutes()
-  const week = Math.min(
-    programWeek(settings.startDate, todayIso()),
-    CYCLE_WEEKS,
-  )
+  const week = Math.min(programWeek(settings, todayIso()), CYCLE_WEEKS)
   const byId = new Map(exercises.map((e) => [e.id, e]))
   const main = exercises.filter((e) => e.group === 'main')
   const extra = exercises.filter((e) => e.group === 'extra')

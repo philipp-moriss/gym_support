@@ -72,6 +72,11 @@ export interface WorkoutType {
 export interface Settings {
   /** Понедельник первой недели цикла */
   startDate: string
+  /**
+   * Цикл начат: была тренировка или старт задан руками. Нет — неделя 1, что
+   * бы ни было в startDate. В старом кэше поля нет — считаем начатым.
+   */
+  cycleStarted?: boolean
   /** Упражнение заменено альтернативой: bridge → bridge1 */
   swaps: Record<string, string>
   /** С этой даты записи снова влияют на подстройку весов; более ранние игнорируются */

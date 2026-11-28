@@ -14,7 +14,7 @@ export function PlanPage() {
   if (error) return <PageState error onRetry={retry} />
   if (!ready || !program) return <PageState />
   const { settings } = program
-  const week = programWeek(settings.startDate, todayIso())
+  const week = programWeek(settings, todayIso())
   const gymDays = settings.schedule.filter((d) => d.gym === 'yes').length
   return (
     <div className="flex flex-col gap-6">

@@ -6,6 +6,7 @@ import {
   type EntryInput,
 } from '@/entities/entry'
 import { api, isRetryable } from '@/shared/api'
+import { markCycleStarted } from './cycle'
 import { syncPending } from './sync'
 
 /**
@@ -46,6 +47,7 @@ export function useLogEntry() {
           : // Ушла в очередь: показываем её оттуда, временную убираем.
             old.filter((e) => e.id !== ctx?.tempId),
       )
+      if (saved) markCycleStarted(queryClient, saved.date)
       // Раз сеть была на секунду недоступна — заодно попробуем отправить старое.
       if (saved) void syncPending(queryClient)
     },

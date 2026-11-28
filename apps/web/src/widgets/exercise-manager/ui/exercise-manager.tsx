@@ -38,10 +38,7 @@ export function ExerciseManager({
   const { exercises, settings } = program
   const adaptive = adaptiveEntries(entries, settings.resetAt)
   const today = todayIso()
-  const shownWeek = Math.min(
-    programWeek(settings.startDate, todayIso()),
-    CYCLE_WEEKS,
-  )
+  const shownWeek = Math.min(programWeek(settings, todayIso()), CYCLE_WEEKS)
   const [editing, setEditing] = useState<string | 'new' | null>(null)
   const create = useCreateExercise()
   const update = useUpdateExercise()
@@ -60,8 +57,9 @@ export function ExerciseManager({
     <Card className="gap-5">
       <div className="flex flex-col gap-1">
         <p className="text-sm text-muted-foreground">
-          Меняй «последний вес» — недели пересчитаются сами, с округлением до
-          2,5 кг. Карандаш — подходы, повторы, дни и нюансы.
+          Рабочий вес растёт сам по твоим отметкам. План по неделям — свой на
+          каждую неделю; неделя 1 начинается с первой тренировки. Карандаш —
+          подходы, повторы, дни и нюансы.
         </p>
       </div>
 

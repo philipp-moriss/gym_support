@@ -50,7 +50,7 @@ export function Workout({
   const updateSettings = useUpdateSettings()
   const update = updateSettings.mutate
   const date = todayIso()
-  const week = programWeek(settings.startDate, date)
+  const week = programWeek(settings, date)
   const day = settings.schedule[weekday(date)] ?? {
     gym: 'no',
     title: 'Отдых',

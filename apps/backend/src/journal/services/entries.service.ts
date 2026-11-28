@@ -1,7 +1,12 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { MoreThanOrEqual, Repository } from 'typeorm';
-import type { JournalReader, JournalStats } from '../../shared';
+import {
+  PROGRAM,
+  type JournalReader,
+  type JournalStats,
+  type ProgramAccess,
+} from '../../shared';
 import type { CreateEntryDto, UpdateEntryDto } from '../dto/journal.dto';
 import { Entry } from '../entities/entry.entity';
 
@@ -44,7 +49,10 @@ const daysBefore = (today: string, days: number) => {
 
 @Injectable()
 export class EntriesService implements JournalReader {
-  constructor(@InjectRepository(Entry) private entries: Repository<Entry>) {}
+  constructor(
+    @InjectRepository(Entry) private entries: Repository<Entry>,
+    @Inject(PROGRAM) private program: ProgramAccess,
+  ) {}
 
   async history(userId: string, since?: string) {
     const rows = await this.entries.find({
@@ -94,10 +102,13 @@ export class EntriesService implements JournalReader {
     return rows.map(view);
   }
 
+  /** Тренировка; первая начинает цикл программы (неделя 1 — её неделя). */
   async create(userId: string, dto: CreateEntryDto) {
-    return view(
-      await this.entries.save(this.entries.create(this.toRow(userId, dto))),
+    const saved = await this.entries.save(
+      this.entries.create(this.toRow(userId, dto)),
     );
+    await this.program.startCycle(userId, saved.date);
+    return view(saved);
   }
 
   /** Правка записи: исправить вес, повторы, отметки, заметку. */

@@ -11,8 +11,15 @@ export const HISTORY_WEEKS = 12;
 
 const DAYS = ['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс'];
 
-/** Неделя цикла: с понедельника `startDate`, 1-я — первая. */
-export function cycleWeek(startDate: string, today: string) {
+/**
+ * Неделя цикла: с понедельника `startDate`, 1-я — первая. Пока цикл не начат
+ * (тренировок не было, старт не задан руками) — всегда 1-я.
+ */
+export function cycleWeek(
+  { startDate, cycleStarted }: { startDate: string; cycleStarted: boolean },
+  today: string,
+) {
+  if (!cycleStarted) return 1;
   const ms =
     Date.parse(`${today}T00:00:00Z`) - Date.parse(`${startDate}T00:00:00Z`);
   return Math.max(1, Math.floor(ms / (7 * 86_400_000)) + 1);

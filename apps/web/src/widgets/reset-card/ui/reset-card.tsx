@@ -17,7 +17,7 @@ export function ResetCard({
   program: Program
   entries: Entry[]
 }) {
-  const week = programWeek(program.settings.startDate, todayIso())
+  const week = programWeek(program.settings, todayIso())
   const goToWeek = useGoToWeek()
   const resetAll = useResetAll()
   const [pending, setPending] = useState<Pending>(null)

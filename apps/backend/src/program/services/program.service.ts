@@ -30,7 +30,10 @@ import {
   type FieldChange,
 } from './changes';
 
-/** Понедельник текущей недели по UTC: дальше клиент сдвигает старт сам. */
+/**
+ * Понедельник текущей недели по UTC — черновой старт: пока не было тренировки,
+ * неделя всё равно 1-я, а первая запись ставит старт на свою неделю (startCycle).
+ */
 const thisMonday = () => {
   const d = new Date();
   d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
@@ -47,8 +50,16 @@ const changeView = ({ userId: _userId, ...rest }: ProgramChange) => rest;
 const settingsView = ({
   userId: _userId,
   updatedAt: _u,
+  cycleStartedAt,
   ...rest
-}: ProgramSettings) => rest;
+}: ProgramSettings) => ({ ...rest, cycleStarted: cycleStartedAt !== null });
+
+/** Понедельник недели даты YYYY-MM-DD. */
+const mondayOf = (date: string) => {
+  const d = new Date(`${date}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
+  return d.toISOString().slice(0, 10);
+};
 
 /** Правки пишутся в журнал, только когда программу меняет не владелец. */
 const foreign = (userId: string, actor?: ProgramActor): actor is ProgramActor =>
@@ -156,7 +167,13 @@ export class ProgramService implements ProgramSeeder, ProgramAccess {
     actor?: ProgramActor,
   ) {
     const current = await this.getSettings(userId);
-    await this.settings.save({ ...current, ...dto });
+    await this.settings.save({
+      ...current,
+      ...dto,
+      // Старт задан руками — цикл начат, первая тренировка его не сдвинет.
+      ...(dto.startDate !== undefined &&
+        current.cycleStartedAt === null && { cycleStartedAt: new Date() }),
+    });
     const next = await this.getSettings(userId);
     if (foreign(userId, actor))
       await this.log(
@@ -167,6 +184,15 @@ export class ProgramService implements ProgramSeeder, ProgramAccess {
         diffSettings(current, next),
       );
     return settingsView(next);
+  }
+
+  async startCycle(userId: string, date: string) {
+    await this.settings
+      .createQueryBuilder()
+      .update(ProgramSettings)
+      .set({ startDate: mondayOf(date), cycleStartedAt: () => 'now()' })
+      .where('"userId" = :userId AND "cycleStartedAt" IS NULL', { userId })
+      .execute();
   }
 
   async createExercise(

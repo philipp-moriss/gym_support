@@ -37,6 +37,8 @@ export interface ProgramExerciseView {
 
 export interface ProgramSettingsView {
   startDate: string;
+  /** Цикл начат (была тренировка или старт задан руками); нет — неделя 1. */
+  cycleStarted: boolean;
   swaps: Record<string, string>;
   resetAt: string | null;
   schedule: {
@@ -99,4 +101,9 @@ export interface ProgramAccess {
   ): Promise<ProgramView>;
   /** Правки чужими руками, новые сверху. */
   listChanges(userId: string, limit?: number): Promise<ProgramChangeView[]>;
+  /**
+   * Первая тренировка начинает цикл: неделя 1 — с понедельника её недели.
+   * Если цикл уже начат (тренировкой или старт задан руками), ничего не меняет.
+   */
+  startCycle(userId: string, date: string): Promise<void>;
 }

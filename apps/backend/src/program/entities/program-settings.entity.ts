@@ -21,6 +21,14 @@ export class ProgramSettings {
   @Column({ type: 'date' })
   startDate: string;
 
+  /**
+   * Когда цикл начался: первая тренировка или старт, заданный руками. Пока
+   * `null`, неделя всегда 1-я — иначе вес, настроенный на неделю 1, на первой
+   * тренировке пришёл бы из недели, прошедшей с регистрации.
+   */
+  @Column({ type: 'timestamptz', nullable: true })
+  cycleStartedAt: Date | null;
+
   /** Упражнение заменено альтернативой: bridge → bridge1. */
   @Column({ type: 'jsonb', default: () => "'{}'" })
   swaps: Record<string, string>;

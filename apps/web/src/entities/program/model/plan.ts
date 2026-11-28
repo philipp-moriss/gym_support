@@ -4,15 +4,23 @@ import {
   type Progression,
   type ProgressionEntry,
 } from './progression'
-import type { Exercise, WeekPlan } from './types'
+import type { Exercise, Settings, WeekPlan } from './types'
 
 /** Неделя цикла для упражнений со своим планом на 4 недели. */
 export const CYCLE_WEEKS = 4
 
-/** Номер недели программы, начиная с 1. */
-export function programWeek(startIso: string, dateIso: string) {
+/**
+ * Номер недели программы, начиная с 1. Пока цикл не начат (первой тренировки
+ * не было) — всегда 1-я: вес, настроенный на неделю 1, и придёт на первой.
+ */
+export function programWeek(
+  settings: Pick<Settings, 'startDate' | 'cycleStarted'>,
+  dateIso: string,
+) {
+  if (settings.cycleStarted === false) return 1
   const days = Math.round(
-    (fromIso(dateIso).getTime() - fromIso(startIso).getTime()) / 86_400_000,
+    (fromIso(dateIso).getTime() - fromIso(settings.startDate).getTime()) /
+      86_400_000,
   )
   return Math.max(1, Math.floor(days / 7) + 1)
 }

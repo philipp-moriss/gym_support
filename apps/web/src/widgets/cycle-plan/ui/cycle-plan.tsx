@@ -20,7 +20,7 @@ export function CyclePlan({
 }) {
   const { settings, exercises } = program
   const update = useUpdateSettings().mutate
-  const week = programWeek(settings.startDate, todayIso())
+  const week = programWeek(settings, todayIso())
   const shownWeek = Math.min(week, CYCLE_WEEKS)
   const weekly = exercises.filter((e) => e.weeks).length
 

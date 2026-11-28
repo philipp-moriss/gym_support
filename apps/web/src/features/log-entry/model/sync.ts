@@ -1,6 +1,7 @@
 import type { QueryClient } from '@tanstack/react-query'
 import { entriesKey, pendingEntries, type Entry } from '@/entities/entry'
 import { api, isRetryable } from '@/shared/api'
+import { markCycleStarted } from './cycle'
 
 let running: Promise<void> | null = null
 
@@ -18,6 +19,7 @@ export function syncPending(queryClient: QueryClient) {
         queryClient.setQueryData<Entry[]>(entriesKey, (old) =>
           old ? [saved, ...old] : old,
         )
+        markCycleStarted(queryClient, saved.date)
       } catch (error) {
         if (isRetryable(error)) break
         pendingEntries.remove(item.id)

@@ -152,7 +152,7 @@ export class AnalysesService {
         this.notes.findOneBy({ clientId }),
       ]);
       const notes = note?.text ?? '';
-      const week = cycleWeek(program.settings.startDate, today);
+      const week = cycleWeek(program.settings, today);
 
       const journal = normalizeJournalAnalysis(
         await this.agent.run(
