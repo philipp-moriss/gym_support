@@ -17,12 +17,14 @@ import {
   CreateEntryDto,
   DraftsDto,
   ImportEntriesDto,
+  ParseJournalTextDto,
   UpdateActivityDto,
   UpdateEntryDto,
 } from '../dto/journal.dto';
 import { ActivitiesService } from '../services/activities.service';
 import { DraftsService } from '../services/drafts.service';
 import { EntriesService } from '../services/entries.service';
+import { JournalImportService } from '../services/journal-import.service';
 
 @ApiTags('journal')
 @ApiBearerAuth()
@@ -32,6 +34,7 @@ export class JournalController {
     private entries: EntriesService,
     private drafts: DraftsService,
     private activities: ActivitiesService,
+    private textImport: JournalImportService,
   ) {}
 
   /** Все записи, новые сверху. Тренер может читать дневник своего клиента. */
@@ -51,6 +54,17 @@ export class JournalController {
   @HttpCode(200)
   import(@CurrentUser() user: AuthUser, @Body() dto: ImportEntriesDto) {
     return this.entries.import(user.id, dto.entries);
+  }
+
+  /**
+   * Сделанные тренировки текстом → записи через ИИ, ничего не сохраняет.
+   * Сохраняют потом `entries/import` после превью. Тренеру закрыто, как и
+   * запись в дневник. `{ entries, unparsed, dropped, left }`.
+   */
+  @Post('import/parse')
+  @HttpCode(200)
+  parseText(@CurrentUser() user: AuthUser, @Body() dto: ParseJournalTextDto) {
+    return this.textImport.parse(user.id, dto.text, dto.today);
   }
 
   /** Исправить запись. */

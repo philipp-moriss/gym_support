@@ -15,6 +15,8 @@
 | `AI_AGENT_API_KEY` | ключ, уходит в заголовке `x-api-key` |
 | `AI_AGENT_INVOKE_JOURNAL_URL` | необязательно: отдельный агент для шага «Анализ дневника» |
 | `AI_AGENT_INVOKE_PROGRAM_URL` | необязательно: отдельный агент для шага «Правки программы» |
+| `AI_AGENT_IMPORT_AGENT_ID` | ID агента для разбора тренировок из текста: URL — общий `AI_AGENT_INVOKE_URL` с этим ID вместо своего |
+| `AI_AGENT_INVOKE_IMPORT_URL` | необязательно: полный URL агента разбора (важнее ID) |
 | `AI_DAILY_LIMIT` | анализов в сутки на тренера, по умолчанию 20; админ может задать своё |
 
 Если URL или ключа нет, анализ сразу получает статус `failed` с ошибкой «AI agent is not configured».

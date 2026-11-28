@@ -1,5 +1,6 @@
-/** Шаг 1 — анализ дневника, шаг 2 — правки программы. */
-export type PromptSlot = 'journal_analysis' | 'program_review'
+/** Анализ дневника и правки программы (тренер), разбор текста (программа, дневник). */
+export type PromptSlot =
+  'journal_analysis' | 'program_review' | 'program_import' | 'journal_import'
 
 export interface PromptInfo {
   slot: PromptSlot

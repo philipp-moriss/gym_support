@@ -1,11 +1,13 @@
 import type { CellValue, Workbook, Worksheet } from 'exceljs'
 import { legacyEffort, type EntryInput } from '@/entities/entry'
-import type { Exercise, Unit } from '@/entities/program'
+import type { Exercise, Muscle, Unit } from '@/entities/program'
 
 /** Строка дневника из файла, ещё без привязки к программе. */
 export type ParsedRow = Omit<EntryInput, 'exerciseId'> & {
   /** Из подписи «Планка (сек)»; нужна, если упражнение добавят в программу. */
   unit: Unit
+  /** Мышца от ИИ (разбор текста); нет — угадаем по названию. */
+  muscle?: Muscle | null
 }
 
 export class ImportError extends Error {}
@@ -192,15 +194,17 @@ export function matchExercises(rows: ParsedRow[], exercises: Exercise[]) {
     byName.set(normalize(ex.name), ex)
   }
   const unmatched = new Set<string>()
-  const entries: EntryInput[] = rows.map(({ unit: _unit, ...row }) => {
-    const ex = byName.get(normalize(row.exercise))
-    if (!ex) unmatched.add(row.exercise)
-    return {
-      ...row,
-      exercise: ex?.name ?? row.exercise,
-      exerciseId: ex?.id ?? null,
-    }
-  })
+  const entries: EntryInput[] = rows.map(
+    ({ unit: _unit, muscle: _m, ...row }) => {
+      const ex = byName.get(normalize(row.exercise))
+      if (!ex) unmatched.add(row.exercise)
+      return {
+        ...row,
+        exercise: ex?.name ?? row.exercise,
+        exerciseId: ex?.id ?? null,
+      }
+    },
+  )
   return { entries, unmatched: [...unmatched] }
 }
 

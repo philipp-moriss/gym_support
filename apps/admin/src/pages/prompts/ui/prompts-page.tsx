@@ -5,7 +5,12 @@ import { errorText } from '@/shared/api'
 import { PageHeader, PageState } from '@/shared/ui'
 
 /** Порядок шагов анализа: сначала дневник, потом правки программы. */
-const ORDER = ['journal_analysis', 'program_review']
+const ORDER = [
+  'journal_analysis',
+  'program_review',
+  'program_import',
+  'journal_import',
+]
 
 export function PromptsPage() {
   const { data, isPending, isError, error, refetch } = useQuery(promptsQuery())

@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, Pencil, Plus } from 'lucide-react'
+import { ArrowDown, ArrowUp, Pencil, Plus, Sparkles } from 'lucide-react'
 import { useState } from 'react'
 import { adaptiveEntries, type Entry } from '@/entities/entry'
 import {
@@ -21,6 +21,7 @@ import {
   useReorderExercises,
   useUpdateExercise,
 } from '@/features/edit-exercise'
+import { ImportProgram } from '@/features/import-program'
 import { cn, num, todayIso, weekdayShort } from '@/shared/lib'
 import { Button, Card, Stepper } from '@/shared/ui'
 
@@ -39,7 +40,7 @@ export function ExerciseManager({
   const adaptive = adaptiveEntries(entries, settings.resetAt)
   const today = todayIso()
   const shownWeek = Math.min(programWeek(settings, todayIso()), CYCLE_WEEKS)
-  const [editing, setEditing] = useState<string | 'new' | null>(null)
+  const [editing, setEditing] = useState<string | 'new' | 'import' | null>(null)
   const create = useCreateExercise()
   const update = useUpdateExercise()
   const remove = useDeleteExercise()
@@ -114,7 +115,14 @@ export function ExerciseManager({
         ),
       )}
 
-      {editing === 'new' ? (
+      {editing === 'import' ? (
+        <div className="rise rounded-md border-2 border-ink p-3">
+          <ImportProgram
+            onDone={() => setEditing(null)}
+            onCancel={() => setEditing(null)}
+          />
+        </div>
+      ) : editing === 'new' ? (
         <div className="rise flex flex-col gap-3 rounded-md border-2 border-ink p-3">
           <h3 className="display text-xl">Новое упражнение</h3>
           <ExerciseForm
@@ -128,14 +136,16 @@ export function ExerciseManager({
           />
         </div>
       ) : (
-        <Button
-          variant="outline"
-          className="self-start"
-          onClick={() => setEditing('new')}
-        >
-          <Plus />
-          Добавить упражнение
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" onClick={() => setEditing('new')}>
+            <Plus />
+            Добавить упражнение
+          </Button>
+          <Button variant="outline" onClick={() => setEditing('import')}>
+            <Sparkles />
+            Из текста
+          </Button>
+        </div>
       )}
     </Card>
   )

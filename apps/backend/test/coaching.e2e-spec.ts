@@ -279,6 +279,8 @@ describe('coaching flow (e2e)', () => {
     expect(prompts.body.map((p: { slot: string }) => p.slot)).toEqual([
       'journal_analysis',
       'program_review',
+      'program_import',
+      'journal_import',
     ]);
   });
 });

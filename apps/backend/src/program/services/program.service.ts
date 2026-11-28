@@ -24,6 +24,12 @@ import { ProgramChange } from '../entities/program-change.entity';
 import { ProgramSettings } from '../entities/program-settings.entity';
 import { templates } from '../templates';
 import {
+  normalizeImport,
+  stepFor,
+  type ImportedExercise,
+  type ImportedWorkout,
+} from './program-import';
+import {
   diffExercise,
   diffSettings,
   formatWeeks,
@@ -193,6 +199,97 @@ export class ProgramService implements ProgramSeeder, ProgramAccess {
       .set({ startDate: mondayOf(date), cycleStartedAt: () => 'now()' })
       .where('"userId" = :userId AND "cycleStartedAt" IS NULL', { userId })
       .execute();
+  }
+
+  /**
+   * Тренировки из текста (после превью) — в программу. Ничего не удаляем:
+   * упражнения добавляются в конец, с рабочим весом (без веса — растут
+   * повторы), замена — отдельным упражнением «замена для». Несколько
+   * тренировок — тренировки сплита; если сплита не было, раскладываем их
+   * по дням зала по кругу. Данные с клиента проверяются заново.
+   */
+  async applyImport(userId: string, workouts: unknown, actor?: ProgramActor) {
+    const draft = normalizeImport({ workouts });
+    await this.db.transaction(async (m) => {
+      const settings = await m.findOneByOrFail(ProgramSettings, { userId });
+      const before = structuredClone(settings);
+      const hadSplit = settings.workouts.length > 0;
+      const split = hadSplit || draft.workouts.length > 1;
+
+      // Тренировка с тем же названием уже есть — добавляем в неё.
+      const ids = split
+        ? draft.workouts.map((w) => {
+            const same = settings.workouts.find(
+              (t) => t.title.toLowerCase() === w.title.toLowerCase(),
+            );
+            if (same) return same.id;
+            const id = `imp-${randomBytes(4).toString('hex')}`;
+            settings.workouts.push({ id, title: w.title });
+            return id;
+          })
+        : draft.workouts.map(() => null);
+      if (split && !hadSplit) {
+        let i = 0;
+        settings.schedule = settings.schedule.map((d) =>
+          d.gym === 'yes' ? { ...d, workout: ids[i++ % ids.length] } : d,
+        );
+      }
+
+      const max: { max: number | null } | undefined = await m
+        .createQueryBuilder(Exercise, 'e')
+        .select('MAX(e.position)', 'max')
+        .where('e.userId = :userId', { userId })
+        .getRawOne();
+      let position = (max?.max ?? -1) + 1;
+      const rows: Exercise[] = [];
+      const add = (
+        e: ImportedExercise,
+        workout: string | null,
+        alternativeOf: string | null,
+      ) => {
+        const row = m.create(Exercise, {
+          id: `c-${randomBytes(6).toString('base64url')}`,
+          userId,
+          position: position++,
+          name: e.name,
+          short: e.short,
+          muscle: e.muscle,
+          group: 'main',
+          unit: e.unit,
+          perSide: e.perSide,
+          base: e.weight ?? 0,
+          baseSetAt: new Date(),
+          step: stepFor(e.weight ?? 0),
+          targetSets: e.sets,
+          repsMin: e.repsMin,
+          repsMax: e.repsMax,
+          weeks: null,
+          alternativeOf,
+          tips: e.tips,
+          workouts: workout ? [workout] : [],
+          days: [],
+        });
+        rows.push(row);
+        return row;
+      };
+      draft.workouts.forEach((w: ImportedWorkout, i) => {
+        for (const e of w.exercises) {
+          const main = add(e, ids[i], null);
+          if (e.alternative) add(e.alternative, ids[i], main.id);
+        }
+      });
+
+      await m.save(settings);
+      await m.save(rows);
+      if (foreign(userId, actor)) {
+        await this.log(m, userId, actor, null, diffSettings(before, settings));
+        for (const row of rows)
+          await this.log(m, userId, actor, row, [
+            { field: 'added', before: null, after: describe(row) },
+          ]);
+      }
+    });
+    return this.get(userId);
   }
 
   async createExercise(

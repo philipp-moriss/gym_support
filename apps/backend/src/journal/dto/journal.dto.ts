@@ -119,3 +119,17 @@ export class CreateActivityDto {
 export class UpdateActivityDto extends PartialType(
   OmitType(CreateActivityDto, ['kind'] as const),
 ) {}
+
+export class ParseJournalTextDto {
+  @ApiProperty({ description: 'Сделанные тренировки текстом' })
+  @IsString()
+  @Length(5, 10_000)
+  text: string;
+
+  @ApiProperty({
+    example: '2026-11-29',
+    description: 'Сегодня у клиента: «вчера» и даты без года — от неё',
+  })
+  @Matches(ISO_DATE)
+  today: string;
+}

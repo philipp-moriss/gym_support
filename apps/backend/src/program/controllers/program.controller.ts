@@ -19,13 +19,16 @@ import {
   type ProgramActor,
 } from '../../shared';
 import {
+  ApplyImportDto,
   ApplyTemplateDto,
   BasesDto,
+  ParseImportDto,
   CreateExerciseDto,
   ReorderDto,
   UpdateExerciseDto,
   UpdateSettingsDto,
 } from '../dto/program.dto';
+import { ProgramImportService } from '../services/program-import.service';
 import { ProgramService } from '../services/program.service';
 
 /** Тренер от имени клиента: его правки попадают в журнал правок клиента. */
@@ -37,7 +40,28 @@ const actorOf = (user: AuthUser): ProgramActor | undefined =>
 @CoachAccess('write')
 @Controller('program')
 export class ProgramController {
-  constructor(private program: ProgramService) {}
+  constructor(
+    private program: ProgramService,
+    private importer: ProgramImportService,
+  ) {}
+
+  /**
+   * Тренировки текстом → черновик через ИИ, ничего не сохраняет. Лимит в
+   * сутки — на того, кто разбирает (клиент или тренер). `{ workouts,
+   * unparsed, dropped, left }`.
+   */
+  @Post('import/parse')
+  @HttpCode(200)
+  parseImport(@CurrentUser() user: AuthUser, @Body() dto: ParseImportDto) {
+    return this.importer.parse(user.id, user.actorId ?? user.id, dto.text);
+  }
+
+  /** Черновик после превью — в программу (добавляется, ничего не удаляет). */
+  @Post('import')
+  @HttpCode(200)
+  applyImport(@CurrentUser() user: AuthUser, @Body() dto: ApplyImportDto) {
+    return this.program.applyImport(user.id, dto.workouts, actorOf(user));
+  }
 
   /** Упражнения (по порядку) и настройки цикла. */
   @Get()

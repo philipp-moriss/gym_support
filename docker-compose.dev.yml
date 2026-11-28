@@ -45,6 +45,7 @@ services:
       # ИИ-агент (ultra-ai): без них анализ сразу падает с понятной ошибкой.
       AI_AGENT_INVOKE_URL: ${AI_AGENT_INVOKE_URL:-}
       AI_AGENT_API_KEY: ${AI_AGENT_API_KEY:-}
+      AI_AGENT_IMPORT_AGENT_ID: ${AI_AGENT_IMPORT_AGENT_ID:-}
     depends_on:
       postgres:
         condition: service_healthy

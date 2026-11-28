@@ -36,7 +36,7 @@ export function exerciseFromRows(
   return {
     name: name.slice(0, 120),
     short: name.slice(0, 60),
-    muscle: guessMuscle(name),
+    muscle: rows.find((r) => r.muscle)?.muscle ?? guessMuscle(name),
     group: best > 0 ? 'main' : 'extra',
     unit: last.unit,
     perSide: false,

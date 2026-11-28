@@ -1,5 +1,10 @@
 /** Задачи ИИ. У каждой свой промпт (правится в админке) и, при желании, свой агент. */
-export const AI_SLOTS = ['journal_analysis', 'program_review'] as const;
+export const AI_SLOTS = [
+  'journal_analysis',
+  'program_review',
+  'program_import',
+  'journal_import',
+] as const;
 export type AiSlot = (typeof AI_SLOTS)[number];
 
 export const AI_AGENT = Symbol('AI_AGENT');
@@ -29,4 +34,25 @@ export interface Prompts {
   update(slot: AiSlot, text: string): Promise<PromptInfo>;
   /** Вернуть встроенный текст. */
   reset(slot: AiSlot): Promise<PromptInfo>;
+}
+
+export interface AiRunRecord {
+  userId: string;
+  actorId: string;
+  slot: AiSlot;
+  status: 'ok' | 'failed';
+  items?: number;
+  error?: string | null;
+}
+
+export const AI_QUOTA = Symbol('AI_QUOTA');
+
+/** Учёт запусков ИИ по запросу человека и лимит на сутки. */
+export interface AiQuota {
+  /**
+   * Разбор текста (программа, дневник): общий лимит на того, кто запускает.
+   * Исчерпан — 429 со сроком до освобождения; иначе — сколько останется.
+   */
+  assertTextImport(actorId: string): Promise<{ left: number }>;
+  record(run: AiRunRecord): Promise<void>;
 }

@@ -8,7 +8,26 @@ import { PromptsService } from './prompts.service';
 const SLOT_URL_ENV: Record<AiSlot, string> = {
   journal_analysis: 'AI_AGENT_INVOKE_JOURNAL_URL',
   program_review: 'AI_AGENT_INVOKE_PROGRAM_URL',
+  program_import: 'AI_AGENT_INVOKE_IMPORT_URL',
+  journal_import: 'AI_AGENT_INVOKE_IMPORT_URL',
 };
+
+/**
+ * ID своего агента для слота: тот же хост и ключ, что у общего URL, другой
+ * агент. Удобнее полного URL — хост знать не нужно.
+ */
+const SLOT_AGENT_ENV: Partial<Record<AiSlot, string>> = {
+  program_import: 'AI_AGENT_IMPORT_AGENT_ID',
+  journal_import: 'AI_AGENT_IMPORT_AGENT_ID',
+};
+
+/** `…/ai-chat/agent/<id>/invoke` с другим агентом; не тот формат — `null`. */
+export function withAgentId(url: string, agentId: string) {
+  const re = /\/agent\/[^/]+\/invoke/;
+  return re.test(url)
+    ? url.replace(re, `/agent/${encodeURIComponent(agentId)}/invoke`)
+    : null;
+}
 
 /** Ответ модели на большой дневник бывает долгим, но не дольше этого. */
 const TIMEOUT_MS = 90_000;
@@ -29,9 +48,7 @@ export class AgentClient implements AiAgent {
   ) {}
 
   async run(slot: AiSlot, data: string) {
-    const url =
-      this.config.get<string>(SLOT_URL_ENV[slot]) ||
-      this.config.get<string>('AI_AGENT_INVOKE_URL');
+    const url = this.urlFor(slot);
     const key = this.config
       .get<string>('AI_AGENT_API_KEY')
       ?.replace(/^["']|["']$/g, '');
@@ -69,5 +86,23 @@ export class AgentClient implements AiAgent {
     if (!parsed)
       throw new AgentError(`AI agent reply is not JSON: ${text.slice(0, 300)}`);
     return parsed;
+  }
+
+  /** Свой URL слота → общий URL со своим ID агента → общий URL. */
+  private urlFor(slot: AiSlot) {
+    const own = this.config.get<string>(SLOT_URL_ENV[slot]);
+    if (own) return own;
+    const base = this.config.get<string>('AI_AGENT_INVOKE_URL');
+    const agentEnv = SLOT_AGENT_ENV[slot];
+    const agentId = agentEnv && this.config.get<string>(agentEnv);
+    if (base && agentId) {
+      const url = withAgentId(base, agentId);
+      if (!url)
+        throw new AgentError(
+          `${agentEnv} is set, but AI_AGENT_INVOKE_URL is not …/agent/<id>/invoke`,
+        );
+      return url;
+    }
+    return base;
   }
 }

@@ -95,7 +95,7 @@ export function JournalList({
                 появятся здесь.
               </p>
               <p className="text-sm">
-                Есть прошлые тренировки в Excel? Загрузи файл ниже.
+                Есть прошлые тренировки в Excel или в заметках? Загрузи их ниже.
               </p>
             </>
           )}
@@ -250,13 +250,15 @@ export function JournalList({
       {!readOnly && (
         <section className="flex flex-col gap-3 rounded-md bg-block p-4">
           <div className="flex flex-col gap-1">
-            <h2 className="display text-2xl">Загрузить из Excel</h2>
+            <h2 className="display text-2xl">Загрузить тренировки</h2>
             <p className="text-sm text-stage-muted">
-              Лист «Дневник» из нашей выгрузки или из «План тренировок.xlsx».
-              Упражнения сопоставим с программой по названию, повторы пропустим.
+              Из Excel — лист «Дневник» из нашей выгрузки или «План
+              тренировок.xlsx». Или текстом из заметок: ИИ разберёт даты, вес,
+              подходы и повторы. Упражнения сопоставим с программой по названию,
+              повторы пропустим.
             </p>
           </div>
-          <ImportXlsx exercises={exercises} />
+          <ImportXlsx exercises={exercises} withText />
         </section>
       )}
     </div>

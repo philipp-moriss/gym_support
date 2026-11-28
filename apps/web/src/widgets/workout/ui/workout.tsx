@@ -20,6 +20,7 @@ import {
   type WorkoutType,
 } from '@/entities/program'
 import { ProgramOnboarding } from '@/features/choose-program'
+import { ImportProgram } from '@/features/import-program'
 import { useLogEntry } from '@/features/log-entry'
 import { restTimer } from '@/features/rest-timer'
 import { useUpdateSettings } from '@/features/update-settings'
@@ -87,6 +88,7 @@ export function Workout({
   const doneCount = list.all.filter((e) => doneIds.has(e.id)).length
   const firstUndone = list.all.find((e) => !doneIds.has(e.id))?.id ?? null
   const [openId, setOpenId] = useState<string | null>(null)
+  const [importing, setImporting] = useState(false)
 
   // Подстройка видит только записи после последнего сброса
   const adaptive = adaptiveEntries(entries, settings.resetAt)
@@ -203,7 +205,16 @@ export function Workout({
       )}
 
       {exercises.length === 0 ? (
-        <ProgramOnboarding />
+        importing ? (
+          <div className="rise rounded-md bg-card p-[17px] text-card-foreground">
+            <ImportProgram
+              onDone={() => setImporting(false)}
+              onCancel={() => setImporting(false)}
+            />
+          </div>
+        ) : (
+          <ProgramOnboarding onImportText={() => setImporting(true)} />
+        )
       ) : !showWorkout ? (
         <RestDay
           title={day.title}

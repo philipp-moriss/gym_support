@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { AiModule } from '../ai';
 import { ProgramModule } from '../program';
 import { JOURNAL } from '../shared';
 import { JournalController } from './controllers/journal.controller';
@@ -9,15 +10,21 @@ import { Entry } from './entities/entry.entity';
 import { ActivitiesService } from './services/activities.service';
 import { DraftsService } from './services/drafts.service';
 import { EntriesService } from './services/entries.service';
+import { JournalImportService } from './services/journal-import.service';
 
 /** Дневник: записи тренировок, импорт и черновики правок. */
 @Module({
-  imports: [TypeOrmModule.forFeature([Entry, Drafts, Activity]), ProgramModule],
+  imports: [
+    TypeOrmModule.forFeature([Entry, Drafts, Activity]),
+    ProgramModule,
+    AiModule,
+  ],
   controllers: [JournalController],
   providers: [
     EntriesService,
     DraftsService,
     ActivitiesService,
+    JournalImportService,
     { provide: JOURNAL, useExisting: EntriesService },
   ],
   exports: [JOURNAL],

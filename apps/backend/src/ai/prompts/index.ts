@@ -1,5 +1,7 @@
 import type { AiSlot } from '../../shared';
 import { journalAnalysisPrompt } from './journal-analysis.prompt';
+import { journalImportPrompt } from './journal-import.prompt';
+import { programImportPrompt } from './program-import.prompt';
 import { programReviewPrompt } from './program-review.prompt';
 
 /** Встроенные промпты: действуют, пока админ не изменил текст. */
@@ -12,5 +14,13 @@ export const DEFAULT_PROMPTS: Record<AiSlot, { title: string; text: string }> =
     program_review: {
       title: 'Правки программы',
       text: programReviewPrompt,
+    },
+    program_import: {
+      title: 'Программа из текста',
+      text: programImportPrompt,
+    },
+    journal_import: {
+      title: 'Дневник из текста',
+      text: journalImportPrompt,
     },
   };

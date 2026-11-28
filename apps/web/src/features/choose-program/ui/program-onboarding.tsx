@@ -1,4 +1,4 @@
-import { ChevronLeft } from 'lucide-react'
+import { ChevronLeft, Sparkles } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { PROGRAM_TEMPLATES, type ProgramTemplate } from '@/entities/program'
@@ -27,7 +27,12 @@ const TITLES: Record<Step, string> = {
  * «Взять программу». Спина сразу ведёт к шаблону «Для спины». Можно выбрать
  * другой шаблон или собрать программу самому.
  */
-export function ProgramOnboarding() {
+export function ProgramOnboarding({
+  onImportText,
+}: {
+  /** «Есть программа текстом» — разбор через ИИ (собирает виджет). */
+  onImportText?: () => void
+}) {
   const [a, setA] = useState<Answers>({ focus: null, days: null, level: null })
   const [history, setHistory] = useState<Step[]>(['focus'])
   const [picked, setPicked] = useState<ProgramTemplate | null>(null)
@@ -193,6 +198,25 @@ export function ProgramOnboarding() {
             </div>
           </div>
         </div>
+      )}
+
+      {step === 'focus' && onImportText && (
+        <button
+          type="button"
+          onClick={() => {
+            haptic()
+            onImportText()
+          }}
+          className="flex cursor-pointer items-center gap-3 rounded-md bg-muted p-3 text-left transition-transform active:scale-[0.98]"
+        >
+          <Sparkles className="size-5 shrink-0" />
+          <span className="flex flex-col">
+            <span className="font-bold">Есть программа от тренера?</span>
+            <span className="text-sm text-muted-foreground">
+              Вставь её текстом — разберём и соберём за тебя
+            </span>
+          </span>
+        </button>
       )}
 
       {step === 'focus' && (

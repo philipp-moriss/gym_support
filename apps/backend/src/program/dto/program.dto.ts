@@ -223,3 +223,21 @@ export class ApplyTemplateDto {
   @IsIn(PROGRAM_TEMPLATES)
   template: ProgramTemplate;
 }
+
+export class ParseImportDto {
+  @ApiProperty({ description: 'Тренировки текстом, как прислал тренер' })
+  @IsString()
+  @Length(10, 10_000)
+  text: string;
+}
+
+export class ApplyImportDto {
+  @ApiProperty({
+    description:
+      'Тренировки из превью — в формате ответа разбора; проверяются заново',
+  })
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(7)
+  workouts: unknown[];
+}
