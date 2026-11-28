@@ -1,0 +1,196 @@
+import { Plus, Search, X } from 'lucide-react'
+import { useMemo, useRef, useState } from 'react'
+import {
+  bju,
+  eaten,
+  foodOptions,
+  searchFoods,
+  useFoods,
+  type FoodOption,
+} from '@/entities/food'
+import { cn, haptic } from '@/shared/lib'
+import { Card } from '@/shared/ui'
+import { useAddFood } from '../model/mutations'
+import { GramsPicker } from './grams-picker'
+import { OwnProductForm } from './own-product-form'
+
+const SOURCE_LABEL = { recent: 'недавнее', own: 'моё', base: null } as const
+
+/**
+ * Строка «Что съел?»: пишешь — сразу подсказки (недавние, свои, справочник),
+ * тап — граммы уже подставлены — «Добавить». Пустое поле в фокусе показывает
+ * недавние: повторить привычное — два касания.
+ */
+export function FoodAdder({ date }: { date: string }) {
+  const { data: foods, isError } = useFoods()
+  const addFood = useAddFood()
+  const inputRef = useRef<HTMLInputElement>(null)
+  const [query, setQuery] = useState('')
+  const [open, setOpen] = useState(false)
+  const [picked, setPicked] = useState<FoodOption | null>(null)
+  const [creating, setCreating] = useState(false)
+
+  const options = useMemo(() => (foods ? foodOptions(foods) : []), [foods])
+  const results = query.trim()
+    ? searchFoods(options, query)
+    : options.filter((o) => o.source === 'recent').slice(0, 8)
+
+  function reset() {
+    setQuery('')
+    setOpen(false)
+    setPicked(null)
+    setCreating(false)
+    inputRef.current?.blur()
+  }
+
+  function pick(o: FoodOption) {
+    haptic()
+    setPicked(o)
+  }
+
+  function add(food: FoodOption, grams: number) {
+    addFood.mutate({
+      date,
+      name: food.name,
+      grams,
+      kcal: food.kcal,
+      protein: food.protein,
+      fat: food.fat,
+      carbs: food.carbs,
+    })
+    reset()
+  }
+
+  if (picked)
+    return (
+      <Card className="rise">
+        <GramsPicker
+          food={picked}
+          onAdd={(g) => add(picked, g)}
+          onCancel={() => setPicked(null)}
+        />
+      </Card>
+    )
+
+  if (creating)
+    return (
+      <Card className="rise">
+        <OwnProductForm
+          initialName={query}
+          onSaved={setPicked}
+          onCancel={() => setCreating(false)}
+        />
+      </Card>
+    )
+
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex items-center gap-2">
+        <label className="flex h-13 min-w-0 flex-1 items-center gap-2 rounded-full bg-card px-4 text-card-foreground transition-[box-shadow] focus-within:ring-4 focus-within:ring-accent">
+          {open ? (
+            <Search className="size-5 shrink-0 text-muted-foreground" />
+          ) : (
+            <Plus className="size-5 shrink-0" />
+          )}
+          <input
+            ref={inputRef}
+            value={query}
+            enterKeyHint="search"
+            placeholder="Что съел?"
+            aria-label="Что съел"
+            className="h-full min-w-0 flex-1 bg-transparent text-[16px] outline-none placeholder:text-muted-foreground"
+            onFocus={() => setOpen(true)}
+            onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && results[0]) pick(results[0])
+              if (e.key === 'Escape') reset()
+            }}
+          />
+          {query && (
+            <button
+              type="button"
+              aria-label="Очистить"
+              className="grid size-7 shrink-0 cursor-pointer place-items-center rounded-full bg-muted text-muted-foreground"
+              onClick={() => {
+                setQuery('')
+                inputRef.current?.focus()
+              }}
+            >
+              <X className="size-4" />
+            </button>
+          )}
+        </label>
+        {open && (
+          <button
+            type="button"
+            className="shrink-0 cursor-pointer px-1 font-bold text-bone-white"
+            onClick={reset}
+          >
+            Отмена
+          </button>
+        )}
+      </div>
+
+      {open && (
+        <Card className="rise gap-0 p-0">
+          {isError && !foods && (
+            <span className="p-4 text-sm text-muted-foreground">
+              Не удалось загрузить продукты.
+            </span>
+          )}
+          {!query.trim() && results.length > 0 && (
+            <span className="mono-label px-4 pt-4 pb-1 text-muted-foreground">
+              Недавние
+            </span>
+          )}
+          {!query.trim() && !results.length && foods && (
+            <span className="p-4 text-sm text-muted-foreground">
+              Начни писать: «греч», «кур гр», «банан».
+            </span>
+          )}
+          {results.map((o) => (
+            <button
+              key={`${o.source}:${o.name}`}
+              type="button"
+              // Не даём полю потерять фокус раньше клика — иначе список схлопнется.
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => pick(o)}
+              className="flex cursor-pointer flex-col gap-0.5 border-b border-border px-4 py-3 text-left transition-colors last:border-b-0 hover:bg-muted active:bg-muted"
+            >
+              <span className="flex items-baseline justify-between gap-3">
+                <span className="min-w-0 font-bold">{o.name}</span>
+                {query.trim() && SOURCE_LABEL[o.source] && (
+                  <span className="mono-label shrink-0 text-muted-foreground">
+                    {SOURCE_LABEL[o.source]}
+                  </span>
+                )}
+              </span>
+              <span className="font-mono text-xs text-muted-foreground tabular-nums">
+                {o.source === 'recent' && o.grams
+                  ? `${o.grams} г · ${Math.round(eaten(o, o.grams).kcal)} ккал · Б/Ж/У ${bju(eaten(o, o.grams))}`
+                  : `${Math.round(o.kcal)} ккал · Б/Ж/У ${bju(o)} на 100 г`}
+              </span>
+            </button>
+          ))}
+          <button
+            type="button"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => {
+              haptic()
+              setCreating(true)
+            }}
+            className={cn(
+              'flex cursor-pointer items-center gap-2 px-4 py-3 text-left font-bold transition-colors hover:bg-muted',
+              results.length > 0 && 'border-t border-border',
+            )}
+          >
+            <Plus className="size-4" />
+            {query.trim()
+              ? `Добавить свой: «${query.trim()}»`
+              : 'Добавить свой продукт'}
+          </button>
+        </Card>
+      )}
+    </div>
+  )
+}

@@ -1,4 +1,4 @@
-import { CalendarCheck, ClipboardList, UserRound } from 'lucide-react'
+import { Apple, CalendarCheck, ClipboardList, UserRound } from 'lucide-react'
 import { NavLink, Outlet, useLocation } from 'react-router'
 import { PendingBadge } from '@/features/log-entry'
 import { RestTimerBar } from '@/features/rest-timer'
@@ -9,10 +9,14 @@ import { HapticOverlay } from '@/shared/ui'
 const tabs = [
   { to: routes.today, label: 'Сегодня', icon: CalendarCheck, end: true },
   { to: routes.plan, label: 'План', icon: ClipboardList, end: false },
+  { to: routes.food, label: 'Питание', icon: Apple, end: false },
   { to: routes.profile, label: 'Профиль', icon: UserRound, end: false },
 ]
 
-/** Страница и плавающее меню-«пилюля» снизу: «Сегодня», «План», «Профиль». */
+/**
+ * Страница и плавающее меню-«пилюля» снизу: «Сегодня», «План», «Питание»,
+ * «Профиль». На узком экране подпись только у открытой вкладки.
+ */
 export function AppShell() {
   const { pathname } = useLocation()
   return (
@@ -46,9 +50,15 @@ export function AppShell() {
                 )
               }
             >
-              <t.icon className="size-5" />
-              {t.label}
-              <HapticOverlay />
+              {({ isActive }) => (
+                <>
+                  <t.icon className="size-5" />
+                  <span className={cn(!isActive && 'sr-only sm:not-sr-only')}>
+                    {t.label}
+                  </span>
+                  <HapticOverlay />
+                </>
+              )}
             </NavLink>
           ))}
         </div>
