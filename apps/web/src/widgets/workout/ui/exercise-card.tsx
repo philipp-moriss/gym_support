@@ -43,6 +43,7 @@ import {
   Stepper,
 } from '@/shared/ui'
 import type { Suggestion, Tone } from '../model/suggest'
+import { ProgressOffer } from './progress-offer'
 import { Confetti } from './confetti'
 import { SetTracker } from './set-tracker'
 
@@ -85,7 +86,6 @@ export function ExerciseCard({
 }) {
   const done = today.length > 0
   const muscle = muscles[ex.muscle]
-  const badge = suggestion.tone !== 'plan' ? toneBadge[suggestion.tone] : null
   const [burst, setBurst] = useState(0)
   const ref = useRef<HTMLElement>(null)
 
@@ -101,6 +101,12 @@ export function ExerciseCard({
   }
   // Слияние с defaults: черновик старого формата (без effort) не ломает форму
   const values: Draft = { ...defaults, ...draft }
+  // Прогресс предлагаем, а не применяем: пока не ответил — спрашиваем при открытии.
+  const offer = suggestion.offer
+  const kept = !!offer && values.progress === 'keep'
+  const asking = open && !!offer && !done && !values.progress
+  const badge =
+    suggestion.tone !== 'plan' && !kept ? toneBadge[suggestion.tone] : null
   // «Изменено» — только нагрузка: сложность, боль и заметка — отметки за сегодня, а не правка плана.
   const modified =
     !!draft &&
@@ -128,6 +134,22 @@ export function ExerciseCard({
       style={{ animationDelay: `${index * 40}ms` }}
     >
       {burst > 0 && <Confetti key={burst} />}
+
+      {asking && (
+        <ProgressOffer
+          ex={ex}
+          suggestion={suggestion}
+          onUp={() => save({ ...values, progress: 'up' })}
+          onKeep={() =>
+            save({
+              ...values,
+              weight: offer.keep.weight,
+              reps: offer.keep.reps,
+              progress: 'keep',
+            })
+          }
+        />
+      )}
 
       <button
         type="button"
@@ -219,7 +241,15 @@ export function ExerciseCard({
         {open && (
           <Details
             ex={ex}
-            suggestion={suggestion}
+            suggestion={
+              kept
+                ? {
+                    ...suggestion,
+                    reason: 'Решил закрепить прошлую нагрузку',
+                    label: undefined,
+                  }
+                : suggestion
+            }
             today={today}
             history={history}
             swap={swap}
@@ -233,6 +263,8 @@ export function ExerciseCard({
                 weight: defaults.weight,
                 sets: defaults.sets,
                 reps: defaults.reps,
+                // Вернул предложенное — значит, берёт прогресс.
+                ...(offer && { progress: 'up' as const }),
               })
             }
             onLog={(v) => {

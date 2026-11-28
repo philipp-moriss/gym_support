@@ -26,6 +26,9 @@ export function sanitizeDraft(raw: unknown): Draft | null {
             .map((r) => Math.round(clamp(r, 0, 10_000, 0))),
         }
       : {}),
+    ...(d.progress === 'up' || d.progress === 'keep'
+      ? { progress: d.progress }
+      : {}),
   };
 }
 

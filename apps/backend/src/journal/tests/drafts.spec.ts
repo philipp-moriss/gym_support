@@ -34,4 +34,12 @@ describe('sanitizeDraft', () => {
     expect(sanitizeDraft('x')).toBeNull();
     expect(sanitizeDraft(null)).toBeNull();
   });
+
+  it('keeps the progress choice, drops anything else there', () => {
+    expect(sanitizeDraft({ progress: 'keep' })).toMatchObject({
+      progress: 'keep',
+    });
+    expect(sanitizeDraft({ progress: 'up' })).toMatchObject({ progress: 'up' });
+    expect(sanitizeDraft({ progress: 'max' })).not.toHaveProperty('progress');
+  });
 });

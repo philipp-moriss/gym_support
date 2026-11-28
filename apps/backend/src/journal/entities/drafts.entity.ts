@@ -16,6 +16,8 @@ export interface Draft {
   notes: string;
   /** Отмеченные подходы: повторы каждого, по порядку. */
   setsDone?: number[];
+  /** Ответ на «есть прогресс»: взять больше или оставить как было. */
+  progress?: 'up' | 'keep';
 }
 
 @Entity('drafts')
