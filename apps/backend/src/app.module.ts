@@ -10,6 +10,7 @@ import { JournalModule } from './journal';
 import { AiModule } from './ai';
 import { CoachingModule } from './coaching';
 import { AdminModule } from './admin';
+import { NutritionModule } from './nutrition';
 
 /** Composition root: единственное место, где модули связываются друг с другом. */
 @Module({
@@ -31,6 +32,7 @@ import { AdminModule } from './admin';
     AiModule,
     CoachingModule,
     AdminModule,
+    NutritionModule,
   ],
 })
 export class AppModule {}
