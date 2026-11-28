@@ -114,11 +114,41 @@ export class NutritionService {
     }));
   }
 
+  /**
+   * Для наград за еду: итоги по каждому дню за всё время (старые сверху) и
+   * сколько всего записей. Сравнения и значки считает клиент.
+   */
+  async stats(userId: string) {
+    const [rows, entries] = await Promise.all([
+      this.entries
+        .createQueryBuilder('e')
+        .select('e.date::text', 'date')
+        .addSelect('SUM(e.grams)', 'grams')
+        .addSelect('SUM(e.grams * e.kcal / 100)', 'kcal')
+        .addSelect('SUM(e.grams * e.protein / 100)', 'protein')
+        .where('e.userId = :userId', { userId })
+        .groupBy('e.date')
+        .orderBy('e.date', 'ASC')
+        .getRawMany<Record<'date' | 'grams' | 'kcal' | 'protein', string>>(),
+      this.entries.countBy({ userId }),
+    ]);
+    return {
+      entries,
+      days: rows.map((r) => ({
+        date: r.date,
+        grams: Math.round(Number(r.grams)),
+        kcal: Math.round(Number(r.kcal)),
+        protein: round1(Number(r.protein)),
+      })),
+    };
+  }
+
   async create(userId: string, dto: CreateFoodEntryDto) {
     const row = this.entries.create({
       userId,
       date: dto.date,
       name: dto.name.trim(),
+      meal: dto.meal ?? null,
       grams: dto.grams,
       kcal: round1(dto.kcal),
       protein: round1(dto.protein),
@@ -136,6 +166,7 @@ export class NutritionService {
         ...cur,
         grams: dto.grams ?? cur.grams,
         date: dto.date ?? cur.date,
+        meal: dto.meal !== undefined ? dto.meal : cur.meal,
       }),
     );
   }

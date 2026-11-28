@@ -1,6 +1,9 @@
 import { Column, Entity, ForeignKey, Index } from 'typeorm';
 import { BaseEntity, numeric } from '../../shared';
 
+export const MEALS = ['breakfast', 'lunch', 'dinner'] as const;
+export type Meal = (typeof MEALS)[number];
+
 const per100 = (precision: number) =>
   ({
     type: 'numeric',
@@ -29,6 +32,13 @@ export class FoodEntry extends BaseEntity {
 
   @Column({ type: 'varchar', length: 120 })
   name: string;
+
+  /**
+   * Завтрак, обед или ужин — выбирают при записи. null — старые записи:
+   * клиент относит их по времени записи.
+   */
+  @Column({ type: 'varchar', length: 10, nullable: true })
+  meal: Meal | null;
 
   @Column({ type: 'int' })
   grams: number;

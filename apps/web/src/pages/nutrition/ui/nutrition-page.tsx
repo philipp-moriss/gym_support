@@ -1,19 +1,24 @@
-import { ChevronLeft, ChevronRight, History } from 'lucide-react'
-import { useState } from 'react'
+import { ChevronLeft, ChevronRight, History, Trophy } from 'lucide-react'
+import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import {
-  bju,
   entryTotal,
-  groupMeals,
+  groupByMeal,
+  mealAt,
+  deficitStats,
   sumMacros,
   useFoodDay,
+  useFoodStats,
+  useWeights,
   useNutritionGoal,
+  type MealKind,
 } from '@/entities/food'
-import { FoodAdder, FoodRow, GoalWizard } from '@/features/log-food'
+import { FoodAdder, GoalWizard, WeighInPrompt } from '@/features/log-food'
 import { routes } from '@/shared/config'
 import { addDays, formatDay, haptic, todayIso } from '@/shared/lib'
-import { Button, Card, PageState } from '@/shared/ui'
+import { Button, PageState } from '@/shared/ui'
 import { DaySummary } from './day-summary'
+import { MealsCard } from './meals-card'
 
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/
 
@@ -27,7 +32,7 @@ function dayLabel(date: string) {
 
 /**
  * «Питание»: сводка дня (съедено и сколько ещё), строка «Что съел?» и
- * приёмы пищи по времени. Без цели — сначала анкета-калькулятор.
+ * завтрак / обед / ужин аккордеонами. Без цели — сначала анкета-калькулятор.
  * День — `?date=`, по умолчанию сегодня.
  */
 export function NutritionPage() {
@@ -38,10 +43,39 @@ export function NutritionPage() {
   const day = useFoodDay(date)
   const goalQuery = useNutritionGoal()
   const goal = goalQuery.data
-  const [editingGoal, setEditingGoal] = useState(false)
+  const foodStats = useFoodStats()
+  const weights = useWeights()
+  const deficit = useMemo(
+    () =>
+      foodStats.data && goal?.profile
+        ? deficitStats(foodStats.data, goal.profile, weights.data)
+        : null,
+    [foodStats.data, goal, weights.data],
+  )
+  // `?setup=1` — пришли заполнить параметры (например, из «Дефицита»).
+  const [editingGoal, setEditing] = useState(() => params.get('setup') === '1')
+  const setEditingGoal = (on: boolean) => {
+    setEditing(on)
+    if (!on && params.has('setup')) setParams({}, { replace: true })
+  }
 
-  const entries = day.data ?? []
-  const meals = groupMeals(entries)
+  const entries = day.entries
+  const meals = groupByMeal(entries)
+  // Текущий приём — по часам при открытии страницы.
+  const [nowMeal] = useState(() => mealAt(new Date()))
+  const now = date === today ? nowMeal : null
+  // Открытые приёмы — свои у каждого дня: сегодня текущий, в другие дни — где есть еда.
+  const [openByDay, setOpenByDay] = useState<Record<string, MealKind[]>>({})
+  const opened =
+    openByDay[date] ??
+    (now ? [now] : meals.filter((m) => m.entries.length).map((m) => m.key))
+  const toggle = (key: MealKind) =>
+    setOpenByDay((cur) => ({
+      ...cur,
+      [date]: opened.includes(key)
+        ? opened.filter((k) => k !== key)
+        : [...opened, key],
+    }))
   const total = sumMacros(entries.map(entryTotal))
 
   const go = (d: string) => {
@@ -65,13 +99,22 @@ export function NutritionPage() {
       <header className="flex flex-col gap-4">
         <div className="flex items-center justify-between gap-3">
           <span className="mono-label text-stage-muted">Питание</span>
-          <Link
-            to={routes.foodHistory}
-            aria-label="История"
-            className="-mr-2 grid size-10 place-items-center rounded-full text-bone-white transition-colors hover:bg-bone-white/10"
-          >
-            <History className="size-5" />
-          </Link>
+          <div className="-mr-2 flex">
+            <Link
+              to={routes.foodAwards}
+              aria-label="Дефицит и награды"
+              className="grid size-10 place-items-center rounded-full text-bone-white transition-colors hover:bg-bone-white/10"
+            >
+              <Trophy className="size-5" />
+            </Link>
+            <Link
+              to={routes.foodHistory}
+              aria-label="История"
+              className="grid size-10 place-items-center rounded-full text-bone-white transition-colors hover:bg-bone-white/10"
+            >
+              <History className="size-5" />
+            </Link>
+          </div>
         </div>
 
         <div className="flex items-center justify-between gap-2">
@@ -101,52 +144,43 @@ export function NutritionPage() {
           total={total}
           goal={goal ?? null}
           onEditGoal={() => setEditingGoal(true)}
+          deficit={date === today ? deficit : null}
         />
       </header>
 
       <FoodAdder date={date} />
 
-      {day.isPending && <PageState />}
-      {day.isError && !day.data && (
+      {!day.ready && !day.isError && <PageState />}
+      {day.offline && (
+        <p className="text-center text-sm text-stage-muted">
+          Нет сети — показываем то, что записано на телефоне. Новое уйдёт само,
+          когда сеть появится.
+        </p>
+      )}
+      {day.isError && !day.data && !entries.length && (
         <div className="flex items-center gap-3 text-sm text-stage-muted">
-          Не удалось загрузить день.
+          Не удалось загрузить день — нет связи. Записывать можно: уйдёт, когда
+          связь появится.
           <Button variant="ghost" size="sm" onClick={() => void day.refetch()}>
             Повторить
           </Button>
         </div>
       )}
-      {day.data && !entries.length && (
-        <p className="text-center text-stage-muted">
-          {date === today
-            ? 'Пока ничего не записано. Начни писать, что съел, — подскажем.'
-            : 'В этот день записей нет.'}
-        </p>
+      {day.ready && !entries.length && date !== today && (
+        <p className="text-center text-stage-muted">В этот день записей нет.</p>
       )}
 
-      {meals.map((meal, i) => {
-        const sub = sumMacros(meal.entries.map(entryTotal))
-        return (
-          <Card key={meal.entries[0].id} className="gap-0">
-            <div className="flex items-baseline justify-between gap-3 pb-1">
-              <span className="text-lg font-bold">{meal.time}</span>
-              {i === 0 && (
-                <span className="mono-label text-muted-foreground">
-                  г · Б/Ж/У · ккал
-                </span>
-              )}
-            </div>
-            {meal.entries.map((e) => (
-              <FoodRow key={e.id} entry={e} />
-            ))}
-            {meal.entries.length > 1 && (
-              <div className="flex items-center justify-end gap-4 border-t-2 border-ink pt-3 font-mono font-bold tabular-nums">
-                <span>{bju(sub)}</span>
-                <span>{Math.round(sub.kcal)}</span>
-              </div>
-            )}
-          </Card>
-        )
-      })}
+      {(day.ready || entries.length > 0) && (now || entries.length > 0) && (
+        <MealsCard
+          // В прошлые дни пустые приёмы не показываем — только то, что ели.
+          meals={meals.filter((m) => now || m.entries.length)}
+          opened={opened}
+          now={now}
+          onToggle={toggle}
+        />
+      )}
+
+      {date === today && <WeighInPrompt />}
     </div>
   )
 }

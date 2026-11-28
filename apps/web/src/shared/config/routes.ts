@@ -10,8 +10,12 @@ export const routes = {
   profile: '/profile',
   journal: '/profile/journal',
   awards: '/profile/awards',
+  weight: '/profile/weight',
   food: '/food',
   foodHistory: '/food/history',
+  foodAwards: '/food/awards',
+  /** «Питание» сразу с мастером цели (анкета параметров). */
+  foodSetup: '/food?setup=1',
   foodDay: (date: string) => `/food?date=${date}`,
   login: '/login',
   coach: '/coach',

@@ -9,6 +9,7 @@ import {
 } from 'react-router'
 import { activitiesKey } from '@/entities/activity'
 import { entriesKey, pendingEntries } from '@/entities/entry'
+import { pendingFood } from '@/entities/food'
 import { programKey } from '@/entities/program'
 import { useMe } from '@/entities/session'
 import { actingAs, session } from '@/shared/api'
@@ -26,6 +27,7 @@ export function RequireAuth() {
   // Очередь записей без сети — своя у каждого аккаунта.
   useLayoutEffect(() => {
     pendingEntries.setOwner(me?.id ?? null)
+    pendingFood.setOwner(me?.id ?? null)
   }, [me?.id])
 
   // Сессия умерла посреди работы: чистим кэш и идём на вход.

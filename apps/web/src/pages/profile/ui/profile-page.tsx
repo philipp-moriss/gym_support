@@ -1,5 +1,6 @@
-import { NotebookPen, Trophy } from 'lucide-react'
+import { NotebookPen, Scale, Trophy } from 'lucide-react'
 import { useEntries, volume } from '@/entities/entry'
+import { useWeights } from '@/entities/food'
 import { InstallCard } from '@/features/install-app'
 import { MyCoachCard } from '@/features/link-coach'
 import { routes } from '@/shared/config'
@@ -10,6 +11,8 @@ import { AccountCard } from '@/widgets/account-card'
 /** «Профиль»: аккаунт, дневник и награды, установка на телефон. */
 export function ProfilePage() {
   const journal = useEntries()
+  const { data: weights = [] } = useWeights()
+  const lastWeight = weights.at(-1)
   if (journal.isError && !journal.data)
     return <PageState error onRetry={() => void journal.refetch()} />
   if (!journal.data) return <PageState />
@@ -35,6 +38,17 @@ export function ProfilePage() {
             entries.length
               ? `${entries.length} ${plural(entries.length, ['запись', 'записи', 'записей'])} · выгрузка и загрузка Excel`
               : 'Пока пусто · загрузка из Excel'
+          }
+        />
+        <MenuLink
+          to={routes.weight}
+          icon={Scale}
+          color="var(--sky)"
+          title="Вес"
+          hint={
+            lastWeight
+              ? `${lastWeight.kg.toLocaleString('ru-RU')} кг · график и история`
+              : 'Записывай раз в неделю — увидишь тренд'
           }
         />
         <MenuLink

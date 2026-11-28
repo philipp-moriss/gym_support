@@ -7,6 +7,7 @@ import {
   type NutritionGoal,
   type NutritionProfile,
   type Sex,
+  useWeights,
 } from '@/entities/food'
 import { cn, haptic } from '@/shared/lib'
 import { Button, Card } from '@/shared/ui'
@@ -35,11 +36,18 @@ const STEPS = [
 ]
 const LAST = STEPS.length - 1
 
-const draftFrom = (p: NutritionProfile | null | undefined): Draft => ({
+/** Вес — последнее взвешивание, если есть: оно свежее анкеты. */
+const draftFrom = (
+  p: NutritionProfile | null | undefined,
+  lastKg?: number,
+): Draft => ({
   sex: p?.sex ?? null,
   age: p ? String(p.age) : '',
   heightCm: p ? String(p.heightCm) : '',
-  weightKg: p ? String(p.weightKg).replace('.', ',') : '',
+  weightKg:
+    (lastKg ?? p?.weightKg) !== undefined
+      ? String(lastKg ?? p!.weightKg).replace('.', ',')
+      : '',
   activity: p?.activity ?? null,
   aim: p?.aim ?? null,
 })
@@ -78,7 +86,10 @@ export function GoalWizard({
   onCancel?: () => void
 }) {
   const [step, setStep] = useState(0)
-  const [d, setD] = useState<Draft>(() => draftFrom(goal?.profile))
+  const { data: weights } = useWeights()
+  const [d, setD] = useState<Draft>(() =>
+    draftFrom(goal?.profile, weights?.at(-1)?.kg),
+  )
   const [manual, setManual] = useState(false)
   const set = (patch: Partial<Draft>) => setD((cur) => ({ ...cur, ...patch }))
   const profile = toProfile(d)

@@ -1,24 +1,31 @@
 import { useState } from 'react'
 import type { FoodOption } from '@/entities/food'
 import { Button, Field, Input } from '@/shared/ui'
+import { barcodeOption, useAddBarcode } from '../model/barcode'
 import { useAddProduct } from '../model/mutations'
 import { useMacroInputs } from '../model/macro-inputs'
 import { MacroFields } from './macro-fields'
 
 /**
  * «Добавить свой»: название и состав на 100 г с этикетки. Продукт
- * сохраняется в «свои» и дальше ищется как остальные.
+ * сохраняется в «свои» и дальше ищется как остальные. С `barcode` — продукт
+ * по неизвестному штрихкоду: пополняет общую базу, следующий скан найдёт его
+ * у всех.
  */
 export function OwnProductForm({
   initialName,
+  barcode,
   onSaved,
   onCancel,
 }: {
   initialName: string
+  barcode?: string
   onSaved: (food: FoodOption) => void
   onCancel: () => void
 }) {
-  const add = useAddProduct()
+  const own = useAddProduct()
+  const byCode = useAddBarcode()
+  const add = barcode ? byCode : own
   const [name, setName] = useState(initialName.trim())
   const m = useMacroInputs()
   const nums = m.values
@@ -33,7 +40,12 @@ export function OwnProductForm({
 
   function save() {
     if (!ok) return
-    add.mutate(
+    if (barcode)
+      return byCode.mutate(
+        { code: barcode, name: name.trim(), ...nums },
+        { onSuccess: ({ product }) => onSaved(barcodeOption(product)) },
+      )
+    own.mutate(
       { name: name.trim(), ...nums },
       {
         onSuccess: (p) =>
@@ -44,7 +56,17 @@ export function OwnProductForm({
 
   return (
     <div className="flex flex-col gap-4">
-      <span className="text-lg font-bold">Свой продукт</span>
+      <div className="flex flex-col gap-1">
+        <span className="text-lg font-bold">
+          {barcode ? 'Новый продукт' : 'Свой продукт'}
+        </span>
+        {barcode && (
+          <span className="text-sm text-muted-foreground">
+            Штрихкода {barcode} пока нет в базе. Перепиши состав с этикетки — в
+            следующий раз продукт найдётся сразу, и не только у тебя.
+          </span>
+        )}
+      </div>
       <Field label="Название">
         <Input value={name} onChange={(e) => setName(e.target.value)} />
       </Field>

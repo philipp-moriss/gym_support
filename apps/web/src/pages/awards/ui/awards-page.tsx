@@ -1,6 +1,7 @@
+import { Apple } from 'lucide-react'
 import { useEntries } from '@/entities/entry'
 import { routes } from '@/shared/config'
-import { PageState } from '@/shared/ui'
+import { MenuLink, PageState } from '@/shared/ui'
 import { Achievements } from '@/widgets/achievements'
 
 export function AwardsPage() {
@@ -9,9 +10,18 @@ export function AwardsPage() {
     return <PageState error onRetry={() => void journal.refetch()} />
   if (!journal.data) return <PageState />
   return (
-    <Achievements
-      entries={journal.entries}
-      back={{ to: routes.profile, label: 'Профиль' }}
-    />
+    <div className="flex flex-col gap-6">
+      <Achievements
+        entries={journal.entries}
+        back={{ to: routes.profile, label: 'Профиль' }}
+      />
+      <MenuLink
+        to={routes.foodAwards}
+        icon={Apple}
+        title="Дефицит и жир"
+        hint="Сколько дней подряд в дефиците и ≈ сколько жира ушло"
+        color="var(--matcha-cream)"
+      />
+    </div>
   )
 }

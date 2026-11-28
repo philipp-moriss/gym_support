@@ -1,9 +1,16 @@
 import { Trash2 } from 'lucide-react'
 import { useState } from 'react'
-import { bju, entryTotal, type FoodEntry } from '@/entities/food'
+import {
+  bju,
+  entryTotal,
+  isPendingFood,
+  mealOf,
+  MEALS,
+  type FoodEntry,
+} from '@/entities/food'
 import { cn, haptic } from '@/shared/lib'
 import { Button, Chip } from '@/shared/ui'
-import { useDeleteFood, useSetGrams } from '../model/mutations'
+import { useDeleteFood, useUpdateFood } from '../model/mutations'
 import { parseNum } from '../model/parse'
 import { NumberField } from './number-field'
 
@@ -21,6 +28,7 @@ export function FoodRow({
   const [editing, setEditing] = useState(false)
   const total = entryTotal(entry)
   const temp = entry.id.startsWith('temp-')
+  const queued = isPendingFood(entry.id)
 
   return (
     <div className="flex flex-col border-b border-border last:border-b-0">
@@ -42,6 +50,7 @@ export function FoodRow({
           <span className="leading-tight">{entry.name}</span>
           <span className="font-mono text-xs text-muted-foreground tabular-nums">
             {entry.grams} г · {bju(total)}
+            {queued && ' · ждёт сети'}
           </span>
         </span>
         <span className="shrink-0 font-mono font-bold tabular-nums">
@@ -62,14 +71,19 @@ function GramsEditor({
   entry: FoodEntry
   onDone: () => void
 }) {
-  const setGrams = useSetGrams(entry.date).mutate
+  const updateFood = useUpdateFood(entry.date).mutate
   const remove = useDeleteFood(entry.date).mutate
   const [value, setValue] = useState(String(entry.grams))
+  const [meal, setMeal] = useState(mealOf(entry))
   const grams = Math.round(parseNum(value))
   const ok = Number.isFinite(grams) && grams > 0 && grams <= 5000
   const save = () => {
     if (!ok) return
-    if (grams !== entry.grams) setGrams({ id: entry.id, grams })
+    const patch = {
+      ...(grams !== entry.grams && { grams }),
+      ...(meal !== mealOf(entry) && { meal }),
+    }
+    if (Object.keys(patch).length) updateFood({ id: entry.id, ...patch })
     onDone()
   }
 
@@ -93,6 +107,20 @@ function GramsEditor({
             </Chip>
           ))}
         </div>
+      </div>
+      <div className="flex gap-1.5" role="radiogroup" aria-label="Приём пищи">
+        {MEALS.map((m) => (
+          <Chip
+            key={m.key}
+            role="radio"
+            aria-checked={meal === m.key}
+            active={meal === m.key}
+            className="h-8 flex-1 px-2 text-xs"
+            onClick={() => setMeal(m.key)}
+          >
+            {m.label}
+          </Chip>
+        ))}
       </div>
       <div className="flex gap-2">
         <Button variant="ink" size="sm" disabled={!ok} onClick={save}>

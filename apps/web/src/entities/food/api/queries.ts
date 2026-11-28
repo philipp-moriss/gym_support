@@ -1,12 +1,23 @@
 import { queryOptions, useQuery } from '@tanstack/react-query'
+import { useMemo, useSyncExternalStore } from 'react'
 import { api } from '@/shared/api'
-import type { DayTotal, FoodEntry, Foods, NutritionGoal } from '../model/types'
+import { pendingFood, pendingFoodAsEntry } from '../model/pending'
+import type {
+  BodyWeight,
+  DayTotal,
+  FoodEntry,
+  Foods,
+  FoodStats,
+  NutritionGoal,
+} from '../model/types'
 
 export const nutritionKey = ['nutrition'] as const
 export const foodDayKey = (date: string) =>
   [...nutritionKey, 'day', date] as const
 export const foodDaysKey = [...nutritionKey, 'days'] as const
 export const foodsKey = [...nutritionKey, 'foods'] as const
+export const foodStatsKey = [...nutritionKey, 'stats'] as const
+export const weightsKey = [...nutritionKey, 'weights'] as const
 export const nutritionGoalKey = [...nutritionKey, 'goal'] as const
 
 export const foodDayQuery = (date: string) =>
@@ -36,7 +47,46 @@ export const nutritionGoalQuery = () =>
     select: (r) => r.goal,
   })
 
-export const useFoodDay = (date: string) => useQuery(foodDayQuery(date))
+/**
+ * День с записями из очереди «без сети». Без сети и без кэша — не крутим
+ * загрузку вечно: показываем то, что есть на телефоне (`offline`).
+ */
+export function useFoodDay(date: string) {
+  const query = useQuery(foodDayQuery(date))
+  const pending = useSyncExternalStore(pendingFood.subscribe, pendingFood.list)
+  const offline = query.fetchStatus === 'paused' && !query.data
+  const entries = useMemo(() => {
+    const queued = pending
+      .filter((p) => p.input.date === date)
+      .map(pendingFoodAsEntry)
+    return [...(query.data ?? []), ...queued]
+  }, [query.data, pending, date])
+  return {
+    ...query,
+    entries,
+    offline,
+    /** Есть что показать: с сервера, из кэша или без сети. */
+    ready: !!query.data || offline,
+  }
+}
 export const useFoodDays = () => useQuery(foodDaysQuery())
 export const useFoods = () => useQuery(foodsQuery())
 export const useNutritionGoal = () => useQuery(nutritionGoalQuery())
+
+/** Для наград за еду. */
+export const foodStatsQuery = () =>
+  queryOptions({
+    queryKey: foodStatsKey,
+    queryFn: () => api.get<FoodStats>('/nutrition/stats'),
+  })
+
+export const useFoodStats = () => useQuery(foodStatsQuery())
+
+/** Вес тела по дням, старые сверху. */
+export const weightsQuery = () =>
+  queryOptions({
+    queryKey: weightsKey,
+    queryFn: () => api.get<BodyWeight[]>('/nutrition/weights'),
+  })
+
+export const useWeights = () => useQuery(weightsQuery())

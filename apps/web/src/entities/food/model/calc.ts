@@ -1,4 +1,4 @@
-import type { FoodEntry, FoodOption, Foods, Macros } from './types'
+import type { FoodEntry, FoodOption, Foods, Macros, MealKind } from './types'
 
 export const ZERO: Macros = { kcal: 0, protein: 0, fat: 0, carbs: 0 }
 
@@ -27,32 +27,36 @@ export const entryTotal = (e: FoodEntry) => eaten(e, e.grams)
 export const bju = (m: Macros) =>
   [m.protein, m.fat, m.carbs].map((n) => Math.round(n)).join(' / ')
 
-/** Приём пищи: записи, добавленные подряд с разрывом меньше часа. */
-export interface Meal {
-  time: string
+export const MEALS: { key: MealKind; label: string }[] = [
+  { key: 'breakfast', label: 'Завтрак' },
+  { key: 'lunch', label: 'Обед' },
+  { key: 'dinner', label: 'Ужин' },
+]
+
+/** По часам: до 11 — завтрак, до 16 — обед, дальше (и ночью) — ужин. */
+export function mealAt(date: Date): MealKind {
+  const h = date.getHours()
+  if (h >= 5 && h < 11) return 'breakfast'
+  if (h >= 11 && h < 16) return 'lunch'
+  return 'dinner'
+}
+
+/** Приём записи: выбранный при записи, у старых — по времени записи. */
+export const mealOf = (e: FoodEntry): MealKind =>
+  e.meal ?? mealAt(new Date(e.createdAt))
+
+export interface MealGroup {
+  key: MealKind
+  label: string
   entries: FoodEntry[]
 }
 
-const MEAL_GAP_MS = 60 * 60_000
-
-export function groupMeals(entries: FoodEntry[]): Meal[] {
-  const meals: Meal[] = []
-  let lastAt = -Infinity
-  for (const e of entries) {
-    const at = new Date(e.createdAt).getTime()
-    if (!meals.length || at - lastAt > MEAL_GAP_MS)
-      meals.push({
-        time: new Date(e.createdAt).toLocaleTimeString('ru-RU', {
-          hour: '2-digit',
-          minute: '2-digit',
-        }),
-        entries: [],
-      })
-    meals[meals.length - 1].entries.push(e)
-    lastAt = at
-  }
-  return meals
-}
+/** Записи дня по приёмам, всегда в порядке завтрак → обед → ужин. */
+export const groupByMeal = (entries: FoodEntry[]): MealGroup[] =>
+  MEALS.map((m) => ({
+    ...m,
+    entries: entries.filter((e) => mealOf(e) === m.key),
+  }))
 
 const norm = (s: string) => s.toLowerCase().replace(/ё/g, 'е').trim()
 

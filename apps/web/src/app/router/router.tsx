@@ -5,7 +5,12 @@ import { CoachClientsPage } from '@/pages/coach-clients'
 import { CoachProfilePage } from '@/pages/coach-profile'
 import { JournalPage } from '@/pages/journal'
 import { LoginPage } from '@/pages/login'
-import { NutritionHistoryPage, NutritionPage } from '@/pages/nutrition'
+import {
+  NutritionAwardsPage,
+  NutritionHistoryPage,
+  NutritionPage,
+  WeightPage,
+} from '@/pages/nutrition'
 import {
   PlanCyclePage,
   PlanExercisesPage,
@@ -37,8 +42,10 @@ export const router = createBrowserRouter([
           { path: routes.profile, element: <ProfilePage /> },
           { path: routes.journal, element: <JournalPage /> },
           { path: routes.awards, element: <AwardsPage /> },
+          { path: routes.weight, element: <WeightPage /> },
           { path: routes.food, element: <NutritionPage /> },
           { path: routes.foodHistory, element: <NutritionHistoryPage /> },
+          { path: routes.foodAwards, element: <NutritionAwardsPage /> },
           // Старые адреса вкладок.
           {
             path: '/journal',

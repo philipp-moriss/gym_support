@@ -50,8 +50,9 @@ describe('nutrition (e2e)', () => {
     const saved = await http()
       .post('/api/nutrition/entries')
       .set(auth)
-      .send(oats)
+      .send({ ...oats, meal: 'breakfast' })
       .expect(201);
+    expect(saved.body.meal).toBe('breakfast');
     expect(saved.body).toMatchObject({ name: 'Овсянка на воде', grams: 250 });
     await http()
       .post('/api/nutrition/entries')
@@ -62,8 +63,13 @@ describe('nutrition (e2e)', () => {
     await http()
       .patch(`/api/nutrition/entries/${saved.body.id}`)
       .set(auth)
-      .send({ grams: 200 })
+      .send({ grams: 200, meal: 'lunch' })
       .expect(200);
+    await http()
+      .post('/api/nutrition/entries')
+      .set(auth)
+      .send({ ...oats, meal: 'snack' })
+      .expect(400);
 
     const day = await http()
       .get('/api/nutrition/entries?date=2026-11-28')
@@ -79,6 +85,18 @@ describe('nutrition (e2e)', () => {
     expect(days.body).toEqual([
       expect.objectContaining({ date: '2026-11-28', kcal: 283 }),
     ]);
+
+    const stats = await http()
+      .get('/api/nutrition/stats')
+      .set(auth)
+      .expect(200);
+    // 200 г овсянки + 120 г банана; ккал как в истории.
+    expect(stats.body).toEqual({
+      entries: 2,
+      days: [
+        expect.objectContaining({ date: '2026-11-28', grams: 320, kcal: 283 }),
+      ],
+    });
 
     const foods = await http()
       .get('/api/nutrition/foods')
@@ -101,6 +119,56 @@ describe('nutrition (e2e)', () => {
       .delete(`/api/nutrition/entries/${saved.body.id}`)
       .set(auth)
       .expect(204);
+  });
+
+  it('body weight: one per day, overwrite, private', async () => {
+    const auth = await client();
+    const other = await client();
+    await http()
+      .put('/api/nutrition/weights/2026-11-20')
+      .set(auth)
+      .send({ kg: 80.04 })
+      .expect(200);
+    await http()
+      .put('/api/nutrition/weights/2026-11-27')
+      .set(auth)
+      .send({ kg: 79.5 })
+      .expect(200);
+    // Тот же день — перезапись, а не вторая запись.
+    await http()
+      .put('/api/nutrition/weights/2026-11-27')
+      .set(auth)
+      .send({ kg: 79.2 })
+      .expect(200);
+    const list = await http()
+      .get('/api/nutrition/weights')
+      .set(auth)
+      .expect(200);
+    expect(list.body).toEqual([
+      { date: '2026-11-20', kg: 80 },
+      { date: '2026-11-27', kg: 79.2 },
+    ]);
+    expect(
+      (await http().get('/api/nutrition/weights').set(other).expect(200)).body,
+    ).toEqual([]);
+    await http()
+      .put('/api/nutrition/weights/2026-11-27')
+      .set(auth)
+      .send({ kg: 12 })
+      .expect(400);
+    await http()
+      .put('/api/nutrition/weights/27.11')
+      .set(auth)
+      .send({ kg: 80 })
+      .expect(400);
+    await http()
+      .delete('/api/nutrition/weights/2026-11-20')
+      .set(auth)
+      .expect(204);
+    await http()
+      .delete('/api/nutrition/weights/2026-11-20')
+      .set(auth)
+      .expect(404);
   });
 
   it('own products and goal', async () => {

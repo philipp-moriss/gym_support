@@ -14,12 +14,17 @@ import {
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { CoachAccess, CurrentUser, type AuthUser } from '../../shared';
 import {
+  BarcodeProductDto,
+  BodyWeightDto,
+  DateParamDto,
   CreateFoodEntryDto,
   DayQueryDto,
   FoodProductDto,
   NutritionGoalDto,
   UpdateFoodEntryDto,
 } from '../dto/nutrition.dto';
+import { BarcodeService } from '../services/barcode.service';
+import { BodyWeightService } from '../services/body-weight.service';
 import { NutritionService } from '../services/nutrition.service';
 
 /** Питание: что съел за день, свои продукты, цель. Тренер может читать. */
@@ -27,7 +32,11 @@ import { NutritionService } from '../services/nutrition.service';
 @ApiBearerAuth()
 @Controller('nutrition')
 export class NutritionController {
-  constructor(private nutrition: NutritionService) {}
+  constructor(
+    private nutrition: NutritionService,
+    private barcodes: BarcodeService,
+    private weights: BodyWeightService,
+  ) {}
 
   /** Записи за день (`?date=YYYY-MM-DD`) в порядке, как ел. */
   @CoachAccess('read')
@@ -41,6 +50,36 @@ export class NutritionController {
   @Get('days')
   days(@CurrentUser() user: AuthUser) {
     return this.nutrition.days(user.id);
+  }
+
+  /** Вес тела по дням, старые сверху. Тренер может читать. */
+  @CoachAccess('read')
+  @Get('weights')
+  weightsList(@CurrentUser() user: AuthUser) {
+    return this.weights.list(user.id);
+  }
+
+  /** Вес за день; повторно за тот же день — перезапись. */
+  @Put('weights/:date')
+  setWeight(
+    @CurrentUser() user: AuthUser,
+    @Param() { date }: DateParamDto,
+    @Body() dto: BodyWeightDto,
+  ) {
+    return this.weights.set(user.id, date, dto.kg);
+  }
+
+  @Delete('weights/:date')
+  @HttpCode(204)
+  removeWeight(@CurrentUser() user: AuthUser, @Param() { date }: DateParamDto) {
+    return this.weights.remove(user.id, date);
+  }
+
+  /** Для дефицита и наград: итоги по дням за всё время и число записей. */
+  @CoachAccess('read')
+  @Get('stats')
+  stats(@CurrentUser() user: AuthUser) {
+    return this.nutrition.stats(user.id);
   }
 
   @Post('entries')
@@ -84,6 +123,21 @@ export class NutritionController {
     @Param('id', ParseUUIDPipe) id: string,
   ) {
     return this.nutrition.removeProduct(user.id, id);
+  }
+
+  /**
+   * Продукт по штрихкоду: своя база, затем Open Food Facts.
+   * `{ product | null, name }` — без продукта, но с названием, если нашли только его.
+   */
+  @Get('barcode/:code')
+  barcode(@Param('code') code: string) {
+    return this.barcodes.lookup(code);
+  }
+
+  /** Состав с этикетки для кода, которого нет нигде: пополняет общую базу. */
+  @Post('barcode')
+  addBarcode(@CurrentUser() user: AuthUser, @Body() dto: BarcodeProductDto) {
+    return this.barcodes.contribute(user.id, dto);
   }
 
   /** `{ goal: { kcal, protein, fat, carbs } | null }`. */

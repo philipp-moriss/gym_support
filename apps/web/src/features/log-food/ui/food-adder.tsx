@@ -1,20 +1,29 @@
-import { Plus, Search, X } from 'lucide-react'
-import { useMemo, useRef, useState } from 'react'
+import { Plus, ScanBarcode, Search, X } from 'lucide-react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import {
   bju,
   eaten,
   foodOptions,
+  mealAt,
   searchFoods,
   useFoods,
   type FoodOption,
+  type MealKind,
 } from '@/entities/food'
 import { cn, haptic } from '@/shared/lib'
 import { Card } from '@/shared/ui'
+import { barcodeOption, useBarcodeLookup } from '../model/barcode'
 import { useAddFood } from '../model/mutations'
+import { BarcodeScanner } from './barcode-scanner'
 import { GramsPicker } from './grams-picker'
 import { OwnProductForm } from './own-product-form'
 
-const SOURCE_LABEL = { recent: 'недавнее', own: 'моё', base: null } as const
+const SOURCE_LABEL = {
+  recent: 'недавнее',
+  own: 'моё',
+  base: null,
+  barcode: 'штрихкод',
+} as const
 
 /**
  * Строка «Что съел?»: пишешь — сразу подсказки (недавние, свои, справочник),
@@ -27,8 +36,36 @@ export function FoodAdder({ date }: { date: string }) {
   const inputRef = useRef<HTMLInputElement>(null)
   const [query, setQuery] = useState('')
   const [open, setOpen] = useState(false)
-  const [picked, setPicked] = useState<FoodOption | null>(null)
+  const [picked, setPickedFood] = useState<FoodOption | null>(null)
+  /** Приём по умолчанию — по часам в момент выбора продукта. */
+  const [pickedMeal, setPickedMeal] = useState<MealKind>('lunch')
+  const setPicked = (food: FoodOption | null) => {
+    if (food) setPickedMeal(mealAt(new Date()))
+    setPickedFood(food)
+  }
   const [creating, setCreating] = useState(false)
+  const [scanning, setScanning] = useState(false)
+  /** Штрихкод, которого нет нигде: вносим состав с этикетки. */
+  const [unknownCode, setUnknownCode] = useState<{
+    code: string
+    name: string
+  } | null>(null)
+  const lookup = useBarcodeLookup()
+  const lookupMutate = lookup.mutate
+
+  const onCode = useCallback(
+    (code: string) => {
+      setScanning(false)
+      lookupMutate(code, {
+        onSuccess: (r) =>
+          r.product
+            ? setPicked(barcodeOption(r.product))
+            : setUnknownCode({ code, name: r.name ?? '' }),
+      })
+    },
+    [lookupMutate],
+  )
+  const closeScanner = useCallback(() => setScanning(false), [])
 
   const options = useMemo(() => (foods ? foodOptions(foods) : []), [foods])
   const results = query.trim()
@@ -40,6 +77,8 @@ export function FoodAdder({ date }: { date: string }) {
     setOpen(false)
     setPicked(null)
     setCreating(false)
+    setUnknownCode(null)
+    lookup.reset()
     inputRef.current?.blur()
   }
 
@@ -48,10 +87,11 @@ export function FoodAdder({ date }: { date: string }) {
     setPicked(o)
   }
 
-  function add(food: FoodOption, grams: number) {
+  function add(food: FoodOption, grams: number, meal: MealKind) {
     addFood.mutate({
       date,
       name: food.name,
+      meal,
       grams,
       kcal: food.kcal,
       protein: food.protein,
@@ -66,8 +106,24 @@ export function FoodAdder({ date }: { date: string }) {
       <Card className="rise">
         <GramsPicker
           food={picked}
-          onAdd={(g) => add(picked, g)}
+          meal={pickedMeal}
+          onAdd={(g, meal) => add(picked, g, meal)}
           onCancel={() => setPicked(null)}
+        />
+      </Card>
+    )
+
+  if (unknownCode)
+    return (
+      <Card className="rise">
+        <OwnProductForm
+          initialName={unknownCode.name}
+          barcode={unknownCode.code}
+          onSaved={(food) => {
+            setUnknownCode(null)
+            setPicked(food)
+          }}
+          onCancel={() => setUnknownCode(null)}
         />
       </Card>
     )
@@ -85,6 +141,7 @@ export function FoodAdder({ date }: { date: string }) {
 
   return (
     <div className="flex flex-col gap-2">
+      {scanning && <BarcodeScanner onCode={onCode} onClose={closeScanner} />}
       <div className="flex items-center gap-2">
         <label className="flex h-13 min-w-0 flex-1 items-center gap-2 rounded-full bg-card px-4 text-card-foreground transition-[box-shadow] focus-within:ring-4 focus-within:ring-accent">
           {open ? (
@@ -119,6 +176,21 @@ export function FoodAdder({ date }: { date: string }) {
               <X className="size-4" />
             </button>
           )}
+          {!query && (
+            <button
+              type="button"
+              aria-label="Сканировать штрихкод"
+              className="-mr-2 grid size-10 shrink-0 cursor-pointer place-items-center rounded-full transition-colors hover:bg-muted"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => {
+                haptic()
+                lookup.reset()
+                setScanning(true)
+              }}
+            >
+              <ScanBarcode className="size-5" />
+            </button>
+          )}
         </label>
         {open && (
           <button
@@ -130,6 +202,18 @@ export function FoodAdder({ date }: { date: string }) {
           </button>
         )}
       </div>
+
+      {lookup.isPending && (
+        <p className="text-center text-sm text-stage-muted">
+          Ищем продукт по штрихкоду…
+        </p>
+      )}
+      {lookup.isError && (
+        <p className="text-center text-sm text-stage-muted">
+          Не получилось найти — нет связи. Найди продукт поиском или попробуй
+          позже.
+        </p>
+      )}
 
       {open && (
         <Card className="rise gap-0 p-0">

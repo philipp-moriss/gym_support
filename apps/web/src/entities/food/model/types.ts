@@ -6,6 +6,8 @@ export interface Macros {
   carbs: number
 }
 
+export type MealKind = 'breakfast' | 'lunch' | 'dinner'
+
 /** Запись «что съел»: состав на 100 г и граммы. */
 export interface FoodEntry extends Macros {
   id: string
@@ -13,12 +15,15 @@ export interface FoodEntry extends Macros {
   date: string
   name: string
   grams: number
+  /** null — старая запись: приём по времени записи */
+  meal?: MealKind | null
 }
 
 export type FoodEntryInput = Macros & {
   date: string
   name: string
   grams: number
+  meal: MealKind
 }
 
 /** Свой продукт (на 100 г). */
@@ -45,7 +50,7 @@ export interface Foods {
   base: BaseFood[]
 }
 
-export type FoodSource = 'recent' | 'own' | 'base'
+export type FoodSource = 'recent' | 'own' | 'base' | 'barcode'
 
 /** Вариант в подсказках: состав на 100 г и граммы по умолчанию. */
 export interface FoodOption extends Macros {
@@ -55,6 +60,12 @@ export interface FoodOption extends Macros {
   grams: number | null
   /** Вес одной штуки/порции, если известен. */
   portion: number | null
+}
+
+/** `/nutrition/stats`: итоги по дням за всё время, старые сверху. */
+export interface FoodStats {
+  entries: number
+  days: { date: string; grams: number; kcal: number; protein: number }[]
 }
 
 export interface DayTotal extends Macros {
@@ -78,4 +89,10 @@ export interface NutritionProfile {
   weightKg: number
   activity: Activity
   aim: Aim
+}
+
+/** Взвешивание: одна запись на день. */
+export interface BodyWeight {
+  date: string
+  kg: number
 }

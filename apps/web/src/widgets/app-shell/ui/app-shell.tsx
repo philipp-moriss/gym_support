@@ -1,5 +1,6 @@
 import { Apple, CalendarCheck, ClipboardList, UserRound } from 'lucide-react'
 import { NavLink, Outlet, useLocation } from 'react-router'
+import { PendingFoodBadge } from '@/features/log-food'
 import { PendingBadge } from '@/features/log-entry'
 import { RestTimerBar } from '@/features/rest-timer'
 import { routes } from '@/shared/config'
@@ -30,6 +31,7 @@ export function AppShell() {
 
       <nav className="fixed inset-x-0 bottom-0 z-20 flex flex-col items-center gap-2 px-4 pb-[max(16px,env(safe-area-inset-bottom))]">
         <PendingBadge />
+        <PendingFoodBadge />
         <RestTimerBar />
         <div className="flex gap-1 rounded-full bg-ink p-1.5">
           {tabs.map((t) => (

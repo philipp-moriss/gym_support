@@ -17,6 +17,7 @@ import {
   ValidateNested,
 } from 'class-validator';
 import { ISO_DATE } from '../../shared';
+import { MEALS, type Meal } from '../entities/food-entry.entity';
 import {
   ACTIVITIES,
   AIMS,
@@ -58,6 +59,11 @@ export class FoodProductDto {
 export class CreateFoodEntryDto extends FoodProductDto {
   @ApiProperty({ example: '2026-11-28' }) @Matches(ISO_DATE) date: string;
 
+  @ApiPropertyOptional({ enum: MEALS, nullable: true })
+  @IsOptional()
+  @IsIn(MEALS)
+  meal?: Meal | null;
+
   @ApiProperty({ description: 'Сколько съел, г' })
   @IsInt()
   @Min(1)
@@ -67,7 +73,7 @@ export class CreateFoodEntryDto extends FoodProductDto {
 
 /** Правка записи: обычно только граммы. */
 export class UpdateFoodEntryDto extends PartialType(
-  PickType(CreateFoodEntryDto, ['grams', 'date'] as const),
+  PickType(CreateFoodEntryDto, ['grams', 'date', 'meal'] as const),
 ) {}
 
 export class DayQueryDto {
@@ -100,4 +106,29 @@ export class NutritionGoalDto {
   @ValidateNested()
   @Type(() => NutritionProfileDto)
   profile?: NutritionProfileDto | null;
+}
+
+export class BarcodeProductDto extends FoodProductDto {
+  @ApiProperty({ example: '4600000000000' })
+  @Matches(/^\d{8,14}$/)
+  code: string;
+
+  @ApiProperty({ required: false, description: 'Вес порции/упаковки, г' })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(5000)
+  portion?: number;
+}
+
+export class BodyWeightDto {
+  @ApiProperty({ example: 79.4, description: 'Вес тела, кг' })
+  @IsNumber()
+  @Min(30)
+  @Max(300)
+  kg: number;
+}
+
+export class DateParamDto {
+  @ApiProperty({ example: '2026-11-29' }) @Matches(ISO_DATE) date: string;
 }

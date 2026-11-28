@@ -3,14 +3,18 @@ import {
   foodDayKey,
   foodDaysKey,
   foodsKey,
+  foodStatsKey,
+  isPendingFood,
   nutritionGoalKey,
+  pendingFood,
   type FoodEntry,
   type FoodEntryInput,
   type Macros,
+  type MealKind,
   type NutritionGoal,
   type OwnProduct,
 } from '@/entities/food'
-import { api } from '@/shared/api'
+import { api, isRetryable } from '@/shared/api'
 
 /** После записи меняются история по дням и «недавние». */
 function useRefreshAround() {
@@ -18,16 +22,29 @@ function useRefreshAround() {
   return () => {
     void queryClient.invalidateQueries({ queryKey: foodDaysKey })
     void queryClient.invalidateQueries({ queryKey: foodsKey })
+    void queryClient.invalidateQueries({ queryKey: foodStatsKey })
   }
 }
 
-/** Запись видна сразу с временным id, пока сервер не ответил. */
+/**
+ * Запись видна сразу с временным id, пока сервер не ответил. Нет сети —
+ * ложится в очередь на телефоне (entities/food/pending) и уйдёт сама.
+ */
 export function useAddFood() {
   const queryClient = useQueryClient()
   const refresh = useRefreshAround()
   return useMutation({
-    mutationFn: (input: FoodEntryInput) =>
-      api.post<FoodEntry>('/nutrition/entries', input),
+    // Без сети не ждём: очередь сама решит, когда отправить.
+    networkMode: 'always',
+    mutationFn: async (input: FoodEntryInput) => {
+      try {
+        return await api.post<FoodEntry>('/nutrition/entries', input)
+      } catch (error) {
+        if (!isRetryable(error)) throw error
+        pendingFood.add(input)
+        return null
+      }
+    },
     onMutate: async (input) => {
       const key = foodDayKey(input.date)
       await queryClient.cancelQueries({ queryKey: key })
@@ -41,7 +58,11 @@ export function useAddFood() {
     onSuccess: (saved, input, ctx) =>
       queryClient.setQueryData<FoodEntry[]>(
         foodDayKey(input.date),
-        (old = []) => old.map((e) => (e.id === ctx?.tempId ? saved : e)),
+        (old = []) =>
+          saved
+            ? old.map((e) => (e.id === ctx?.tempId ? saved : e))
+            : // Ушла в очередь: показываем её оттуда, временную убираем.
+              old.filter((e) => e.id !== ctx?.tempId),
       ),
     onError: (_error, input, ctx) =>
       queryClient.setQueryData<FoodEntry[]>(
@@ -52,18 +73,26 @@ export function useAddFood() {
   })
 }
 
-export function useSetGrams(date: string) {
+/** Граммы и/или приём пищи. */
+type FoodPatch = { id: string; grams?: number; meal?: MealKind }
+
+export function useUpdateFood(date: string) {
   const queryClient = useQueryClient()
   const refresh = useRefreshAround()
   const key = foodDayKey(date)
   return useMutation({
-    mutationFn: ({ id, grams }: { id: string; grams: number }) =>
-      api.patch<FoodEntry>(`/nutrition/entries/${id}`, { grams }),
-    onMutate: async ({ id, grams }) => {
+    // Правка записи из очереди работает и без сети.
+    networkMode: 'always',
+    mutationFn: async ({ id, ...patch }: FoodPatch) => {
+      // Запись ещё в очереди — правим её там, на сервер не ходим.
+      if (isPendingFood(id)) return pendingFood.update(id, patch)
+      await api.patch<FoodEntry>(`/nutrition/entries/${id}`, patch)
+    },
+    onMutate: async ({ id, ...patch }) => {
       await queryClient.cancelQueries({ queryKey: key })
       const prev = queryClient.getQueryData<FoodEntry[]>(key)
       queryClient.setQueryData<FoodEntry[]>(key, (old = []) =>
-        old.map((e) => (e.id === id ? { ...e, grams } : e)),
+        old.map((e) => (e.id === id ? { ...e, ...patch } : e)),
       )
       return { prev }
     },
@@ -77,7 +106,11 @@ export function useDeleteFood(date: string) {
   const refresh = useRefreshAround()
   const key = foodDayKey(date)
   return useMutation({
-    mutationFn: (id: string) => api.delete(`/nutrition/entries/${id}`),
+    networkMode: 'always',
+    mutationFn: async (id: string) => {
+      if (isPendingFood(id)) return pendingFood.remove(id)
+      await api.delete(`/nutrition/entries/${id}`)
+    },
     onMutate: async (id) => {
       await queryClient.cancelQueries({ queryKey: key })
       const prev = queryClient.getQueryData<FoodEntry[]>(key)

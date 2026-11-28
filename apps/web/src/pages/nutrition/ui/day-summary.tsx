@@ -1,6 +1,8 @@
-import { Pencil } from 'lucide-react'
-import type { Macros, NutritionGoal } from '@/entities/food'
-import { cn } from '@/shared/lib'
+import { ChevronRight, Flame, Pencil } from 'lucide-react'
+import { Link } from 'react-router'
+import type { DeficitStats, Macros, NutritionGoal } from '@/entities/food'
+import { routes } from '@/shared/config'
+import { cn, plural } from '@/shared/lib'
 
 const fmt = (n: number) => Math.round(n).toLocaleString('ru-RU')
 
@@ -15,10 +17,13 @@ export function DaySummary({
   total,
   goal,
   onEditGoal,
+  deficit,
 }: {
   total: Macros
   goal: NutritionGoal | null
   onEditGoal: () => void
+  /** Серия дефицита по анкете; нет анкеты — строки нет. */
+  deficit?: DeficitStats | null
 }) {
   const left = goal ? goal.kcal - Math.round(total.kcal) : null
   const over = goal != null && isOver(total.kcal, goal.kcal)
@@ -89,6 +94,31 @@ export function DaySummary({
           goal={goal?.carbs ?? null}
         />
       </div>
+      {deficit && (deficit.streak > 0 || deficit.fatKg >= 0.1) && (
+        <Link
+          to={routes.foodAwards}
+          className="flex items-center gap-2 rounded-full bg-bone-white/10 px-3 py-2 text-sm transition-colors hover:bg-bone-white/15"
+        >
+          <Flame className="size-4 shrink-0 text-accent" />
+          <span className="min-w-0 flex-1">
+            <b>
+              {deficit.streak} {plural(deficit.streak, ['день', 'дня', 'дней'])}
+            </b>{' '}
+            в {deficit.mode === 'surplus' ? 'профиците' : 'дефиците'}
+            {deficit.fatKg >= 0.1 && (
+              <span className="text-bone-white/75">
+                {' '}
+                · ≈ {deficit.mode === 'surplus' ? '+' : '−'}
+                {deficit.fatKg.toLocaleString('ru-RU', {
+                  maximumFractionDigits: 1,
+                })}{' '}
+                кг {deficit.mode === 'surplus' ? '' : 'жира'}
+              </span>
+            )}
+          </span>
+          <ChevronRight className="size-4 shrink-0 text-bone-white/60" />
+        </Link>
+      )}
     </section>
   )
 }
