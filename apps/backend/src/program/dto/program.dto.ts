@@ -19,7 +19,11 @@ import {
   ValidateIf,
   ValidateNested,
 } from 'class-validator';
-import { ISO_DATE } from '../../shared';
+import {
+  ISO_DATE,
+  PROGRAM_TEMPLATES,
+  type ProgramTemplate,
+} from '../../shared';
 import {
   GROUPS,
   GYM_DAYS,
@@ -212,4 +216,10 @@ export class UpdateSettingsDto {
   @IsString({ each: true })
   @MaxLength(500, { each: true })
   rules?: string[];
+}
+
+export class ApplyTemplateDto {
+  @ApiProperty({ enum: PROGRAM_TEMPLATES.filter((t) => t !== 'empty') })
+  @IsIn(PROGRAM_TEMPLATES)
+  template: ProgramTemplate;
 }

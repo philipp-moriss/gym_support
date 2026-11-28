@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Delete,
+  ForbiddenException,
   Get,
   HttpCode,
   Param,
@@ -18,6 +19,7 @@ import {
   type ProgramActor,
 } from '../../shared';
 import {
+  ApplyTemplateDto,
   BasesDto,
   CreateExerciseDto,
   ReorderDto,
@@ -41,6 +43,18 @@ export class ProgramController {
   @Get()
   get(@CurrentUser() user: AuthUser) {
     return this.program.get(user.id);
+  }
+
+  /**
+   * Заполнить пустую программу шаблоном (онбординг на «Сегодня»). Только
+   * сам клиент: тренер собирает программу клиента вручную.
+   */
+  @Post('template')
+  @HttpCode(200)
+  applyTemplate(@CurrentUser() user: AuthUser, @Body() dto: ApplyTemplateDto) {
+    if (user.actorId)
+      throw new ForbiddenException('Шаблон выбирает сам клиент');
+    return this.program.applyTemplate(user.id, dto.template);
   }
 
   @Patch('settings')

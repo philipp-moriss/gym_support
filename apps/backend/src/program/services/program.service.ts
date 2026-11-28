@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -82,24 +83,60 @@ export class ProgramService implements ProgramSeeder, ProgramAccess {
         rules: t.rules,
         workouts: t.workouts,
       });
-      if (t.exercises.length) {
-        await m.insert(
-          Exercise,
-          t.exercises.map((e, position) => ({
-            ...e,
-            userId,
-            position,
-            perSide: e.perSide ?? false,
-            base: e.base ?? null,
-            baseSetAt: e.base !== undefined ? new Date() : null,
-            weeks: e.weeks ?? null,
-            alternativeOf: e.alternativeOf ?? null,
-            workouts: e.workouts ?? [],
-            days: [],
-          })),
-        );
-      }
+      await this.insertTemplateExercises(m, userId, template);
     });
+  }
+
+  /**
+   * Онбординг на «Сегодня»: пустая программа заполняется шаблоном —
+   * упражнения, расписание, правила, цикл с этой недели. Если упражнения
+   * уже есть, ничего не трогаем: чужую работу шаблоном не затираем.
+   */
+  async applyTemplate(userId: string, template: ProgramTemplate) {
+    if (template === 'empty')
+      throw new BadRequestException('Пустой шаблон применять незачем');
+    const t = templates[template];
+    await this.db.transaction(async (m) => {
+      if (await m.existsBy(Exercise, { userId }))
+        throw new ConflictException('В программе уже есть упражнения');
+      const settings = {
+        startDate: thisMonday(),
+        swaps: {},
+        resetAt: null,
+        schedule: t.schedule,
+        rules: t.rules,
+        workouts: t.workouts,
+      };
+      if (await m.existsBy(ProgramSettings, { userId }))
+        await m.update(ProgramSettings, { userId }, settings);
+      else await m.insert(ProgramSettings, { userId, ...settings });
+      await this.insertTemplateExercises(m, userId, template);
+    });
+    return this.get(userId);
+  }
+
+  private async insertTemplateExercises(
+    m: EntityManager,
+    userId: string,
+    template: ProgramTemplate,
+  ) {
+    const { exercises } = templates[template];
+    if (!exercises.length) return;
+    await m.insert(
+      Exercise,
+      exercises.map((e, position) => ({
+        ...e,
+        userId,
+        position,
+        perSide: e.perSide ?? false,
+        base: e.base ?? null,
+        baseSetAt: e.base !== undefined ? new Date() : null,
+        weeks: e.weeks ?? null,
+        alternativeOf: e.alternativeOf ?? null,
+        workouts: e.workouts ?? [],
+        days: [],
+      })),
+    );
   }
 
   async get(userId: string) {
