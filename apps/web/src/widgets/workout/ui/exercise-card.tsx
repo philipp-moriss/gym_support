@@ -206,7 +206,8 @@ export function ExerciseCard({
           </span>
         </span>
 
-        <span className="flex shrink-0 flex-col items-end gap-1">
+        {/* «на сторону» — отдельной строкой: схема не съедает название. */}
+        <span className="flex shrink-0 flex-col items-end gap-1 text-right">
           {ex.step > 0 && (
             <span className="display text-2xl tabular-nums">
               {values.weight > 0 ? (
@@ -225,8 +226,11 @@ export function ExerciseCard({
               ex.step === 0 && 'text-base font-bold text-ink',
             )}
           >
-            {setsReps(ex, values.sets, values.reps)}
+            {setsReps({ ...ex, perSide: false }, values.sets, values.reps)}
           </span>
+          {ex.perSide && ex.unit === 'reps' && (
+            <span className="mono-label text-muted-foreground">на сторону</span>
+          )}
         </span>
 
         <ChevronDown
@@ -446,7 +450,8 @@ function Details({
                 </Button>
               </div>
             ) : (
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                {/* Не влезает «7,5 кг · 4 × 15 на сторону» — кнопка уходит вниз, а не на текст. */}
                 <span className="flex flex-col gap-1">
                   <span className="mono-label text-muted-foreground">
                     Нагрузка
@@ -465,6 +470,7 @@ function Details({
                 <Button
                   variant="outline"
                   size="sm"
+                  className="shrink-0"
                   onClick={() => setEditLoad(true)}
                 >
                   <Pencil />
