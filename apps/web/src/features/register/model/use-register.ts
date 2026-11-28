@@ -1,9 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import type { ProgramTemplate } from '@/entities/program'
 import { meQuery, rememberAccount, type AuthResult } from '@/entities/session'
 import { api, session } from '@/shared/api'
-
-/** Шаблоны программ бэкенда (PROGRAM_TEMPLATES). */
-export type ProgramTemplate = 'back' | 'upper-lower' | 'full-body' | 'empty'
 
 /** Регистрация: сервер выдаёт логин и код, код показываем один раз. */
 export function useRegister() {

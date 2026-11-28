@@ -1,12 +1,5 @@
-import {
-  CalendarHeart,
-  HeartHandshake,
-  ListPlus,
-  PartyPopper,
-  Waves,
-} from 'lucide-react'
+import { CalendarHeart, HeartHandshake, PartyPopper, Waves } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
-import { Link } from 'react-router'
 import {
   PAIN_LIMIT,
   adaptiveEntries,
@@ -26,10 +19,10 @@ import {
   type Program,
   type WorkoutType,
 } from '@/entities/program'
+import { ProgramOnboarding } from '@/features/choose-program'
 import { useLogEntry } from '@/features/log-entry'
 import { restTimer } from '@/features/rest-timer'
 import { useUpdateSettings } from '@/features/update-settings'
-import { routes } from '@/shared/config'
 import {
   formatDay,
   haptic,
@@ -210,7 +203,7 @@ export function Workout({
       )}
 
       {exercises.length === 0 ? (
-        <EmptyProgram />
+        <ProgramOnboarding />
       ) : !showWorkout ? (
         <RestDay
           title={day.title}
@@ -432,29 +425,6 @@ function RestDay({
           {optional ? 'Потренироваться' : 'Всё равно потренироваться'}
         </Button>
       )}
-    </div>
-  )
-}
-
-function EmptyProgram() {
-  return (
-    <div className="rise flex flex-col items-start gap-4 rounded-md bg-card p-6 text-card-foreground">
-      <span className="grid size-14 place-items-center rounded-full bg-hi-vis-yellow">
-        <ListPlus className="size-7" />
-      </span>
-      <div className="flex flex-col gap-2">
-        <h2 className="display text-3xl">Программа пустая</h2>
-        <p className="text-[15px] text-muted-foreground">
-          Добавь упражнения, рабочие веса и подходы на вкладке «План» — и выбери
-          дни тренировок.
-        </p>
-      </div>
-      <Link
-        to={routes.planExercises}
-        className="inline-flex h-11 items-center rounded-full bg-ink px-[17px] font-bold text-ink-foreground"
-      >
-        Собрать программу
-      </Link>
     </div>
   )
 }

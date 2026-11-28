@@ -42,3 +42,4 @@ export {
 } from './model/workout'
 export { ExerciseIcon } from './ui/exercise-icon'
 export { MuscleDot } from './ui/muscle-dot'
+export { PROGRAM_TEMPLATES, type ProgramTemplate } from './model/templates'

@@ -1,41 +1,18 @@
 import { Dumbbell, Shuffle, Sparkles, Zap } from 'lucide-react'
 import { useState } from 'react'
+import { PROGRAM_TEMPLATES, type ProgramTemplate } from '@/entities/program'
 import { CredentialsCard } from '@/entities/session'
 import { cn } from '@/shared/lib'
 import { Button } from '@/shared/ui'
-import { useRegister, type ProgramTemplate } from '../model/use-register'
+import { useRegister } from '../model/use-register'
 
-const templates: {
-  id: ProgramTemplate
-  title: string
-  text: string
-  icon: typeof Dumbbell
-}[] = [
-  {
-    id: 'back',
-    title: 'Для спины',
-    text: '13 упражнений без осевой нагрузки, правила безопасности. Веса растут сами по повторам и самочувствию.',
-    icon: Dumbbell,
-  },
-  {
-    id: 'upper-lower',
-    title: 'Верх / низ, 4 дня',
-    text: 'Сплит: пн и чт — верх тела, вт и пт — ноги и ягодицы. 12 упражнений, 3×8–12 и 3×12–15.',
-    icon: Shuffle,
-  },
-  {
-    id: 'full-body',
-    title: 'Всё тело, 3 дня',
-    text: 'Пн, ср, пт: по упражнению на каждую группу мышц. Хороший старт для новичка.',
-    icon: Zap,
-  },
-  {
-    id: 'empty',
-    title: 'С нуля',
-    text: 'Пустая программа: сам добавишь упражнения, веса, подходы и дни тренировок.',
-    icon: Sparkles,
-  },
-]
+const ICONS: Record<ProgramTemplate, typeof Dumbbell> = {
+  back: Dumbbell,
+  'upper-lower': Shuffle,
+  'full-body': Zap,
+  empty: Sparkles,
+}
+const templates = PROGRAM_TEMPLATES.map((t) => ({ ...t, icon: ICONS[t.id] }))
 
 /** Выбор шаблона → аккаунт → экран с логином и кодом (показываем один раз). */
 export function RegisterFlow({
