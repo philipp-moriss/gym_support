@@ -35,5 +35,5 @@ apps/
 
 - Слои: `app → pages → widgets → features → entities → shared`. Импорт только вниз, слайсы одного слоя не импортируют друг друга, чужой слайс — через `index.ts`.
 - Запросы: `queryOptions` в `entities/*/api`, мутации (с оптимистичным обновлением кэша) в `features`.
-- Кабинет тренера (`/coach/*`) переиспользует страницы «Плана» и «Дневника»: адреса внутри них — через `useScopedRoutes()`, а `CoachClientScope` включает `actingAs` (заголовок `X-Client-Id` только для `/program` и `/journal`) и сбрасывает кэш прежнего клиента.
+- Кабинет тренера (`/coach/*`) переиспользует страницы «Плана», «Дневника» и «Питания» (питание — только просмотр): адреса внутри них — через `useScopedRoutes()`, а `CoachClientScope` включает `actingAs` (заголовок `X-Client-Id` только для `/program`, `/journal` и `/nutrition`) и сбрасывает кэш прежнего клиента.
 - Дизайн «Flying Papers»: токены в `app/styles/index.css`, палитра для Excel — `features/export-xlsx/model/palette.ts`. Плоские кремовые карточки 6px на фиолетовой сцене, pill-кнопки, без теней; жёлтый — акцент и контур.
