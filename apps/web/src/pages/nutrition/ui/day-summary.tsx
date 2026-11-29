@@ -1,7 +1,6 @@
 import { ChevronRight, Flame, Pencil } from 'lucide-react'
 import { Link } from 'react-router'
 import type { DeficitStats, Macros, NutritionGoal } from '@/entities/food'
-import { routes } from '@/shared/config'
 import { cn, plural } from '@/shared/lib'
 
 const fmt = (n: number) => Math.round(n).toLocaleString('ru-RU')
@@ -18,10 +17,14 @@ export function DaySummary({
   goal,
   onEditGoal,
   deficit,
+  awardsTo,
 }: {
   total: Macros
   goal: NutritionGoal | null
-  onEditGoal: () => void
+  /** Нет — цель менять нельзя (тренер смотрит клиента). */
+  onEditGoal?: () => void
+  /** Куда ведёт строка дефицита. */
+  awardsTo: string
   /** Серия дефицита по анкете; нет анкеты — строки нет. */
   deficit?: DeficitStats | null
 }) {
@@ -37,15 +40,19 @@ export function DaySummary({
             <>
               <span className="mono-label text-bone-white/75">цель</span>
               <span className="text-sm text-bone-white/80">
-                Задай калории и БЖУ — покажем, сколько ещё можно съесть.
+                {onEditGoal
+                  ? 'Задай калории и БЖУ — покажем, сколько ещё можно съесть.'
+                  : 'Цель по калориям и БЖУ ещё не задана.'}
               </span>
-              <button
-                type="button"
-                onClick={onEditGoal}
-                className="mt-1 h-9 cursor-pointer self-start rounded-full border-2 border-accent px-3.5 text-sm font-bold text-accent transition-colors hover:bg-accent/15"
-              >
-                Задать цель
-              </button>
+              {onEditGoal && (
+                <button
+                  type="button"
+                  onClick={onEditGoal}
+                  className="mt-1 h-9 cursor-pointer self-start rounded-full border-2 border-accent px-3.5 text-sm font-bold text-accent transition-colors hover:bg-accent/15"
+                >
+                  Задать цель
+                </button>
+              )}
             </>
           ) : (
             <>
@@ -60,15 +67,21 @@ export function DaySummary({
               >
                 {fmt(Math.abs(left))}
               </span>
-              <button
-                type="button"
-                onClick={onEditGoal}
-                aria-label="Изменить цель"
-                className="inline-flex cursor-pointer items-center gap-1.5 self-start font-mono text-xs text-bone-white/75 tabular-nums transition-colors hover:text-bone-white"
-              >
-                ккал из {fmt(goal!.kcal)}
-                <Pencil className="size-3.5" />
-              </button>
+              {onEditGoal ? (
+                <button
+                  type="button"
+                  onClick={onEditGoal}
+                  aria-label="Изменить цель"
+                  className="inline-flex cursor-pointer items-center gap-1.5 self-start font-mono text-xs text-bone-white/75 tabular-nums transition-colors hover:text-bone-white"
+                >
+                  ккал из {fmt(goal!.kcal)}
+                  <Pencil className="size-3.5" />
+                </button>
+              ) : (
+                <span className="font-mono text-xs text-bone-white/75 tabular-nums">
+                  ккал из {fmt(goal!.kcal)}
+                </span>
+              )}
             </>
           )}
         </div>
@@ -96,7 +109,7 @@ export function DaySummary({
       </div>
       {deficit && (deficit.streak > 0 || deficit.fatKg >= 0.1) && (
         <Link
-          to={routes.foodAwards}
+          to={awardsTo}
           className="flex items-center gap-2 rounded-full bg-bone-white/10 px-3 py-2 text-sm transition-colors hover:bg-bone-white/15"
         >
           <Flame className="size-4 shrink-0 text-accent" />

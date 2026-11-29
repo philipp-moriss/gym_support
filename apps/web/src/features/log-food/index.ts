@@ -1,6 +1,7 @@
 export { FoodAdder } from './ui/food-adder'
 export { FoodRow } from './ui/food-row'
 export { GoalWizard } from './ui/goal-wizard'
+export { RepeatMeal } from './ui/repeat-meal'
 export { PendingFoodBadge } from './ui/pending-food-badge'
 export { WeighInPrompt } from './ui/weigh-in-prompt'
 export { WeightForm } from './ui/weight-form'

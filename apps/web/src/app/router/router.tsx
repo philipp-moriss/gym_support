@@ -55,7 +55,7 @@ export const router = createBrowserRouter([
         ],
       },
       {
-        // Кабинет тренера: те же страницы «Плана» и «Дневника», но клиента.
+        // Кабинет тренера: те же страницы «Плана», «Дневника» и «Питания», но клиента.
         element: <CoachShell />,
         children: [
           { path: routes.coach, element: <CoachClientsPage /> },
@@ -73,6 +73,15 @@ export const router = createBrowserRouter([
               { path: coachPaths.planCycle, element: <PlanCyclePage /> },
               { path: coachPaths.planRules, element: <PlanRulesPage /> },
               { path: coachPaths.journal, element: <JournalPage /> },
+              { path: coachPaths.food, element: <NutritionPage /> },
+              {
+                path: coachPaths.foodHistory,
+                element: <NutritionHistoryPage />,
+              },
+              {
+                path: coachPaths.foodAwards,
+                element: <NutritionAwardsPage />,
+              },
             ],
           },
         ],

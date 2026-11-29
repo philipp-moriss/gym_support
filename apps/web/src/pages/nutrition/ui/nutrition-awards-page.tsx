@@ -1,5 +1,5 @@
 import { useFoodStats, useNutritionGoal, useWeights } from '@/entities/food'
-import { routes } from '@/shared/config'
+import { routes, useScopedRoutes } from '@/shared/config'
 import { PageState } from '@/shared/ui'
 import { FoodAwards } from '@/widgets/food-awards'
 
@@ -8,6 +8,7 @@ export function NutritionAwardsPage() {
   const stats = useFoodStats()
   const goal = useNutritionGoal()
   const weights = useWeights()
+  const scoped = useScopedRoutes()
   if (stats.isError && !stats.data)
     return <PageState error onRetry={() => void stats.refetch()} />
   if (!stats.data) return <PageState />
@@ -16,8 +17,9 @@ export function NutritionAwardsPage() {
       stats={stats.data}
       goal={goal.data ?? null}
       weights={weights.data ?? []}
-      setupTo={routes.foodSetup}
-      back={{ to: routes.food, label: 'Питание' }}
+      setupTo={scoped.readOnly ? null : routes.foodSetup}
+      readOnly={scoped.readOnly}
+      back={{ to: scoped.food, label: 'Питание' }}
     />
   )
 }

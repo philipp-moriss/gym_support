@@ -1,7 +1,7 @@
 import { ChevronRight } from 'lucide-react'
 import { Link } from 'react-router'
 import { bju, useFoodDays, useNutritionGoal } from '@/entities/food'
-import { routes } from '@/shared/config'
+import { useScopedRoutes } from '@/shared/config'
 import { cn, formatDay } from '@/shared/lib'
 import { Card, PageHeader, PageState } from '@/shared/ui'
 
@@ -9,11 +9,12 @@ import { Card, PageHeader, PageState } from '@/shared/ui'
 export function NutritionHistoryPage() {
   const { data, isPending, isError } = useFoodDays()
   const { data: goal } = useNutritionGoal()
+  const scoped = useScopedRoutes()
 
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        back={{ to: routes.food, label: 'Питание' }}
+        back={{ to: scoped.food, label: 'Питание' }}
         label="последние 60 дней"
         title="История"
       />
@@ -36,7 +37,7 @@ export function NutritionHistoryPage() {
             return (
               <Link
                 key={d.date}
-                to={routes.foodDay(d.date)}
+                to={scoped.foodDay(d.date)}
                 className="flex items-center gap-3 border-b border-border py-3 last:border-b-0"
               >
                 <span className="min-w-0 flex-1 first-letter:uppercase">

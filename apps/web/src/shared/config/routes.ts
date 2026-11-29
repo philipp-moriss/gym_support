@@ -32,10 +32,13 @@ export const coachPaths = {
   planCycle: '/coach/c/:clientId/plan/cycle',
   planRules: '/coach/c/:clientId/plan/rules',
   journal: '/coach/c/:clientId/journal',
+  food: '/coach/c/:clientId/food',
+  foodHistory: '/coach/c/:clientId/food/history',
+  foodAwards: '/coach/c/:clientId/food/awards',
 } as const
 
 /**
- * Адреса «Плана» и «Дневника» для текущей страницы: свои у клиента, а у
+ * Адреса «Плана», «Дневника» и «Питания» для текущей страницы: свои у клиента, а у
  * тренера — внутри открытого клиента (`/coach/c/:clientId/...`). Одни и те же
  * страницы плана служат обоим.
  */
@@ -51,6 +54,12 @@ export function useScopedRoutes() {
       planRules: routes.planRules,
       journal: routes.journal,
       journalBack: { to: routes.profile, label: 'Профиль' },
+      food: routes.food,
+      foodHistory: routes.foodHistory,
+      foodAwards: routes.foodAwards,
+      foodDay: routes.foodDay,
+      /** Питание тренер только смотрит. */
+      readOnly: false,
       /** Куда вернуться с «Плана»: у клиента это корень раздела. */
       planBack: undefined,
     }
@@ -64,6 +73,11 @@ export function useScopedRoutes() {
     planRules: `${base}/plan/rules`,
     journal: `${base}/journal`,
     journalBack: { to: base, label: 'Клиент' },
+    food: `${base}/food`,
+    foodHistory: `${base}/food/history`,
+    foodAwards: `${base}/food/awards`,
+    foodDay: (date: string) => `${base}/food?date=${date}`,
+    readOnly: true,
     planBack: { to: base, label: 'Клиент' },
   }
 }

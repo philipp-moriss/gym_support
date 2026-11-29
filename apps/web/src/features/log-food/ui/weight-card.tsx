@@ -21,12 +21,15 @@ export function WeightCard({
   weights,
   deficit: d = null,
   history,
+  readOnly,
 }: {
   weights: BodyWeight[]
   /** С анкетой — сверка весов с расчётом дефицита за тот же отрезок. */
   deficit?: DeficitStats | null
   /** Список взвешиваний с удалением (страница «Вес»). */
   history?: boolean
+  /** Тренер смотрит клиента: без записи и удаления. */
+  readOnly?: boolean
 }) {
   const remove = useDeleteWeight().mutate
   const [adding, setAdding] = useState(false)
@@ -56,10 +59,12 @@ export function WeightCard({
           <span className="font-mono text-sm text-muted-foreground tabular-nums">
             {last
               ? `${last.kg.toLocaleString('ru-RU')} кг · ${shortDate(last.date)}`
-              : 'ещё не записывал'}
+              : readOnly
+                ? 'взвешиваний нет'
+                : 'ещё не записывал'}
           </span>
         </div>
-        {!adding && (
+        {!adding && !readOnly && (
           <Button variant="outline" size="sm" onClick={() => setAdding(true)}>
             Записать
           </Button>
@@ -94,7 +99,7 @@ export function WeightCard({
             )}
           </p>
         </>
-      ) : (
+      ) : readOnly ? null : (
         <p className="text-sm text-muted-foreground">
           Взвешивайся раз в неделю, утром натощак — увидишь тренд
           {d ? ' и сверку с расчётом дефицита' : ''}.
@@ -126,14 +131,16 @@ export function WeightCard({
                 <span className="font-mono font-bold tabular-nums">
                   {w.kg.toLocaleString('ru-RU')} кг
                 </span>
-                <button
-                  type="button"
-                  aria-label={`Удалить вес за ${w.date}`}
-                  onClick={() => remove(w.date)}
-                  className="grid size-8 cursor-pointer place-items-center rounded-full text-muted-foreground hover:bg-muted"
-                >
-                  <Trash2 className="size-4" />
-                </button>
+                {!readOnly && (
+                  <button
+                    type="button"
+                    aria-label={`Удалить вес за ${w.date}`}
+                    onClick={() => remove(w.date)}
+                    className="grid size-8 cursor-pointer place-items-center rounded-full text-muted-foreground hover:bg-muted"
+                  >
+                    <Trash2 className="size-4" />
+                  </button>
+                )}
               </li>
             )
           })}

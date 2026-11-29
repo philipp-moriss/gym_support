@@ -1,6 +1,6 @@
 import { queryOptions, useQuery } from '@tanstack/react-query'
 import { useMemo, useSyncExternalStore } from 'react'
-import { api } from '@/shared/api'
+import { actingAs, api } from '@/shared/api'
 import { pendingFood, pendingFoodAsEntry } from '../model/pending'
 import type {
   BodyWeight,
@@ -56,7 +56,8 @@ export function useFoodDay(date: string) {
   const pending = useSyncExternalStore(pendingFood.subscribe, pendingFood.list)
   const offline = query.fetchStatus === 'paused' && !query.data
   const entries = useMemo(() => {
-    const queued = pending
+    // Очередь — своя еда этого телефона; у тренера в чужом дне её нет.
+    const queued = (actingAs.get() ? [] : pending)
       .filter((p) => p.input.date === date)
       .map(pendingFoodAsEntry)
     return [...(query.data ?? []), ...queued]

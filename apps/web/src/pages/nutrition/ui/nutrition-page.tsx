@@ -14,7 +14,7 @@ import {
   type MealKind,
 } from '@/entities/food'
 import { FoodAdder, GoalWizard, WeighInPrompt } from '@/features/log-food'
-import { routes } from '@/shared/config'
+import { routes, useScopedRoutes } from '@/shared/config'
 import { addDays, formatDay, haptic, todayIso } from '@/shared/lib'
 import { Button, PageState } from '@/shared/ui'
 import { DaySummary } from './day-summary'
@@ -33,14 +33,28 @@ function dayLabel(date: string) {
 /**
  * «Питание»: сводка дня (съедено и сколько ещё), строка «Что съел?» и
  * завтрак / обед / ужин аккордеонами. Без цели — сначала анкета-калькулятор.
- * День — `?date=`, по умолчанию сегодня.
+ * День — `?date=`, по умолчанию сегодня. Тренер видит то же у клиента,
+ * но только смотрит: без ввода, правок, цели и взвешиваний.
  */
 export function NutritionPage() {
   const [params, setParams] = useSearchParams()
   const today = todayIso()
   const raw = params.get('date')
   const date = raw && ISO_DAY.test(raw) && raw <= today ? raw : today
+  const scoped = useScopedRoutes()
+  const { readOnly } = scoped
   const day = useFoodDay(date)
+  // Прошлый день — для «как вчера» в пустых приёмах.
+  const prev = useFoodDay(addDays(date, -1))
+  const yesterday = useMemo(
+    () =>
+      Object.fromEntries(
+        groupByMeal(prev.entries)
+          .filter((m) => m.entries.length)
+          .map((m) => [m.key, m.entries]),
+      ),
+    [prev.entries],
+  )
   const goalQuery = useNutritionGoal()
   const goal = goalQuery.data
   const foodStats = useFoodStats()
@@ -85,7 +99,7 @@ export function NutritionPage() {
 
   // Первый заход: цели ещё нет — сначала короткая анкета, потом трекер.
   if (goalQuery.isPending) return <PageState />
-  if (editingGoal || goal === null)
+  if (!readOnly && (editingGoal || goal === null))
     return (
       <GoalWizard
         goal={goal ?? null}
@@ -97,18 +111,27 @@ export function NutritionPage() {
   return (
     <div className="flex flex-col gap-6">
       <header className="flex flex-col gap-4">
+        {scoped.clientId && (
+          <Link
+            to={routes.coachClient(scoped.clientId)}
+            className="-ml-1 inline-flex items-center gap-1 self-start font-bold text-stage-muted transition-colors hover:text-bone-white"
+          >
+            <ChevronLeft className="size-5" />
+            Клиент
+          </Link>
+        )}
         <div className="flex items-center justify-between gap-3">
           <span className="mono-label text-stage-muted">Питание</span>
           <div className="-mr-2 flex">
             <Link
-              to={routes.foodAwards}
+              to={scoped.foodAwards}
               aria-label="Дефицит и награды"
               className="grid size-10 place-items-center rounded-full text-bone-white transition-colors hover:bg-bone-white/10"
             >
               <Trophy className="size-5" />
             </Link>
             <Link
-              to={routes.foodHistory}
+              to={scoped.foodHistory}
               aria-label="История"
               className="grid size-10 place-items-center rounded-full text-bone-white transition-colors hover:bg-bone-white/10"
             >
@@ -143,12 +166,13 @@ export function NutritionPage() {
         <DaySummary
           total={total}
           goal={goal ?? null}
-          onEditGoal={() => setEditingGoal(true)}
+          onEditGoal={readOnly ? undefined : () => setEditingGoal(true)}
+          awardsTo={scoped.foodAwards}
           deficit={date === today ? deficit : null}
         />
       </header>
 
-      <FoodAdder date={date} />
+      {!readOnly && <FoodAdder date={date} />}
 
       {!day.ready && !day.isError && <PageState />}
       {day.offline && (
@@ -166,21 +190,25 @@ export function NutritionPage() {
           </Button>
         </div>
       )}
-      {day.ready && !entries.length && date !== today && (
+      {day.ready && !entries.length && (date !== today || readOnly) && (
         <p className="text-center text-stage-muted">В этот день записей нет.</p>
       )}
 
-      {(day.ready || entries.length > 0) && (now || entries.length > 0) && (
-        <MealsCard
-          // В прошлые дни пустые приёмы не показываем — только то, что ели.
-          meals={meals.filter((m) => now || m.entries.length)}
-          opened={opened}
-          now={now}
-          onToggle={toggle}
-        />
-      )}
+      {(day.ready || entries.length > 0) &&
+        ((now && !readOnly) || entries.length > 0) && (
+          <MealsCard
+            // В прошлые дни пустые приёмы не показываем — только то, что ели.
+            meals={meals.filter((m) => now || m.entries.length)}
+            opened={opened}
+            now={now}
+            onToggle={toggle}
+            date={date}
+            yesterday={yesterday}
+            readOnly={readOnly}
+          />
+        )}
 
-      {date === today && <WeighInPrompt />}
+      {date === today && !readOnly && <WeighInPrompt />}
     </div>
   )
 }

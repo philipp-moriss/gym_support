@@ -2,7 +2,7 @@ import { ScanBarcode } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { haptic } from '@/shared/lib'
 import { Button, Input, Sheet } from '@/shared/ui'
-import { startScan, type ScanStatus } from '../model/scan'
+import { startScan } from '../model/scan'
 
 /**
  * Камера → штрихкод. Нет камеры или доступа — ввод цифр под штрихкодом.
@@ -18,7 +18,6 @@ export function BarcodeScanner({
   const video = useRef<HTMLVideoElement>(null)
   const [camera, setCamera] = useState<'starting' | 'on' | 'off'>('starting')
   const [typed, setTyped] = useState('')
-  const [status, setStatus] = useState<ScanStatus | null>(null)
 
   useEffect(() => {
     let stop: (() => void) | null = null
@@ -28,17 +27,13 @@ export function BarcodeScanner({
       setCamera('off')
       return
     }
-    startScan(
-      video.current!,
-      (code) => {
-        if (done) return
-        done = true
-        haptic('success')
-        stop?.()
-        onCode(code)
-      },
-      setStatus,
-    )
+    startScan(video.current!, (code) => {
+      if (done) return
+      done = true
+      haptic('success')
+      stop?.()
+      onCode(code)
+    })
       .then((s) => {
         if (done) s()
         else {
@@ -83,8 +78,6 @@ export function BarcodeScanner({
       {camera === 'on' && (
         <span className="-mt-1 text-center font-mono text-xs text-muted-foreground tabular-nums">
           Держи код в рамке, ровно и не вплотную
-          {status &&
-            ` · ${status.engine} ${status.width}×${status.height} · ${status.frames}`}
         </span>
       )}
       {camera === 'off' ? (

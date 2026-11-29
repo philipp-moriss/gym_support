@@ -9,7 +9,7 @@ import {
 } from 'react-router'
 import { activitiesKey } from '@/entities/activity'
 import { entriesKey, pendingEntries } from '@/entities/entry'
-import { pendingFood } from '@/entities/food'
+import { nutritionKey, pendingFood } from '@/entities/food'
 import { programKey } from '@/entities/program'
 import { useMe } from '@/entities/session'
 import { actingAs, session } from '@/shared/api'
@@ -59,7 +59,7 @@ export function RequireAuth() {
 }
 
 /**
- * Тренер открыл клиента: программа и дневник дальше грузятся от его имени.
+ * Тренер открыл клиента: программа, дневник и питание дальше грузятся от его имени.
  * Кэш прежнего клиента выбрасываем, чтобы не мелькнули чужие данные; детей
  * рисуем только после переключения.
  */
@@ -73,6 +73,7 @@ export function CoachClientScope() {
       queryClient.removeQueries({ queryKey: programKey })
       queryClient.removeQueries({ queryKey: entriesKey })
       queryClient.removeQueries({ queryKey: activitiesKey })
+      queryClient.removeQueries({ queryKey: nutritionKey })
     }
     drop()
     actingAs.set(clientId)

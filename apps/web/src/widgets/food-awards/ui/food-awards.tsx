@@ -29,13 +29,16 @@ export function FoodAwards({
   goal,
   weights,
   setupTo,
+  readOnly,
   back,
 }: {
   stats: FoodStats
   goal: NutritionGoal | null
   weights: BodyWeight[]
-  /** Куда отправить заполнить анкету, если её нет. */
-  setupTo: string
+  /** Куда отправить заполнить анкету, если её нет; null — некуда (тренер). */
+  setupTo: string | null
+  /** Тренер смотрит клиента: вес без записи и удаления. */
+  readOnly?: boolean
   back?: { to: string; label: string }
 }) {
   const s = useMemo(() => foodStats(raw, goal), [raw, goal])
@@ -60,19 +63,24 @@ export function FoodAwards({
         <Card className="rise gap-3">
           <span className="text-lg font-bold">Посчитаем дефицит и жир</span>
           <p className="text-[15px] text-muted-foreground">
-            Для этого нужен твой расход в день — он считается по полу, возрасту,
-            росту, весу и активности. Заполни параметры — это минута.
+            Для этого нужен расход в день — он считается по полу, возрасту,
+            росту, весу и активности.{' '}
+            {setupTo
+              ? 'Заполни параметры — это минута.'
+              : 'Клиент ещё не заполнил параметры.'}
           </p>
-          <Link
-            to={setupTo}
-            className="inline-flex h-11 items-center self-start rounded-full bg-ink px-[17px] font-bold text-ink-foreground"
-          >
-            Заполнить параметры
-          </Link>
+          {setupTo && (
+            <Link
+              to={setupTo}
+              className="inline-flex h-11 items-center self-start rounded-full bg-ink px-[17px] font-bold text-ink-foreground"
+            >
+              Заполнить параметры
+            </Link>
+          )}
         </Card>
       )}
 
-      <WeightCard weights={weights} deficit={d} />
+      <WeightCard weights={weights} deficit={d} readOnly={readOnly} />
 
       <div className="grid grid-cols-3 gap-2">
         <Stat label="Дней с едой" value={num(s.days)} />

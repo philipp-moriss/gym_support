@@ -1,5 +1,11 @@
 import { useQuery } from '@tanstack/react-query'
-import { ClipboardList, NotebookPen, Pencil, UserMinus } from 'lucide-react'
+import {
+  Apple,
+  ClipboardList,
+  NotebookPen,
+  Pencil,
+  UserMinus,
+} from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import { clientName, coachClientQuery } from '@/entities/coaching'
@@ -23,7 +29,7 @@ import { ClientChanges } from '@/widgets/client-changes'
 import { ClientProgress } from '@/widgets/client-progress'
 import { FormulaWeights } from '@/widgets/formula-weights'
 
-/** Клиент глазами тренера: здоровье, ИИ-анализ, прогресс, план и дневник. */
+/** Клиент глазами тренера: здоровье, ИИ-анализ, прогресс, план, дневник и питание. */
 export function CoachClientPage() {
   const { clientId = '' } = useParams()
   const client = useQuery(coachClientQuery(clientId))
@@ -87,6 +93,13 @@ export function CoachClientPage() {
               ? `${entries.length} ${plural(entries.length, ['запись', 'записи', 'записей'])}`
               : 'Пока пусто'
           }
+        />
+        <MenuLink
+          to={scoped.food}
+          icon={Apple}
+          color="var(--matcha-cream)"
+          title="Питание"
+          hint="Еда по дням, дефицит и вес — только просмотр"
         />
       </nav>
       <NotesEditor clientId={clientId} />
