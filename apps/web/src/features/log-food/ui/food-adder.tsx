@@ -11,7 +11,7 @@ import {
   type FoodOption,
   type MealKind,
 } from '@/entities/food'
-import { cn, haptic, useHideNav } from '@/shared/lib'
+import { cn, haptic } from '@/shared/lib'
 import { Card } from '@/shared/ui'
 import { barcodeOption, useBarcodeLookup } from '../model/barcode'
 import { useAddFood } from '../model/mutations'
@@ -37,8 +37,6 @@ export function FoodAdder({ date }: { date: string }) {
   const inputRef = useRef<HTMLInputElement>(null)
   const [query, setQuery] = useState('')
   const [open, setOpen] = useState(false)
-  // Список подсказок длинный: нижнее меню поверх него только мешает листать.
-  useHideNav(open)
   const [picked, setPickedFood] = useState<FoodOption | null>(null)
   const mealTimes = useMealTimes()
   /** Когда выбран продукт: приём по умолчанию — по личному времени приёмов. */

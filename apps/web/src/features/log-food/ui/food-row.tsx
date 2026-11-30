@@ -131,17 +131,18 @@ function GramsEditor({
         <Button variant="ghost" size="sm" onClick={onDone}>
           Отмена
         </Button>
+        {/* Только иконка: с подписью три кнопки не влезают в узкую строку. */}
         <Button
           variant="ghost"
-          size="sm"
-          className="ml-auto text-destructive"
+          size="icon"
+          aria-label="Удалить"
+          className="-mr-2 ml-auto shrink-0 text-destructive"
           onClick={() => {
             haptic()
             remove(entry.id)
           }}
         >
-          <Trash2 />
-          Удалить
+          <Trash2 className="size-5" />
         </Button>
       </div>
     </div>

@@ -1,14 +1,12 @@
-import { useEffect, useSyncExternalStore } from 'react'
+import { useSyncExternalStore } from 'react'
 
 /**
- * Прятать ли нижнее меню. Оно плавает над клавиатурой и закрывает списки,
- * поэтому уходит, пока печатаешь (фокус в поле ввода) или пока открыт
- * экран, который попросил его убрать (`useHideNav`).
+ * Прятать ли нижнее меню: оно плавает над клавиатурой и закрывает списки,
+ * поэтому уходит, пока печатаешь (фокус в поле ввода), и возвращается,
+ * как только фокус ушёл — например, клавиатуру закрыли.
  */
-let requests = 0
 let typing = false
 const listeners = new Set<() => void>()
-const emit = () => listeners.forEach((l) => l())
 
 const isTypingTarget = (el: Element | null) => {
   if (!el) return false
@@ -21,14 +19,14 @@ const isTypingTarget = (el: Element | null) => {
 }
 
 const syncTyping = () => {
-  // focusout приходит раньше, чем фокус перейдёт в соседнее поле: ждём кадр.
-  requestAnimationFrame(() => {
+  // focusout приходит раньше, чем фокус перейдёт в соседнее поле: ждём такт.
+  // Не rAF: в свёрнутом приложении кадры не идут, и меню застрянет скрытым.
+  setTimeout(() => {
     const next = isTypingTarget(document.activeElement)
-    if (next !== typing) {
-      typing = next
-      emit()
-    }
-  })
+    if (next === typing) return
+    typing = next
+    listeners.forEach((l) => l())
+  }, 0)
 }
 
 function subscribe(listener: () => void) {
@@ -46,19 +44,4 @@ function subscribe(listener: () => void) {
   }
 }
 
-const snapshot = () => typing || requests > 0
-
-export const useNavHidden = () => useSyncExternalStore(subscribe, snapshot)
-
-/** Убрать нижнее меню, пока `hidden` (например, открыт список подсказок). */
-export function useHideNav(hidden: boolean) {
-  useEffect(() => {
-    if (!hidden) return
-    requests++
-    emit()
-    return () => {
-      requests--
-      emit()
-    }
-  }, [hidden])
-}
+export const useNavHidden = () => useSyncExternalStore(subscribe, () => typing)
