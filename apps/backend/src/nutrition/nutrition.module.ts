@@ -6,6 +6,7 @@ import { FoodBarcode } from './entities/food-barcode.entity';
 import { FoodEntry } from './entities/food-entry.entity';
 import { FoodProduct } from './entities/food-product.entity';
 import { NutritionGoal } from './entities/nutrition-goal.entity';
+import { NutritionSettings } from './entities/nutrition-settings.entity';
 import { BarcodeService } from './services/barcode.service';
 import { BodyWeightService } from './services/body-weight.service';
 import { NutritionService } from './services/nutrition.service';
@@ -23,6 +24,7 @@ import {
       NutritionGoal,
       FoodBarcode,
       BodyWeight,
+      NutritionSettings,
     ]),
   ],
   controllers: [NutritionController],

@@ -210,10 +210,11 @@ function MacroTile({
       )}
     >
       <span className="mono-label text-ink/60">{label}</span>
-      <span className="font-mono whitespace-nowrap tabular-nums">
-        <span className="text-2xl font-bold">{eaten}</span>
-        <span className="text-sm text-ink/60">
-          {goal != null ? ` / ${goal}` : ' г'}
+      {/* Узкая плитка: цель мельче и может уйти строкой ниже, но не за край. */}
+      <span className="flex flex-wrap items-baseline gap-x-0.5 font-mono tabular-nums">
+        <span className="text-[22px] leading-none font-bold">{eaten}</span>
+        <span className="text-xs text-ink/60">
+          {goal != null ? `/${goal}` : 'г'}
         </span>
       </span>
       {goal != null && (
@@ -224,8 +225,10 @@ function MacroTile({
               style={{ width: `${Math.min(value / goal, 1) * 100}%` }}
             />
           </span>
-          <span className="text-xs font-bold whitespace-nowrap">
-            {left != null && left >= 0 ? `ещё ${left} г` : `+${-left!} г`}
+          <span className="text-xs leading-tight font-bold">
+            {left != null && left >= 0
+              ? `ещё ${left} г`
+              : `больше на ${-left!} г`}
           </span>
         </>
       )}

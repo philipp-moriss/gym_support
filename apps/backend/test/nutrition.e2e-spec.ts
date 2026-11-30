@@ -171,6 +171,37 @@ describe('nutrition (e2e)', () => {
       .expect(404);
   });
 
+  it('meal times: defaults, own ranges, validated order', async () => {
+    const auth = await client();
+    expect(
+      (await http().get('/api/nutrition/settings').set(auth).expect(200)).body,
+    ).toEqual({ mealTimes: { breakfast: 300, lunch: 660, dinner: 960 } });
+    const mealTimes = { breakfast: 420, lunch: 720, dinner: 1080 };
+    await http()
+      .put('/api/nutrition/settings')
+      .set(auth)
+      .send({ mealTimes })
+      .expect(200);
+    expect(
+      (await http().get('/api/nutrition/settings').set(auth).expect(200)).body,
+    ).toEqual({ mealTimes });
+    await http()
+      .put('/api/nutrition/settings')
+      .set(auth)
+      .send({ mealTimes: { breakfast: 720, lunch: 660, dinner: 960 } })
+      .expect(400);
+    await http()
+      .put('/api/nutrition/settings')
+      .set(auth)
+      .send({ mealTimes: { breakfast: 300, lunch: 660, dinner: 1440 } })
+      .expect(400);
+    const other = await client();
+    expect(
+      (await http().get('/api/nutrition/settings').set(other).expect(200)).body
+        .mealTimes.breakfast,
+    ).toBe(300);
+  });
+
   it('own products and goal', async () => {
     const auth = await client();
     const product = {

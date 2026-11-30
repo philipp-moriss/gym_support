@@ -6,12 +6,15 @@ import {
   foodStatsKey,
   isPendingFood,
   nutritionGoalKey,
+  nutritionSettingsKey,
   pendingFood,
   type FoodEntry,
   type FoodEntryInput,
   type Macros,
   type MealKind,
+  type MealTimes,
   type NutritionGoal,
+  type NutritionSettings,
   type OwnProduct,
 } from '@/entities/food'
 import { api, isRetryable } from '@/shared/api'
@@ -139,5 +142,27 @@ export function useSetGoal() {
     mutationFn: (goal: NutritionGoal) =>
       api.put<{ goal: NutritionGoal }>('/nutrition/goal', goal),
     onSuccess: (r) => queryClient.setQueryData(nutritionGoalKey, r),
+  })
+}
+
+/** Время приёмов: сразу в кэш, при ошибке — назад. */
+export function useSetMealTimes() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (mealTimes: MealTimes) =>
+      api.put<NutritionSettings>('/nutrition/settings', { mealTimes }),
+    onMutate: async (mealTimes) => {
+      await queryClient.cancelQueries({ queryKey: nutritionSettingsKey })
+      const prev =
+        queryClient.getQueryData<NutritionSettings>(nutritionSettingsKey)
+      queryClient.setQueryData<NutritionSettings>(nutritionSettingsKey, {
+        ...prev,
+        mealTimes,
+      })
+      return { prev }
+    },
+    onError: (_e, _v, ctx) =>
+      queryClient.setQueryData(nutritionSettingsKey, ctx?.prev),
+    onSuccess: (r) => queryClient.setQueryData(nutritionSettingsKey, r),
   })
 }

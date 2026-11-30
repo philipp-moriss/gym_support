@@ -5,6 +5,7 @@ import {
   entryTotal,
   groupByMeal,
   mealAt,
+  useMealTimes,
   deficitStats,
   sumMacros,
   useFoodDay,
@@ -46,14 +47,15 @@ export function NutritionPage() {
   const day = useFoodDay(date)
   // Прошлый день — для «как вчера» в пустых приёмах.
   const prev = useFoodDay(addDays(date, -1))
+  const mealTimes = useMealTimes()
   const yesterday = useMemo(
     () =>
       Object.fromEntries(
-        groupByMeal(prev.entries)
+        groupByMeal(prev.entries, mealTimes)
           .filter((m) => m.entries.length)
           .map((m) => [m.key, m.entries]),
       ),
-    [prev.entries],
+    [prev.entries, mealTimes],
   )
   const goalQuery = useNutritionGoal()
   const goal = goalQuery.data
@@ -74,9 +76,13 @@ export function NutritionPage() {
   }
 
   const entries = day.entries
-  const meals = groupByMeal(entries)
-  // Текущий приём — по часам при открытии страницы.
-  const [nowMeal] = useState(() => mealAt(new Date()))
+  const meals = groupByMeal(entries, mealTimes)
+  // Текущий приём — по личному времени приёмов при открытии страницы.
+  const [openedAt] = useState(() => Date.now())
+  const nowMeal = useMemo(
+    () => mealAt(new Date(openedAt), mealTimes),
+    [openedAt, mealTimes],
+  )
   const now = date === today ? nowMeal : null
   // Открытые приёмы — свои у каждого дня: сегодня текущий, в другие дни — где есть еда.
   const [openByDay, setOpenByDay] = useState<Record<string, MealKind[]>>({})

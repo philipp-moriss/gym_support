@@ -1,4 +1,11 @@
-import type { FoodEntry, FoodOption, Foods, Macros, MealKind } from './types'
+import type {
+  FoodEntry,
+  FoodOption,
+  Foods,
+  Macros,
+  MealKind,
+  MealTimes,
+} from './types'
 
 export const ZERO: Macros = { kcal: 0, protein: 0, fat: 0, carbs: 0 }
 
@@ -33,17 +40,36 @@ export const MEALS: { key: MealKind; label: string }[] = [
   { key: 'dinner', label: 'Ужин' },
 ]
 
-/** По часам: до 11 — завтрак, до 16 — обед, дальше (и ночью) — ужин. */
-export function mealAt(date: Date): MealKind {
-  const h = date.getHours()
-  if (h >= 5 && h < 11) return 'breakfast'
-  if (h >= 11 && h < 16) return 'lunch'
+/** Как было до личных настроек: завтрак с 5:00, обед с 11:00, ужин с 16:00. */
+export const DEFAULT_MEAL_TIMES: MealTimes = {
+  breakfast: 5 * 60,
+  lunch: 11 * 60,
+  dinner: 16 * 60,
+}
+
+/** «07:30» из минут от полуночи. */
+export const fmtMinutes = (m: number) =>
+  `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
+
+/**
+ * Приём по времени: с начала завтрака — завтрак, с обеда — обед,
+ * дальше (и ночью, до завтрака) — ужин.
+ */
+export function mealAt(
+  date: Date,
+  times: MealTimes = DEFAULT_MEAL_TIMES,
+): MealKind {
+  const m = date.getHours() * 60 + date.getMinutes()
+  if (m >= times.breakfast && m < times.lunch) return 'breakfast'
+  if (m >= times.lunch && m < times.dinner) return 'lunch'
   return 'dinner'
 }
 
 /** Приём записи: выбранный при записи, у старых — по времени записи. */
-export const mealOf = (e: FoodEntry): MealKind =>
-  e.meal ?? mealAt(new Date(e.createdAt))
+export const mealOf = (
+  e: FoodEntry,
+  times: MealTimes = DEFAULT_MEAL_TIMES,
+): MealKind => e.meal ?? mealAt(new Date(e.createdAt), times)
 
 export interface MealGroup {
   key: MealKind
@@ -52,10 +78,13 @@ export interface MealGroup {
 }
 
 /** Записи дня по приёмам, всегда в порядке завтрак → обед → ужин. */
-export const groupByMeal = (entries: FoodEntry[]): MealGroup[] =>
+export const groupByMeal = (
+  entries: FoodEntry[],
+  times: MealTimes = DEFAULT_MEAL_TIMES,
+): MealGroup[] =>
   MEALS.map((m) => ({
     ...m,
-    entries: entries.filter((e) => mealOf(e) === m.key),
+    entries: entries.filter((e) => mealOf(e, times) === m.key),
   }))
 
 const norm = (s: string) => s.toLowerCase().replace(/ё/g, 'е').trim()

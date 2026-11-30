@@ -4,7 +4,7 @@ import { PendingFoodBadge } from '@/features/log-food'
 import { PendingBadge } from '@/features/log-entry'
 import { RestTimerBar } from '@/features/rest-timer'
 import { routes } from '@/shared/config'
-import { cn, haptic } from '@/shared/lib'
+import { cn, haptic, useNavHidden } from '@/shared/lib'
 import { HapticOverlay } from '@/shared/ui'
 
 const tabs = [
@@ -20,6 +20,7 @@ const tabs = [
  */
 export function AppShell() {
   const { pathname } = useLocation()
+  const navHidden = useNavHidden()
   return (
     <>
       <main
@@ -29,7 +30,14 @@ export function AppShell() {
         <Outlet />
       </main>
 
-      <nav className="fixed inset-x-0 bottom-0 z-20 flex flex-col items-center gap-2 px-4 pb-[max(16px,env(safe-area-inset-bottom))]">
+      <nav
+        aria-hidden={navHidden || undefined}
+        inert={navHidden}
+        className={cn(
+          'fixed inset-x-0 bottom-0 z-20 flex flex-col items-center gap-2 px-4 pb-[max(16px,env(safe-area-inset-bottom))] transition-[translate,opacity] duration-200',
+          navHidden && 'pointer-events-none translate-y-[150%] opacity-0',
+        )}
+      >
         <PendingBadge />
         <PendingFoodBadge />
         <RestTimerBar />

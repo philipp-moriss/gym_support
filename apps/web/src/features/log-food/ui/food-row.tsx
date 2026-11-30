@@ -5,6 +5,7 @@ import {
   entryTotal,
   isPendingFood,
   mealOf,
+  useMealTimes,
   MEALS,
   type FoodEntry,
 } from '@/entities/food'
@@ -74,14 +75,15 @@ function GramsEditor({
   const updateFood = useUpdateFood(entry.date).mutate
   const remove = useDeleteFood(entry.date).mutate
   const [value, setValue] = useState(String(entry.grams))
-  const [meal, setMeal] = useState(mealOf(entry))
+  const times = useMealTimes()
+  const [meal, setMeal] = useState(() => mealOf(entry, times))
   const grams = Math.round(parseNum(value))
   const ok = Number.isFinite(grams) && grams > 0 && grams <= 5000
   const save = () => {
     if (!ok) return
     const patch = {
       ...(grams !== entry.grams && { grams }),
-      ...(meal !== mealOf(entry) && { meal }),
+      ...(meal !== mealOf(entry, times) && { meal }),
     }
     if (Object.keys(patch).length) updateFood({ id: entry.id, ...patch })
     onDone()

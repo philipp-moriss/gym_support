@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useEntries, volume } from '@/entities/entry'
 import { useWeights } from '@/entities/food'
 import { InstallCard } from '@/features/install-app'
+import { MealTimesCard } from '@/features/log-food'
 import { MyCoachCard } from '@/features/link-coach'
 import { routes } from '@/shared/config'
 import { num, plural, startScreen, tonnage } from '@/shared/lib'
@@ -61,6 +62,7 @@ export function ProfilePage() {
         />
       </nav>
       <StartScreenCard />
+      <MealTimesCard />
       <InstallCard />
     </div>
   )

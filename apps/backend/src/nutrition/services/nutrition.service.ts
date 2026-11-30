@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   Injectable,
   NotFoundException,
@@ -9,11 +10,16 @@ import type {
   CreateFoodEntryDto,
   FoodProductDto,
   NutritionGoalDto,
+  NutritionSettingsDto,
   UpdateFoodEntryDto,
 } from '../dto/nutrition.dto';
 import { FoodEntry } from '../entities/food-entry.entity';
 import { FoodProduct } from '../entities/food-product.entity';
 import { NutritionGoal } from '../entities/nutrition-goal.entity';
+import {
+  DEFAULT_MEAL_TIMES,
+  NutritionSettings,
+} from '../entities/nutrition-settings.entity';
 import { FOOD_BASE } from './food-base';
 
 /** Сколько записей смотрим, чтобы собрать «недавние». */
@@ -78,6 +84,8 @@ export class NutritionService {
     @InjectRepository(FoodEntry) private entries: Repository<FoodEntry>,
     @InjectRepository(FoodProduct) private products: Repository<FoodProduct>,
     @InjectRepository(NutritionGoal) private goals: Repository<NutritionGoal>,
+    @InjectRepository(NutritionSettings)
+    private settingsRepo: Repository<NutritionSettings>,
   ) {}
 
   /** Записи за день в порядке, как ел. */
@@ -242,5 +250,23 @@ export class NutritionService {
         profile: dto.profile ?? null,
       });
     return { goal: { kcal, protein, fat, carbs, profile } };
+  }
+
+  /** Личные настройки; без строки — дефолтное время приёмов. */
+  async settings(userId: string) {
+    const row = await this.settingsRepo.findOneBy({ userId });
+    return { mealTimes: row?.mealTimes ?? DEFAULT_MEAL_TIMES };
+  }
+
+  async setSettings(userId: string, dto: NutritionSettingsDto) {
+    const { breakfast, lunch, dinner } = dto.mealTimes;
+    if (!(breakfast < lunch && lunch < dinner))
+      throw new BadRequestException('Завтрак раньше обеда, обед раньше ужина');
+    const cur = await this.settingsRepo.findOneBy({ userId });
+    const row = await this.settingsRepo.save({
+      ...(cur ?? this.settingsRepo.create({ userId })),
+      mealTimes: { breakfast, lunch, dinner },
+    });
+    return { mealTimes: row.mealTimes };
   }
 }

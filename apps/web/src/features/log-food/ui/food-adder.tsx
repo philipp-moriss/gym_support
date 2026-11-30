@@ -1,5 +1,5 @@
 import { Plus, ScanBarcode, Search, X } from 'lucide-react'
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   bju,
   eaten,
@@ -7,10 +7,11 @@ import {
   mealAt,
   searchFoods,
   useFoods,
+  useMealTimes,
   type FoodOption,
   type MealKind,
 } from '@/entities/food'
-import { cn, haptic } from '@/shared/lib'
+import { cn, haptic, useHideNav } from '@/shared/lib'
 import { Card } from '@/shared/ui'
 import { barcodeOption, useBarcodeLookup } from '../model/barcode'
 import { useAddFood } from '../model/mutations'
@@ -36,13 +37,30 @@ export function FoodAdder({ date }: { date: string }) {
   const inputRef = useRef<HTMLInputElement>(null)
   const [query, setQuery] = useState('')
   const [open, setOpen] = useState(false)
+  // Список подсказок длинный: нижнее меню поверх него только мешает листать.
+  useHideNav(open)
   const [picked, setPickedFood] = useState<FoodOption | null>(null)
-  /** Приём по умолчанию — по часам в момент выбора продукта. */
-  const [pickedMeal, setPickedMeal] = useState<MealKind>('lunch')
+  const mealTimes = useMealTimes()
+  /** Когда выбран продукт: приём по умолчанию — по личному времени приёмов. */
+  const [pickedAt, setPickedAt] = useState(0)
+  const pickedMeal = useMemo(
+    () => mealAt(new Date(pickedAt), mealTimes),
+    [pickedAt, mealTimes],
+  )
   const setPicked = (food: FoodOption | null) => {
-    if (food) setPickedMeal(mealAt(new Date()))
+    if (food) setPickedAt(Date.now())
     setPickedFood(food)
   }
+  // Выбрал из длинного списка — список схлопнулся, а страница осталась
+  // пролистанной вниз. Подтягиваем карточку граммов к верху экрана.
+  const pickedRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!picked) return
+    const id = requestAnimationFrame(() =>
+      pickedRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }),
+    )
+    return () => cancelAnimationFrame(id)
+  }, [picked])
   const [creating, setCreating] = useState(false)
   const [scanning, setScanning] = useState(false)
   /** Штрихкод, которого нет нигде: вносим состав с этикетки. */
@@ -103,7 +121,7 @@ export function FoodAdder({ date }: { date: string }) {
 
   if (picked)
     return (
-      <Card className="rise">
+      <Card ref={pickedRef} className="rise scroll-mt-4">
         <GramsPicker
           food={picked}
           meal={pickedMeal}

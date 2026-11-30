@@ -1,6 +1,7 @@
 import { queryOptions, useQuery } from '@tanstack/react-query'
 import { useMemo, useSyncExternalStore } from 'react'
 import { actingAs, api } from '@/shared/api'
+import { DEFAULT_MEAL_TIMES } from '../model/calc'
 import { pendingFood, pendingFoodAsEntry } from '../model/pending'
 import type {
   BodyWeight,
@@ -9,6 +10,7 @@ import type {
   Foods,
   FoodStats,
   NutritionGoal,
+  NutritionSettings,
 } from '../model/types'
 
 export const nutritionKey = ['nutrition'] as const
@@ -19,6 +21,7 @@ export const foodsKey = [...nutritionKey, 'foods'] as const
 export const foodStatsKey = [...nutritionKey, 'stats'] as const
 export const weightsKey = [...nutritionKey, 'weights'] as const
 export const nutritionGoalKey = [...nutritionKey, 'goal'] as const
+export const nutritionSettingsKey = [...nutritionKey, 'settings'] as const
 
 export const foodDayQuery = (date: string) =>
   queryOptions({
@@ -46,6 +49,19 @@ export const nutritionGoalQuery = () =>
     queryFn: () => api.get<{ goal: NutritionGoal | null }>('/nutrition/goal'),
     select: (r) => r.goal,
   })
+
+export const nutritionSettingsQuery = () =>
+  queryOptions({
+    queryKey: nutritionSettingsKey,
+    queryFn: () => api.get<NutritionSettings>('/nutrition/settings'),
+    staleTime: 10 * 60_000,
+  })
+
+/** Время приёмов: пока не загрузилось (или без сети) — дефолтное. */
+export function useMealTimes() {
+  const { data } = useQuery(nutritionSettingsQuery())
+  return data?.mealTimes ?? DEFAULT_MEAL_TIMES
+}
 
 /**
  * День с записями из очереди «без сети». Без сети и без кэша — не крутим

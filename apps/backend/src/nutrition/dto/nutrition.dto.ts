@@ -24,6 +24,7 @@ import {
   SEXES,
   type NutritionProfile,
 } from '../entities/nutrition-goal.entity';
+import type { MealTimes } from '../entities/nutrition-settings.entity';
 
 /** Состав на 100 г. */
 export class FoodProductDto {
@@ -131,4 +132,35 @@ export class BodyWeightDto {
 
 export class DateParamDto {
   @ApiProperty({ example: '2026-11-29' }) @Matches(ISO_DATE) date: string;
+}
+
+const DAY_MINUTES = 24 * 60 - 1;
+
+/** Начало приёма в минутах от полуночи: 660 — 11:00. */
+export class MealTimesDto implements MealTimes {
+  @ApiProperty({ example: 300 })
+  @IsInt()
+  @Min(0)
+  @Max(DAY_MINUTES)
+  breakfast: number;
+  @ApiProperty({ example: 660 })
+  @IsInt()
+  @Min(0)
+  @Max(DAY_MINUTES)
+  lunch: number;
+  @ApiProperty({ example: 960 })
+  @IsInt()
+  @Min(0)
+  @Max(DAY_MINUTES)
+  dinner: number;
+}
+
+export class NutritionSettingsDto {
+  @ApiProperty({
+    type: MealTimesDto,
+    description: 'Завтрак < обед < ужин; до завтрака — ещё ужин',
+  })
+  @ValidateNested()
+  @Type(() => MealTimesDto)
+  mealTimes: MealTimesDto;
 }

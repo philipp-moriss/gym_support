@@ -6,16 +6,20 @@ import {
   calcGoal,
   type NutritionGoal,
   type NutritionProfile,
+  type MealTimes,
   type Sex,
+  useMealTimes,
   useWeights,
 } from '@/entities/food'
 import { cn, haptic } from '@/shared/lib'
 import { Button, Card } from '@/shared/ui'
 import { useMacroInputs } from '../model/macro-inputs'
-import { useSetGoal } from '../model/mutations'
+import { useSetGoal, useSetMealTimes } from '../model/mutations'
 import { parseNum } from '../model/parse'
 import { useActivitySuggestion } from '../model/suggest-activity'
 import { MacroFields } from './macro-fields'
+import { mealTimesOk } from '../model/meal-times'
+import { MealTimesFields } from './meal-times-fields'
 import { NumberField } from './number-field'
 
 type Draft = {
@@ -32,8 +36,10 @@ const STEPS = [
   'Рост и вес',
   'Активность',
   'Цель',
+  'Приёмы пищи',
   'Твоя норма',
 ]
+const MEALS_STEP = 4
 const LAST = STEPS.length - 1
 
 /** Вес — последнее взвешивание, если есть: оно свежее анкеты. */
@@ -94,6 +100,10 @@ export function GoalWizard({
   const set = (patch: Partial<Draft>) => setD((cur) => ({ ...cur, ...patch }))
   const profile = toProfile(d)
   const suggestion = useActivitySuggestion()
+  const savedTimes = useMealTimes()
+  const [times, setTimes] = useState<MealTimes | null>(null)
+  const mealTimes = times ?? savedTimes
+  const saveTimes = useSetMealTimes()
 
   const stepOk = [
     d.sex != null && parseNum(d.age) >= 14 && parseNum(d.age) <= 100,
@@ -103,6 +113,7 @@ export function GoalWizard({
       parseNum(d.weightKg) <= 300,
     d.activity != null,
     d.aim != null,
+    mealTimesOk(mealTimes),
   ]
 
   const go = (to: number) => {
@@ -110,7 +121,12 @@ export function GoalWizard({
     setStep(to)
     window.scrollTo({ top: 0 })
   }
-  const next = () => stepOk[step] && go(step + 1)
+  const next = () => {
+    if (!stepOk[step]) return
+    // Время приёмов сохраняем сразу: оно не зависит от нормы.
+    if (step === MEALS_STEP && times) saveTimes.mutate(times)
+    go(step + 1)
+  }
 
   return (
     <div className="flex flex-col gap-6">
@@ -160,7 +176,7 @@ export function GoalWizard({
         {step === 0 && !manual && (
           <p className="text-stage-muted">
             Посчитаем, сколько калорий, белков, жиров и углеводов тебе нужно в
-            день. Пять коротких шагов.
+            день. Шесть коротких шагов.
           </p>
         )}
       </header>
@@ -272,11 +288,21 @@ export function GoalWizard({
             </div>
           )}
 
+          {step === MEALS_STEP && (
+            <Card className="rise">
+              <span className="-mb-1 text-sm text-muted-foreground">
+                С какого времени у тебя завтрак, обед и ужин. Так еда сама
+                попадёт в нужный приём. Поменять можно в профиле.
+              </span>
+              <MealTimesFields value={mealTimes} onChange={setTimes} />
+            </Card>
+          )}
+
           {step === LAST && profile && (
             <ResultStep goal={goal} profile={profile} onDone={onDone} />
           )}
 
-          {step < 2 && (
+          {(step < 2 || step === MEALS_STEP) && (
             <div className="flex flex-col items-center gap-4">
               <Button
                 className="w-full"

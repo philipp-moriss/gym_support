@@ -8,6 +8,14 @@ export interface Macros {
 
 export type MealKind = 'breakfast' | 'lunch' | 'dinner'
 
+/** Начало приёмов, минуты от полуночи. До завтрака (ночью) — ещё ужин. */
+export type MealTimes = Record<MealKind, number>
+
+/** `/nutrition/settings`: личные настройки питания. */
+export interface NutritionSettings {
+  mealTimes: MealTimes
+}
+
 /** Запись «что съел»: состав на 100 г и граммы. */
 export interface FoodEntry extends Macros {
   id: string

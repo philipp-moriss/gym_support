@@ -21,6 +21,7 @@ import {
   DayQueryDto,
   FoodProductDto,
   NutritionGoalDto,
+  NutritionSettingsDto,
   UpdateFoodEntryDto,
 } from '../dto/nutrition.dto';
 import { BarcodeService } from '../services/barcode.service';
@@ -150,5 +151,20 @@ export class NutritionController {
   @Put('goal')
   setGoal(@CurrentUser() user: AuthUser, @Body() dto: NutritionGoalDto) {
     return this.nutrition.setGoal(user.id, dto);
+  }
+
+  /** `{ mealTimes: { breakfast, lunch, dinner } }` — начало приёмов, минуты. */
+  @CoachAccess('read')
+  @Get('settings')
+  settings(@CurrentUser() user: AuthUser) {
+    return this.nutrition.settings(user.id);
+  }
+
+  @Put('settings')
+  setSettings(
+    @CurrentUser() user: AuthUser,
+    @Body() dto: NutritionSettingsDto,
+  ) {
+    return this.nutrition.setSettings(user.id, dto);
   }
 }
