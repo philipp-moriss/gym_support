@@ -14,6 +14,7 @@ import { programKey } from '@/entities/program'
 import { useMe } from '@/entities/session'
 import { actingAs, session } from '@/shared/api'
 import { routes } from '@/shared/config'
+import { startScreen } from '@/shared/lib'
 import { PageState } from '@/shared/ui'
 
 /** Пускает дальше только вошедшего; иначе — на экран входа. */
@@ -23,6 +24,12 @@ export function RequireAuth() {
   const queryClient = useQueryClient()
   const hasSession = session.hasSession()
   const { data: me, isError } = useMe()
+  // Запуск приложения на «Сегодня», а в настройках выбрано питание — один раз
+  // переводим туда; дальше вкладка «Сегодня» открывается как обычно.
+  const [startAtFood, setStartAtFood] = useState(
+    () => location.pathname === routes.today && startScreen.get() === 'food',
+  )
+  if (startAtFood && location.pathname !== routes.today) setStartAtFood(false)
 
   // Очередь записей без сети — своя у каждого аккаунта.
   useLayoutEffect(() => {
@@ -55,6 +62,8 @@ export function RequireAuth() {
     return <Navigate to={routes.coach} replace />
   if (me.role !== 'coach' && inCoach)
     return <Navigate to={routes.today} replace />
+  if (startAtFood && me.role !== 'coach')
+    return <Navigate to={routes.food} replace />
   return <Outlet />
 }
 

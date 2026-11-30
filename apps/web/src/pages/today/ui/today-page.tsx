@@ -9,6 +9,7 @@ import { InstallCard } from '@/features/install-app'
 import { TodayActivities } from '@/features/log-activity'
 import { PageState } from '@/shared/ui'
 import { Workout } from '@/widgets/workout'
+import { FoodNudge } from './food-nudge'
 
 export function TodayPage() {
   const program = useProgram()
@@ -59,6 +60,7 @@ export function TodayPage() {
         }
       />
       <TodayActivities />
+      <FoodNudge />
     </div>
   )
 }

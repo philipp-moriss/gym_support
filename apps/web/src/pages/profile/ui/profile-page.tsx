@@ -1,11 +1,12 @@
-import { NotebookPen, Scale, Trophy } from 'lucide-react'
+import { NotebookPen, Scale, Smartphone, Trophy } from 'lucide-react'
+import { useState } from 'react'
 import { useEntries, volume } from '@/entities/entry'
 import { useWeights } from '@/entities/food'
 import { InstallCard } from '@/features/install-app'
 import { MyCoachCard } from '@/features/link-coach'
 import { routes } from '@/shared/config'
-import { num, plural, tonnage } from '@/shared/lib'
-import { MenuLink, PageHeader, PageState } from '@/shared/ui'
+import { num, plural, startScreen, tonnage } from '@/shared/lib'
+import { Card, Chip, MenuLink, PageHeader, PageState } from '@/shared/ui'
 import { AccountCard } from '@/widgets/account-card'
 
 /** «Профиль»: аккаунт, дневник и награды, установка на телефон. */
@@ -59,8 +60,52 @@ export function ProfilePage() {
           hint="Сколько поднял, коллекция, значки, рекорды"
         />
       </nav>
+      <StartScreenCard />
       <InstallCard />
     </div>
+  )
+}
+
+/** Что открывать при запуске: настройка этого телефона. */
+function StartScreenCard() {
+  const [value, setValue] = useState(startScreen.get)
+  const pick = (v: typeof value) => {
+    startScreen.set(v)
+    setValue(v)
+  }
+  return (
+    <Card className="gap-3">
+      <div className="flex items-center gap-3">
+        <span className="grid size-9 shrink-0 place-items-center rounded-full bg-lilac text-ink">
+          <Smartphone className="size-[18px]" />
+        </span>
+        <div className="flex min-w-0 flex-col">
+          <span className="font-bold">Открывать при запуске</span>
+          <span className="text-sm text-muted-foreground">
+            Какой экран показать первым на этом телефоне
+          </span>
+        </div>
+      </div>
+      <div className="flex gap-2" role="radiogroup" aria-label="Первый экран">
+        {(
+          [
+            ['workout', 'Тренировку'],
+            ['food', 'Питание'],
+          ] as const
+        ).map(([key, label]) => (
+          <Chip
+            key={key}
+            role="radio"
+            aria-checked={value === key}
+            active={value === key}
+            className="flex-1"
+            onClick={() => pick(key)}
+          >
+            {label}
+          </Chip>
+        ))}
+      </div>
+    </Card>
   )
 }
 
