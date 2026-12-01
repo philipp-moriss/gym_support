@@ -14,16 +14,20 @@ const OUT = join(__dirname, '../../web/public/exercise-images');
 
 async function main() {
   let saved = 0;
-  for (const [slug, { source }] of Object.entries(CATALOG_MEDIA)) {
+  for (const [slug, { source, reversed }] of Object.entries(CATALOG_MEDIA)) {
     if (!source) continue;
     const dir = join(OUT, slug);
     mkdirSync(dir, { recursive: true });
     for (const n of [0, 1]) {
       const file = join(dir, `${n}.jpg`);
       if (existsSync(file)) continue;
-      const res = await fetch(`${BASE}/${encodeURIComponent(source)}/${n}.jpg`);
+      // reversed: в базе снимки «конец → начало», у нас 0 — всегда начало.
+      const from = reversed ? 1 - n : n;
+      const res = await fetch(
+        `${BASE}/${encodeURIComponent(source)}/${from}.jpg`,
+      );
       if (!res.ok)
-        throw new Error(`${slug}: ${source}/${n}.jpg → ${res.status}`);
+        throw new Error(`${slug}: ${source}/${from}.jpg → ${res.status}`);
       writeFileSync(file, Buffer.from(await res.arrayBuffer()));
       execFileSync('sips', ['-Z', '480', file], { stdio: 'ignore' });
       saved++;
