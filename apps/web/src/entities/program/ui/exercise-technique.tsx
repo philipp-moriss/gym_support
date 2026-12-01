@@ -1,18 +1,7 @@
 import { useState } from 'react'
 import { cn } from '@/shared/lib'
 import { NumberedList, Sheet } from '@/shared/ui'
-
-/** Что нужно шторке техники: у упражнения программы и у записи каталога одно и то же. */
-export interface Technique {
-  name: string
-  images: string[]
-  howTo: string[]
-  tips: string[]
-}
-
-/** Есть ли что показать по глазику. */
-export const hasTechnique = (t: Omit<Technique, 'name'>) =>
-  t.images.length + t.howTo.length + t.tips.length > 0
+import type { Technique } from '../model/technique'
 
 /** Шторка «как делать»: фото начала и конца, шаги и нюансы. */
 export function ExerciseTechnique({
