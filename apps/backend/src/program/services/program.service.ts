@@ -22,6 +22,7 @@ import type {
 import { Exercise } from '../entities/exercise.entity';
 import { ProgramChange } from '../entities/program-change.entity';
 import { ProgramSettings } from '../entities/program-settings.entity';
+import { TEMPLATE_CATALOG_SLUGS } from '../catalog-media';
 import { templates } from '../templates';
 import {
   normalizeImport,
@@ -72,10 +73,11 @@ export const fillTechniqueFromCatalog = (m: EntityManager, userId?: string) =>
   m.query(
     `UPDATE "exercises" e SET "images" = c."images", "howTo" = c."howTo"
        FROM "exercise_catalog" c
-      WHERE e."name" = c."name" AND NOT c."hidden"
+      WHERE NOT c."hidden"
+        AND (e."name" = c."name" OR c."slug" = ($1::jsonb ->> e."name"))
         AND e."images" = '[]'::jsonb AND e."howTo" = '[]'::jsonb
-        ${userId ? 'AND e."userId" = $1' : ''}`,
-    userId ? [userId] : [],
+        AND ($2::uuid IS NULL OR e."userId" = $2::uuid)`,
+    [JSON.stringify(TEMPLATE_CATALOG_SLUGS), userId ?? null],
   );
 
 /** Правки пишутся в журнал, только когда программу меняет не владелец. */

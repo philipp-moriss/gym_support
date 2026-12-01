@@ -1,5 +1,6 @@
-import { CATALOG_MEDIA } from '../catalog-media';
+import { CATALOG_MEDIA, TEMPLATE_CATALOG_SLUGS } from '../catalog-media';
 import { CATALOG_SEED } from '../catalog-seed';
+import { templates } from '../templates';
 
 describe('CATALOG_MEDIA', () => {
   const slugs = CATALOG_SEED.map((s) => s.slug);
@@ -22,5 +23,15 @@ describe('CATALOG_MEDIA', () => {
   it('has a photo for most of the catalog', () => {
     const withPhoto = Object.values(CATALOG_MEDIA).filter((m) => m.source);
     expect(withPhoto.length).toBeGreaterThanOrEqual(60);
+  });
+
+  it('maps only real template names to real catalog slugs', () => {
+    const names = new Set(
+      Object.values(templates).flatMap((t) => t.exercises.map((e) => e.name)),
+    );
+    for (const [name, slug] of Object.entries(TEMPLATE_CATALOG_SLUGS)) {
+      expect(names).toContain(name);
+      expect(slugs).toContain(slug);
+    }
   });
 });
