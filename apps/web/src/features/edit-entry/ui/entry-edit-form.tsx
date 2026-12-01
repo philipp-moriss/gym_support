@@ -60,7 +60,7 @@ export function EntryEditForm({
   }
 
   return (
-    <div className="pop-in flex flex-col gap-5 rounded-md bg-muted p-3">
+    <div className="fade-in flex flex-col gap-5 rounded-md bg-muted p-3">
       {weighted && (
         <Stepper
           label="Вес"
@@ -137,7 +137,7 @@ export function EntryEditForm({
             </Chip>
           </div>
           {hurt && (
-            <div className="pop-in flex items-center gap-3">
+            <div className="fade-in flex items-center gap-3">
               <input
                 type="range"
                 min={1}

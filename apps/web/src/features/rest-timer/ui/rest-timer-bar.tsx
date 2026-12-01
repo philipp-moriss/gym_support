@@ -15,7 +15,7 @@ export function RestTimerBar() {
   if (justFinished)
     return (
       <div
-        className="pop-in flex items-center gap-2 rounded-full bg-accent px-4 py-2.5 font-bold text-ink"
+        className="fade-in flex items-center gap-2 rounded-full bg-accent px-4 py-2.5 font-bold text-ink"
         role="status"
       >
         <BellRing className="size-5" />
@@ -27,7 +27,7 @@ export function RestTimerBar() {
   const progress = total ? 1 - remaining / total : 0
   return (
     <div
-      className="pop-in relative flex items-center gap-1 overflow-hidden rounded-full bg-card p-1 text-card-foreground"
+      className="fade-in relative flex items-center gap-1 overflow-hidden rounded-full bg-card p-1 text-card-foreground"
       role="timer"
       aria-label={`Отдых: осталось ${mmss(remaining)}`}
     >

@@ -8,7 +8,7 @@ export function EffortQuestion({
   onAnswer: (effort: number) => void
 }) {
   return (
-    <div className="pop-in flex flex-col gap-3">
+    <div className="fade-in flex flex-col gap-3">
       <span className="mono-label text-muted-foreground">Как далось?</span>
       <div className="grid grid-cols-2 gap-2">
         {EFFORT_ANSWERS.map((a) => (

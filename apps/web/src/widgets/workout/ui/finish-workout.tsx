@@ -169,7 +169,7 @@ export function FinishWorkout({
               </div>
 
               {hurt && (
-                <div className="pop-in flex flex-col gap-3">
+                <div className="fade-in flex flex-col gap-3">
                   <span className="text-sm text-muted-foreground">
                     На каких упражнениях?
                   </span>

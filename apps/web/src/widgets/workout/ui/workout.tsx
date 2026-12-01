@@ -257,7 +257,7 @@ export function Workout({
           />
 
           {(finished || doneCount === list.all.length) && (
-            <div className="pop-in flex items-center gap-4 rounded-md bg-accent p-5 text-ink">
+            <div className="fade-in flex items-center gap-4 rounded-md bg-accent p-5 text-ink">
               <PartyPopper className="size-10 shrink-0" />
               <div>
                 <p className="display text-3xl">Тренировка закрыта!</p>

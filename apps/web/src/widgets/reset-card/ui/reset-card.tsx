@@ -132,7 +132,7 @@ export function ResetCard({
       </div>
 
       {done && (
-        <p className="pop-in rounded-md bg-matcha-cream px-3 py-2 text-sm font-semibold">
+        <p className="fade-in rounded-md bg-matcha-cream px-3 py-2 text-sm font-semibold">
           {done}
         </p>
       )}

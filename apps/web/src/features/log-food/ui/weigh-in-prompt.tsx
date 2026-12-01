@@ -16,7 +16,7 @@ export function WeighInPrompt() {
   // Сначала «записали»: после записи напоминание уже «не нужно».
   if (done)
     return (
-      <p className="pop-in text-center text-sm text-stage-muted">
+      <p className="fade-in text-center text-sm text-stage-muted">
         Записали. Следующее напоминание — через неделю.
       </p>
     )
