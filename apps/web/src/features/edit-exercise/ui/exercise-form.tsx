@@ -45,6 +45,8 @@ const blankExercise = (): ExerciseInput => ({
   weeks: null,
   alternativeOf: null,
   tips: [],
+  images: [],
+  howTo: [],
   workouts: [],
   days: [],
 })

@@ -16,6 +16,8 @@ export interface CatalogExercise {
   repsMin: number
   repsMax: number
   tips: string[]
+  images: string[]
+  howTo: string[]
 }
 
 /**
@@ -36,6 +38,8 @@ export function catalogToInput(c: CatalogExercise): ExerciseInput {
     repsMax: c.repsMax,
     alternativeOf: null,
     tips: [...c.tips],
+    images: [...c.images],
+    howTo: [...c.howTo],
     workouts: [],
     days: [],
   }
