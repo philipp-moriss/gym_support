@@ -42,31 +42,33 @@
 
 ### Стартовое наполнение
 
-- `program/catalog-seed.ts` — массив стартовых упражнений: зал по всем группам (грудь, спина, плечи, руки, ноги, ягодицы, кор, осанка), растяжка и мобильность (`unit: 'sec'`, без веса), немного кардио. Советы для упражнений из шаблонов программ берём оттуда.
+- `program/catalog-seed.ts` — массив стартовых упражнений: зал по всем группам (грудь, спина, плечи, руки, ноги, ягодицы, кор, осанка), растяжка и мобильность (`unit: 'sec'`, без веса), немного кардио. 1–2 совета по технике на упражнение.
 - Миграция `ExerciseCatalog`: создаёт таблицу и вставляет записи с `ON CONFLICT (slug) DO NOTHING`. Данные миграции — снимок, позднее изменение `catalog-seed.ts` старую миграцию не меняет.
 
 ### API
 
-- `GET /api/program/catalog` — видимые записи (`hidden = false`), сортировка по мышце и `position`. `@Roles('client', 'coach')`, без `@CoachAccess`: данные не клиентские, `X-Client-Id` не нужен.
+- `GET /api/exercise-catalog` — видимые записи (`hidden = false`), сортировка по мышце и `position`. `@Roles('client', 'coach')`, без `@CoachAccess`: данные не клиентские. Путь вне `/program`, чтобы web не добавлял `X-Client-Id` в кабинете тренера.
 - Сервис каталога в модуле `program`, отдаётся админке контрактом `EXERCISE_CATALOG` из `shared/contracts`.
 - Админка (`@AdminRoute()`): `GET /api/admin/catalog` (все, включая скрытые), `POST /api/admin/catalog`, `PATCH /api/admin/catalog/:id`. Удаления нет — `hidden: true`.
 - DTO с валидацией: `muscle` из `MUSCLES`, `unit` из `UNITS`, `repsMax >= repsMin`, `step = 0` при `weighted = false`.
 
 ## 2. Web (FSD)
 
-### `entities/catalog`
+### Каталог в `entities/program`
 
-- `model/types.ts`: `CatalogExercise` (поля таблицы без служебных).
+Каталог — часть предметной области программы и опирается на её типы (`Muscle`, `ExerciseInput`); отдельный слайс `entities/catalog` импортировал бы `entities/program`, а это запрещено FSD.
+
+- `model/catalog.ts`: тип `CatalogExercise`, `catalogToInput`, `searchCatalog`.
 - `api/catalog-query.ts`: `catalogQuery` с большим `staleTime`.
-- `model/to-input.ts`: `catalogToInput(entry): ExerciseInput`:
+- `catalogToInput(entry): ExerciseInput`:
   - `weighted` → режим рабочего веса: `base: 0` (в форме `base === null` значит «план по неделям», поэтому не null), `step`, `targetSets`, `repsMin`, `repsMax`, `weeks: null`.
   - без веса → `base: null`, `step: 0`, `weeks` = 4 одинаковые недели `{ sets: targetSets, reps: repsMin, repsMax }`.
   - `name`, `short`, `muscle`, `unit`, `perSide`, `tips` копируются; `group: 'main'`, `workouts: []`, `days: []`, `alternativeOf: null`.
 
 ### `ExerciseForm`
 
-- Принимает `initial?: ExerciseInput` (заготовку), не только `Exercise`.
-- Для заготовки с `base: 0` и `step > 0` поле «Рабочий вес» показывается пустым и получает фокус; форма невалидна, пока вес не больше 0.
+- Принимает `draft?: ExerciseInput` — заготовку из каталога (рядом с `initial?: Exercise` для правки).
+- В режиме рабочего веса форма невалидна, пока вес не больше 0; под степпером подсказка «Укажи свой рабочий вес».
 
 ### `features/pick-catalog-exercise`
 
@@ -107,8 +109,9 @@
 
 ## 5. Проверки
 
-- e2e бэкенда: `GET /api/program/catalog` отдаёт стартовые записи и не отдаёт скрытые; доступен клиенту и тренеру; админские маршруты закрыты для пользовательского токена и работают с админским; валидация DTO.
-- Web: unit на `catalogToInput` (с весом и без) и поиск (регистр, «ё»).
+- e2e бэкенда: `GET /api/exercise-catalog` отдаёт стартовые записи и не отдаёт скрытые; доступен клиенту и тренеру; админские маршруты закрыты для пользовательского токена и работают с админским; валидация DTO.
+- Бэкенд unit: нормализация записи каталога (без веса → шаг 0, диапазон повторов).
+- Web: тестового раннера в web нет — `typecheck`, `lint` и проверка в браузере (выбор с весом, без веса, «Своё упражнение», кабинет тренера).
 - `npm run lint:deps`, типы и линт во всех трёх приложениях.
 
 ## Не делаем
