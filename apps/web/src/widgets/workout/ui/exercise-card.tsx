@@ -7,50 +7,20 @@ import {
   Equal,
   Pencil,
   Plus,
-  Repeat2,
-  RotateCcw,
-  Sparkles,
 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import {
-  EASY_MAX,
-  HARD_MIN,
-  PAIN_LIMIT,
-  PainDot,
-  effortLabel,
-  type Draft,
-  repsText,
-  type Entry,
-  type EntryInput,
-} from '@/entities/entry'
-import {
-  ExerciseIcon,
-  muscles,
-  setsReps,
-  unitShort,
-  weightText,
-  type Exercise,
-} from '@/entities/program'
+import { repsText, type Draft, type Entry } from '@/entities/entry'
+import { ExerciseIcon, muscles, setsReps, type Exercise } from '@/entities/program'
 import { useDraft } from '@/features/edit-draft'
-import { restTimer } from '@/features/rest-timer'
-import { formatDay, haptic, num } from '@/shared/lib'
-import {
-  Button,
-  Collapse,
-  HapticOverlay,
-  Input,
-  NumberedList,
-  Stepper,
-} from '@/shared/ui'
+import { num } from '@/shared/lib'
+import { Button, Collapse } from '@/shared/ui'
+import { entryFromSets, type LogValues } from '../model/log-values'
 import type { Suggestion, Tone } from '../model/suggest'
-import { ProgressOffer } from './progress-offer'
+import { CardEdit } from './card-edit'
+import { CardHistory } from './card-history'
+import { CardTrain } from './card-train'
 import { Confetti } from './confetti'
-import { SetTracker } from './set-tracker'
-
-type LogValues = Pick<
-  EntryInput,
-  'weight' | 'sets' | 'reps' | 'setReps' | 'pain' | 'effort' | 'notes'
->
+import { ProgressOffer } from './progress-offer'
 
 const toneBadge: Record<
   Exclude<Tone, 'plan'>,
@@ -95,7 +65,8 @@ export function ExerciseCard({
     weight: suggestion.weight,
     sets: suggestion.sets,
     reps: suggestion.reps,
-    pain: history[0]?.pain ?? 0,
+    // Боль спрашивает «Завершить тренировку» — одна на все записи дня.
+    pain: 0,
     effort: 5,
     notes: '',
   }
@@ -308,294 +279,66 @@ function Details({
   onReset: () => void
   onLog: (values: LogValues) => void
 }) {
-  const { weight, sets, reps, pain, effort, notes } = values
-  const setsDone = values.setsDone ?? []
-  const allSetsDone = setsDone.length >= sets
-  // Нагрузка правится только после «Изменить»: случайный тап по степперу не сдвинет вес.
-  const [editLoad, setEditLoad] = useState(false)
+  // Карандаш переключает карточку в правку: подходы скрыты, случайный тап не сдвинет вес.
+  const [editing, setEditing] = useState(false)
   // Упражнение уже записано: форма скрыта, пока не нажали «Записать ещё раз».
   const [again, setAgain] = useState(false)
   const showForm = today.length === 0 || again
 
-  const repsStep = ex.unit === 'sec' ? 5 : 1
-
   return (
-    <div className="flex flex-col gap-5 px-[17px] pb-[17px]">
-      <div className="flex items-start gap-2 rounded-md bg-muted p-3 text-sm">
-        <Sparkles className="mt-0.5 size-4 shrink-0 text-[var(--magenta-punch)]" />
-        <span>
-          <b>{suggestion.reason}.</b>{' '}
-          {suggestion.label && (
-            <span className="text-muted-foreground">{suggestion.label}.</span>
-          )}
-        </span>
-      </div>
-
-      {(ex.tips.length > 0 || swap) && (
-        <section className="flex flex-col gap-2">
-          {ex.tips.length > 0 && (
-            <h3 className="mono-label text-muted-foreground">Нюансы</h3>
-          )}
-          <NumberedList items={ex.tips} />
-          {swap && (
-            <Button
-              variant="outline"
-              size="sm"
-              className="mt-1 max-w-full self-start"
-              onClick={swap.onSwap}
-            >
-              <Repeat2 />
-              <span className="truncate">{swap.label}</span>
-            </Button>
-          )}
-        </section>
+    <div className="flex flex-col gap-4 px-[17px] pb-[17px]">
+      {today.length > 0 && (
+        <p className="flex items-center gap-2 text-sm font-semibold">
+          <Check className="size-4" strokeWidth={3} />
+          Сегодня записано:{' '}
+          {today
+            .map(
+              (e) =>
+                `${ex.step > 0 ? `${num(e.weight)} кг · ` : ''}${repsText(e)}`,
+            )
+            .join(', ')}
+        </p>
       )}
 
-      {history.length > 0 && (
-        <section className="flex flex-col gap-2">
-          <h3 className="mono-label text-muted-foreground">Прошлые разы</h3>
-          <ul className="flex flex-col gap-1.5">
-            {history.slice(0, 3).map((e) => (
-              <li
-                key={e.id}
-                className="flex items-center justify-between gap-3 font-mono text-sm"
-              >
-                <span className="text-muted-foreground">
-                  {formatDay(e.date, { weekday: undefined, month: 'short' })}
-                </span>
-                <span className="flex-1 truncate text-right">
-                  {ex.step > 0 && `${weightText(e.weight)} · `}
-                  {e.setReps?.length
-                    ? repsText(e)
-                    : setsReps(ex, e.sets, e.reps)}
-                </span>
-                <PainDot pain={e.pain} />
-              </li>
-            ))}
-          </ul>
-        </section>
+      {!showForm ? (
+        <Button
+          variant="outline"
+          size="sm"
+          className="self-start"
+          onClick={() => setAgain(true)}
+        >
+          <Plus />
+          Записать ещё раз
+        </Button>
+      ) : editing ? (
+        <CardEdit
+          ex={ex}
+          values={values}
+          defaults={defaults}
+          modified={modified}
+          onChange={onChange}
+          onReset={onReset}
+          onDone={() => setEditing(false)}
+        />
+      ) : (
+        <CardTrain
+          ex={ex}
+          values={values}
+          onChange={onChange}
+          onEdit={() => setEditing(true)}
+          onAnswer={(effort) => {
+            onLog(entryFromSets(ex, values, effort))
+            setAgain(false)
+          }}
+        />
       )}
 
-      <section className="flex flex-col gap-4 rounded-md border-2 border-dashed border-border p-3">
-        {today.length > 0 && (
-          <p className="flex items-center gap-2 text-sm font-semibold">
-            <Check className="size-4" strokeWidth={3} />
-            Сегодня записано:{' '}
-            {today
-              .map(
-                (e) =>
-                  `${ex.step > 0 ? `${num(e.weight)} кг · ` : ''}${repsText(e)}`,
-              )
-              .join(', ')}
-          </p>
-        )}
-        {!showForm ? (
-          <Button
-            variant="outline"
-            size="sm"
-            className="self-start"
-            onClick={() => setAgain(true)}
-          >
-            <Plus />
-            Записать ещё раз
-          </Button>
-        ) : (
-          <>
-            {editLoad ? (
-              <div
-                className={clsx(
-                  'grid gap-3',
-                  ex.step > 0 ? 'grid-cols-1 sm:grid-cols-3' : 'grid-cols-2',
-                )}
-              >
-                {ex.step > 0 && (
-                  <Stepper
-                    label="Вес"
-                    unit="кг"
-                    value={weight}
-                    step={ex.step}
-                    onChange={(v) => onChange({ weight: v })}
-                  />
-                )}
-                <Stepper
-                  label="Подходы"
-                  value={sets}
-                  min={1}
-                  decimals={false}
-                  onChange={(v) => onChange({ sets: v })}
-                />
-                <Stepper
-                  label={
-                    ex.unit === 'reps'
-                      ? ex.perSide
-                        ? 'Повторы / сторона'
-                        : 'Повторы'
-                      : 'Время'
-                  }
-                  unit={ex.unit === 'reps' ? undefined : unitShort[ex.unit]}
-                  value={reps}
-                  min={1}
-                  step={repsStep}
-                  decimals={false}
-                  onChange={(v) => onChange({ reps: v })}
-                />
-                <Button
-                  variant="ink"
-                  size="sm"
-                  className="self-start sm:col-span-3"
-                  onClick={() => setEditLoad(false)}
-                >
-                  <Check strokeWidth={3} />
-                  Готово
-                </Button>
-              </div>
-            ) : (
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                {/* Не влезает «7,5 кг · 4 × 15 на сторону» — кнопка уходит вниз, а не на текст. */}
-                <span className="flex flex-col gap-1">
-                  <span className="mono-label text-muted-foreground">
-                    Нагрузка
-                  </span>
-                  <b className="font-mono">
-                    {ex.step > 0 && (
-                      <span className="whitespace-nowrap">
-                        {weightText(weight)} ·{' '}
-                      </span>
-                    )}
-                    <span className="whitespace-nowrap">
-                      {setsReps(ex, sets, reps)}
-                    </span>
-                  </b>
-                </span>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="shrink-0"
-                  onClick={() => setEditLoad(true)}
-                >
-                  <Pencil />
-                  Изменить
-                </Button>
-              </div>
-            )}
-            {modified && (
-              <div className="pop-in flex flex-wrap items-center justify-between gap-2 rounded-md bg-[color-mix(in_srgb,var(--lilac)_45%,var(--bone-white))] p-2 pl-3">
-                <span className="text-sm">
-                  Изменено вручную. По умолчанию:{' '}
-                  <b className="font-mono whitespace-nowrap">
-                    {ex.step > 0 && `${weightText(defaults.weight)} · `}
-                    {setsReps(ex, defaults.sets, defaults.reps)}
-                  </b>
-                </span>
-                <Button variant="outline" size="sm" onClick={onReset}>
-                  <RotateCcw />
-                  Вернуть по умолчанию
-                </Button>
-              </div>
-            )}
-
-            <SetTracker
-              planned={sets}
-              reps={reps}
-              repsLabel={ex.unit === 'reps' ? 'Повторы' : 'Время'}
-              done={setsDone}
-              onChange={(next) => onChange({ setsDone: next })}
-              onSetDone={() => restTimer.start()}
-            />
-
-            {/* Подписи фиксированной высоты: пока тянешь слайдер, карточка не прыгает. */}
-            <label className="flex flex-col gap-3">
-              <span className="flex items-baseline justify-between gap-2">
-                <span className="mono-label text-muted-foreground">
-                  Сложность
-                </span>
-                <span className="font-mono text-sm whitespace-nowrap">
-                  <b className="text-lg">{effort}</b>/10 · {effortLabel(effort)}
-                </span>
-              </span>
-              <input
-                type="range"
-                min={0}
-                max={10}
-                value={effort}
-                onChange={(e) => onChange({ effort: Number(e.target.value) })}
-                className="pain-range effort-range"
-              />
-              <span className="h-5 truncate text-sm text-muted-foreground">
-                {effort >= HARD_MIN
-                  ? 'Повторим вес в следующий раз'
-                  : effort <= EASY_MAX
-                    ? 'Добавим повторы в следующий раз'
-                    : ''}
-              </span>
-            </label>
-
-            <label className="flex flex-col gap-3">
-              <span className="flex items-baseline justify-between gap-2">
-                <span className="mono-label text-muted-foreground">
-                  Боль в спине
-                </span>
-                <span className="font-mono text-sm whitespace-nowrap">
-                  <b className="text-lg">{pain}</b>/10
-                </span>
-              </span>
-              <input
-                type="range"
-                min={0}
-                max={10}
-                value={pain}
-                onChange={(e) => onChange({ pain: Number(e.target.value) })}
-                className="pain-range"
-              />
-              <span className="h-5 truncate text-sm text-destructive">
-                {pain >= PAIN_LIMIT ? 'Снизим нагрузку в следующий раз' : ''}
-              </span>
-            </label>
-
-            <Input
-              placeholder="Заметка: техника, самочувствие…"
-              value={notes}
-              onChange={(e) => onChange({ notes: e.target.value })}
-            />
-
-            {/* Пока подходы не закончились, кнопка отмечает следующий; запись — только после всех. */}
-            <Button
-              variant="ink"
-              className={clsx(
-                'relative w-full',
-                allSetsDone &&
-                  'bg-hi-vis-yellow text-ink hover:bg-hi-vis-yellow/85',
-              )}
-              onClick={() => {
-                if (!allSetsDone) {
-                  haptic()
-                  onChange({ setsDone: [...setsDone, reps] })
-                  restTimer.start()
-                  return
-                }
-                onLog({
-                  weight: ex.step > 0 ? weight : 0,
-                  sets: setsDone.length,
-                  reps: Math.round(
-                    setsDone.reduce((a, r) => a + r, 0) / setsDone.length,
-                  ),
-                  setReps: setsDone,
-                  pain,
-                  effort,
-                  notes: notes.trim(),
-                })
-                setAgain(false)
-              }}
-            >
-              <Check strokeWidth={3} />
-              {allSetsDone
-                ? 'Сделано'
-                : `Подход ${setsDone.length + 1} из ${sets} сделан`}
-              <HapticOverlay />
-            </Button>
-          </>
-        )}
-      </section>
+      <CardHistory
+        ex={ex}
+        suggestion={suggestion}
+        history={history}
+        swap={swap}
+      />
     </div>
   )
 }
