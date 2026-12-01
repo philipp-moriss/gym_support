@@ -65,7 +65,11 @@ export function programLines({ exercises, settings }: ProgramView) {
     [
       `- ${e.id}: ${e.name}`,
       `мышцы ${e.muscle}`,
-      e.group === 'main' ? 'основное' : 'доп.',
+      e.group === 'main'
+        ? 'основное'
+        : e.group === 'warmup'
+          ? 'разминка'
+          : 'доп.',
       `единица ${e.unit}${e.perSide ? ' (на сторону)' : ''}`,
       e.base !== null
         ? `base ${e.base} кг, схема ${e.targetSets}×${e.repsMin}–${e.repsMax}`

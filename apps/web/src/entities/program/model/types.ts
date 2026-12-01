@@ -1,6 +1,7 @@
 /** Копия бэкенда (program/program.types.ts, Swagger: тег program). Ключи не переименовывать. */
 export type Unit = 'reps' | 'sec' | 'min'
-export type Group = 'main' | 'extra'
+/** Часть тренировки: разминка, основная часть, в конце. */
+export type Group = 'warmup' | 'main' | 'extra'
 export type Muscle =
   | 'chest'
   | 'back'

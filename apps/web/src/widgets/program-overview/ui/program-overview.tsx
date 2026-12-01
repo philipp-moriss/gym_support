@@ -36,6 +36,7 @@ export function ProgramOverview({
   const weekly = exercises.some((e) => !hasBase(e))
   const previewing = weekly && shown !== week
   const byId = new Map(exercises.map((e) => [e.id, e]))
+  const warmup = exercises.filter((e) => e.group === 'warmup')
   const main = exercises.filter((e) => e.group === 'main')
   const extra = exercises.filter((e) => e.group === 'extra')
 
@@ -92,6 +93,7 @@ export function ProgramOverview({
       )}
 
       {[
+        { title: 'Разминка', items: warmup },
         { title: 'Основная часть', items: main },
         { title: 'В конце', items: extra },
       ]

@@ -178,6 +178,13 @@ export function ExerciseManager({
   )
 }
 
+/** Подпись части тренировки в строке упражнения. */
+const groupLabel = {
+  warmup: 'разминка',
+  main: 'основная часть',
+  extra: 'в конце',
+} as const
+
 function ExerciseRow({
   ex,
   shownWeek,
@@ -211,8 +218,7 @@ function ExerciseRow({
           title={ex.name}
           subtitle={
             <span className="truncate text-xs text-muted-foreground">
-              {muscles[ex.muscle].label} ·{' '}
-              {ex.group === 'main' ? 'основная часть' : 'в конце'}
+              {muscles[ex.muscle].label} · {groupLabel[ex.group]}
               {workoutTitles && ` · ${workoutTitles}`}
               {ex.days.length > 0 &&
                 ` · ${ex.days.map((d) => weekdayShort[d]).join(', ')}`}

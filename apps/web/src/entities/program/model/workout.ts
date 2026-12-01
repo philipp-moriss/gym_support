@@ -37,13 +37,16 @@ export function workoutFor(
     // Выбранная вручную тренировка — не смотрим на дни недели.
     (chosen || !e.days.length || e.days.includes(day))
   const pick = (filter: (e: Exercise) => boolean) => {
+    const warmup = exercises.filter(
+      (e) => e.group === 'warmup' && !e.alternativeOf && filter(e),
+    )
     const main = exercises
       .filter((e) => e.group === 'main' && !e.alternativeOf && filter(e))
       .map((e) => byId.get(settings.swaps[e.id]) ?? e)
     const extra = exercises.filter(
       (e) => e.group === 'extra' && !e.alternativeOf && filter(e),
     )
-    return { main, extra, all: [...main, ...extra] }
+    return { warmup, main, extra, all: [...warmup, ...main, ...extra] }
   }
   const today = pick(fits)
   return {

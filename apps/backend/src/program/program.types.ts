@@ -16,7 +16,8 @@ export type Muscle = (typeof MUSCLES)[number];
 export const UNITS = ['reps', 'sec', 'min'] as const;
 export type Unit = (typeof UNITS)[number];
 
-export const GROUPS = ['main', 'extra'] as const;
+/** Часть тренировки: разминка, основная часть, в конце. */
+export const GROUPS = ['warmup', 'main', 'extra'] as const;
 export type Group = (typeof GROUPS)[number];
 
 export const GYM_DAYS = ['yes', 'optional', 'no'] as const;

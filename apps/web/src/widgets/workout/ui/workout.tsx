@@ -269,17 +269,24 @@ export function Workout({
             </div>
           )}
 
+          {list.warmup.length > 0 && (
+            <section className="flex flex-col gap-3">
+              <SectionTitle title="Разминка" hint="Перед основной" />
+              {renderList(list.warmup, 0)}
+            </section>
+          )}
+
           {list.main.length > 0 && (
             <section className="flex flex-col gap-3">
               <SectionTitle title="Основная часть" hint="С весом" />
-              {renderList(list.main, 0)}
+              {renderList(list.main, list.warmup.length)}
             </section>
           )}
 
           {list.extra.length > 0 && (
             <section className="flex flex-col gap-3">
               <SectionTitle title="В конце" hint="Без веса, добивка" />
-              {renderList(list.extra, list.main.length)}
+              {renderList(list.extra, list.warmup.length + list.main.length)}
             </section>
           )}
 

@@ -164,8 +164,14 @@ export function ExerciseForm({
       </Field>
 
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field label="Где в тренировке">
+        <Field label="Где в тренировке" className="sm:col-span-2">
           <div className="flex flex-wrap gap-2">
+            <Chip
+              active={v.group === 'warmup'}
+              onClick={() => set({ group: 'warmup' })}
+            >
+              Разминка
+            </Chip>
             <Chip
               active={v.group === 'main'}
               onClick={() => set({ group: 'main' })}
