@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { Check, Eye, PenLine, Search } from 'lucide-react'
+import { Check, PenLine, Search } from 'lucide-react'
 import { useState } from 'react'
 import {
   ExerciseIcon,
@@ -7,6 +7,7 @@ import {
   catalogQuery,
   catalogToInput,
   hasTechnique,
+  TechniqueIcon,
   muscles,
   searchCatalog,
   type CatalogExercise,
@@ -142,7 +143,7 @@ export function CatalogPicker({
                     className="size-9 shrink-0"
                     onClick={() => setTechnique(c)}
                   >
-                    <Eye />
+                    <TechniqueIcon technique={c} />
                   </Button>
                 )}
               </li>

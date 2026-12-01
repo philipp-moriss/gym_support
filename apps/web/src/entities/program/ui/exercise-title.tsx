@@ -1,13 +1,13 @@
-import { Eye } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { cn } from '@/shared/lib'
 import { hasTechnique } from '../model/technique'
 import type { Exercise } from '../model/types'
 import { ExerciseTechnique } from './exercise-technique'
+import { TechniqueIcon } from './technique-icon'
 
 /**
  * Название упражнения в списках «Плана». Есть фото, шаги или нюансы —
- * по тапу открывается шторка техники, рядом с названием маленький глазик.
+ * по тапу открывается шторка техники, рядом с названием глазик (есть фото) или «i».
  */
 export function ExerciseTitle({
   ex,
@@ -27,7 +27,10 @@ export function ExerciseTitle({
       <span className="flex min-w-0 items-center gap-1.5 font-semibold">
         <span className="truncate">{title}</span>
         {technique && (
-          <Eye className="size-3.5 shrink-0 text-muted-foreground" />
+          <TechniqueIcon
+            technique={ex}
+            className="size-3.5 shrink-0 text-muted-foreground"
+          />
         )}
       </span>
       {subtitle}

@@ -1,9 +1,10 @@
-import { Check, Eye, Pencil } from 'lucide-react'
+import { Check, Pencil } from 'lucide-react'
 import { useState } from 'react'
 import type { Draft } from '@/entities/entry'
 import {
   ExerciseTechnique,
   hasTechnique,
+  TechniqueIcon,
   setsReps,
   weightText,
   type Exercise,
@@ -53,7 +54,7 @@ export function CardTrain({
               className="size-9"
               onClick={() => setShowTechnique(true)}
             >
-              <Eye />
+              <TechniqueIcon technique={ex} />
             </Button>
           )}
           <Button
