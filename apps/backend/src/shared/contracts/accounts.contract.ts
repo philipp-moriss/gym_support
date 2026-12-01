@@ -19,6 +19,10 @@ export interface AccountRecord {
   sessionsVersion: number;
   /** 8 — можно входить одним кодом, 6 — старый код, нужен логин. */
   codeDigits: 6 | 8;
+  /** Тренер, который завёл аккаунт; null — зарегистрировался сам или завёл админ. */
+  createdBy: string | null;
+  /** Когда принята политика конфиденциальности; null — ещё не принята. */
+  privacyAcceptedAt: Date | null;
   createdAt: Date;
 }
 
@@ -45,6 +49,10 @@ export interface Accounts {
   create(options?: {
     role?: Role;
     name?: string | null;
+    /** Тренер, который заводит клиента. */
+    createdBy?: string | null;
+    /** Политика принята при регистрации. */
+    privacyAccepted?: boolean;
   }): Promise<{ account: AccountRecord; code: string }>;
   /** Проверка кода с ограничением попыток. Неизвестный логин — тот же 'invalid'. */
   verifyCode(login: string, code: string): Promise<CodeCheck>;
@@ -61,6 +69,13 @@ export interface Accounts {
   changeCode(id: string, currentCode: string): Promise<CodeChange>;
   /** Новый код без проверки старого — для админки. Токены аккаунта перестают работать. */
   resetCode(id: string): Promise<{ account: AccountRecord; code: string }>;
+  /** Политика конфиденциальности принята сейчас. */
+  acceptPrivacy(id: string): Promise<AccountRecord>;
+  /**
+   * Удаление аккаунта после проверки кода (тот же лимит попыток). Всё, что
+   * ссылается на аккаунт, удаляется каскадом.
+   */
+  remove(id: string, code: string): Promise<CodeCheck>;
   findById(id: string): Promise<AccountRecord | null>;
   findByIds(ids: string[]): Promise<AccountRecord[]>;
   list(role: Role): Promise<AccountRecord[]>;

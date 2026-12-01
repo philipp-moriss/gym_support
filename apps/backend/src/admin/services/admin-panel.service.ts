@@ -62,8 +62,9 @@ export class AdminPanelService {
     return accountView(await this.accounts.update(id, patch));
   }
 
-  async resetCode(id: string) {
-    await this.assertRole(id, 'coach');
+  /** Новый код тренеру или клиенту: старый перестаёт работать, сессии закрываются. */
+  async resetCode(id: string, role: 'coach' | 'client') {
+    await this.assertRole(id, role);
     const { code } = await this.accounts.resetCode(id);
     return { code };
   }

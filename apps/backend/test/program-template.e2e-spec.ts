@@ -27,7 +27,7 @@ describe('program template (e2e)', () => {
   async function client(template: string) {
     const res = await http()
       .post('/api/auth/register')
-      .send({ template })
+      .send({ template, acceptPrivacy: true })
       .expect(201);
     return { Authorization: `Bearer ${res.body.accessToken as string}` };
   }

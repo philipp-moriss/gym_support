@@ -5,7 +5,7 @@ import {
   CoachNameEdit,
   CoachStatusToggle,
 } from '@/features/edit-coach'
-import { ResetCodeButton } from '@/features/reset-coach-code'
+import { ResetCodeButton } from '@/features/reset-code'
 import { errorText } from '@/shared/api'
 import { formatDate } from '@/shared/lib'
 import { DataTable, PageState, type Column } from '@/shared/ui'
@@ -57,7 +57,7 @@ const columns: Column<Coach>[] = [
     key: 'actions',
     header: '',
     className: 'text-right',
-    cell: (c) => <ResetCodeButton coach={c} />,
+    cell: (c) => <ResetCodeButton kind="coach" account={c} />,
   },
 ]
 

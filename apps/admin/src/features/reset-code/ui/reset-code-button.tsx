@@ -1,14 +1,22 @@
 import { KeyRound } from 'lucide-react'
 import { useState } from 'react'
-import { coachName, type Coach } from '@/entities/coach'
 import { errorText } from '@/shared/api'
 import { Button, Dialog, ErrorText, OneTimeCode } from '@/shared/ui'
-import { useResetCode } from '../model/use-reset-code'
+import { useResetCode, type CodeOwner } from '../model/use-reset-code'
 
-/** «Новый код»: подтверждение, потом код в том же окне — один раз. */
-export function ResetCodeButton({ coach }: { coach: Coach }) {
+/**
+ * «Новый код» тренеру или клиенту, потерявшему свой: подтверждение, потом код
+ * в том же окне — один раз.
+ */
+export function ResetCodeButton({
+  kind,
+  account,
+}: {
+  kind: CodeOwner
+  account: { id: string; login: string; name: string | null }
+}) {
   const [open, setOpen] = useState(false)
-  const mutation = useResetCode(coach.id)
+  const mutation = useResetCode(kind, account.id)
   const close = () => {
     if (mutation.isPending) return
     setOpen(false)
@@ -28,7 +36,7 @@ export function ResetCodeButton({ coach }: { coach: Coach }) {
       </Button>
       {open && (
         <Dialog
-          title={`Новый код: ${coachName(coach)}`}
+          title={`Новый код: ${account.name ?? account.login}`}
           onClose={close}
           // Код показан один раз: случайный клик мимо окна его не прячет.
           closeOnBackdrop={!mutation.data}
@@ -36,7 +44,7 @@ export function ResetCodeButton({ coach }: { coach: Coach }) {
           {mutation.data ? (
             <>
               <OneTimeCode
-                title={`Логин ${coach.login}`}
+                title={`Логин ${account.login}`}
                 code={mutation.data.code}
               />
               <Button
@@ -51,8 +59,9 @@ export function ResetCodeButton({ coach }: { coach: Coach }) {
           ) : (
             <>
               <p className="text-[15px]">
-                Старый код перестанет работать, тренер выйдет на всех
-                устройствах.
+                {kind === 'coach'
+                  ? 'Старый код перестанет работать, тренер выйдет на всех устройствах.'
+                  : 'Старый код перестанет работать, клиент выйдет на всех устройствах. Тренировки и питание останутся. Убедись, что код просит сам владелец аккаунта: по нему входят в аккаунт.'}
               </p>
               <ErrorText>
                 {mutation.isError && errorText(mutation.error)}

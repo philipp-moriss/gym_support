@@ -30,7 +30,7 @@ describe('program cycle start (e2e)', () => {
   async function client() {
     const res = await http()
       .post('/api/auth/register')
-      .send({ template: 'back' })
+      .send({ template: 'back', acceptPrivacy: true })
       .expect(201);
     return { Authorization: `Bearer ${res.body.accessToken as string}` };
   }

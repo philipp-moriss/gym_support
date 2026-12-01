@@ -5,6 +5,7 @@ import { clientsQuery, type Client } from '@/entities/client'
 import { coachName, coachesQuery } from '@/entities/coach'
 import { CoachSelect } from '@/features/assign-coach'
 import { ClientNameEdit, ClientStatusToggle } from '@/features/edit-client'
+import { ResetCodeButton } from '@/features/reset-code'
 import { errorText } from '@/shared/api'
 import { formatDay, plural } from '@/shared/lib'
 import {
@@ -52,6 +53,11 @@ const columns: Column<Client>[] = [
     key: 'status',
     header: 'Статус',
     cell: (c) => <ClientStatusToggle client={c} />,
+  },
+  {
+    key: 'code',
+    header: 'Код входа',
+    cell: (c) => <ResetCodeButton kind="client" account={c} />,
   },
 ]
 

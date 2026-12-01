@@ -6,7 +6,7 @@ import { CodeLock, LoginForm } from '@/features/auth-by-code'
 import { readLegacy } from '@/features/import-legacy'
 import { RegisterFlow } from '@/features/register'
 import { session } from '@/shared/api'
-import { routes } from '@/shared/config'
+import { env, routes } from '@/shared/config'
 import { Button } from '@/shared/ui'
 
 type Step =
@@ -58,6 +58,8 @@ export function LoginPage() {
       Войти по логину
     </Button>
   )
+
+  const forgot = <ForgotCode />
 
   return (
     <main className="rise mx-auto flex min-h-dvh w-full max-w-md flex-col items-center justify-center px-4 py-10">
@@ -117,6 +119,7 @@ export function LoginPage() {
             <>
               {newAccount}
               {legacyLink}
+              {forgot}
             </>
           }
         />
@@ -136,19 +139,61 @@ export function LoginPage() {
           login={step.login}
           onSuccess={enter}
           footer={
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => {
-                rememberedLogin.clear()
-                setStep({ kind: 'code' })
-              }}
-            >
-              У меня код из 8 цифр
-            </Button>
+            <>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  rememberedLogin.clear()
+                  setStep({ kind: 'code' })
+                }}
+              >
+                У меня код из 8 цифр
+              </Button>
+              {forgot}
+            </>
           }
         />
       )}
     </main>
+  )
+}
+
+/** «Забыл код?»: код не восстанавливается, но новый выдаст тренер или поддержка. */
+function ForgotCode() {
+  const [open, setOpen] = useState(false)
+  if (!open)
+    return (
+      <Button
+        variant="ghost"
+        size="sm"
+        className="text-stage-muted hover:text-bone-white"
+        onClick={() => setOpen(true)}
+      >
+        Забыл код?
+      </Button>
+    )
+  return (
+    <p className="w-full max-w-xs basis-full rounded-md bg-block p-4 text-center text-[15px]">
+      Код нигде не хранится в открытом виде, поэтому вспомнить его мы не можем —
+      но можем выдать новый. Попроси своего тренера
+      {env.supportUrl ? (
+        <>
+          {' '}
+          или{' '}
+          <a
+            href={env.supportUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="font-bold underline decoration-2 underline-offset-4"
+          >
+            напиши в поддержку
+          </a>
+        </>
+      ) : (
+        ' или администратора сервиса'
+      )}
+      . Тренировки и питание останутся на месте.
+    </p>
   )
 }

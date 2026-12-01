@@ -54,3 +54,13 @@ export function useUnlinkClient(id: string) {
     },
   })
 }
+
+/**
+ * Новый код входа клиенту, которого тренер завёл сам: старый перестаёт
+ * работать, на всех устройствах клиента нужно войти заново.
+ */
+export function useResetClientCode(id: string) {
+  return useMutation({
+    mutationFn: () => api.post<{ code: string }>(`/coach/clients/${id}/code`),
+  })
+}

@@ -59,6 +59,16 @@ export class CoachController {
     return this.coaching.client(coach.id, id);
   }
 
+  /** Новый код входа клиенту, которого тренер завёл сам. В ответе — один раз. */
+  @Post('clients/:id/code')
+  @HttpCode(200)
+  resetClientCode(
+    @CurrentUser() coach: AuthUser,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.coaching.resetClientCode(coach.id, id);
+  }
+
   @Patch('clients/:id')
   rename(
     @CurrentUser() coach: AuthUser,

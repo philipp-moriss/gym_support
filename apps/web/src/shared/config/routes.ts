@@ -18,6 +18,8 @@ export const routes = {
   foodSetup: '/food?setup=1',
   foodDay: (date: string) => `/food?date=${date}`,
   login: '/login',
+  /** Политика конфиденциальности: открыта без входа. */
+  privacy: '/privacy',
   coach: '/coach',
   coachProfile: '/coach/profile',
   coachClient: (id: string) => `/coach/c/${id}`,

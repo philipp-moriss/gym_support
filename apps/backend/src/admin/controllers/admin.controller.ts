@@ -85,7 +85,7 @@ export class AdminController {
   @Post('coaches/:id/code')
   @HttpCode(200)
   resetCode(@Param('id', ParseUUIDPipe) id: string) {
-    return this.panel.resetCode(id);
+    return this.panel.resetCode(id, 'coach');
   }
 
   @Get('clients')
@@ -99,6 +99,13 @@ export class AdminController {
     @Body() dto: UpdateClientDto,
   ) {
     return this.panel.updateClient(id, dto);
+  }
+
+  /** Новый код клиенту, который потерял свой: старый перестаёт работать. */
+  @Post('clients/:id/code')
+  @HttpCode(200)
+  resetClientCode(@Param('id', ParseUUIDPipe) id: string) {
+    return this.panel.resetCode(id, 'client');
   }
 
   @Put('clients/:id/coach')

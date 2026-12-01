@@ -5,6 +5,7 @@ import { CoachClientsPage } from '@/pages/coach-clients'
 import { CoachProfilePage } from '@/pages/coach-profile'
 import { JournalPage } from '@/pages/journal'
 import { LoginPage } from '@/pages/login'
+import { PrivacyPage } from '@/pages/privacy'
 import {
   NutritionAwardsPage,
   NutritionHistoryPage,
@@ -27,6 +28,7 @@ import { CoachClientScope, RequireAuth } from './guards'
 
 export const router = createBrowserRouter([
   { path: routes.login, element: <LoginPage /> },
+  { path: routes.privacy, element: <PrivacyPage /> },
   {
     element: <RequireAuth />,
     children: [

@@ -1,5 +1,12 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsIn, IsOptional, IsString, Length, Matches } from 'class-validator';
+import {
+  Equals,
+  IsIn,
+  IsOptional,
+  IsString,
+  Length,
+  Matches,
+} from 'class-validator';
 import { PROGRAM_TEMPLATES, type ProgramTemplate } from '../../shared';
 
 export class RegisterDto {
@@ -7,6 +14,11 @@ export class RegisterDto {
   @IsOptional()
   @IsIn(PROGRAM_TEMPLATES)
   template?: ProgramTemplate;
+
+  /** Согласие с политикой конфиденциальности: без него аккаунт не создаём. */
+  @ApiProperty({ example: true })
+  @Equals(true, { message: 'Privacy policy must be accepted' })
+  acceptPrivacy: true;
 }
 
 export class CodeLoginDto {
@@ -38,4 +50,10 @@ export class ChangeCodeDto {
   @ApiProperty({ example: '04291735' })
   @Matches(/^(\d{6}|\d{8})$/)
   currentCode: string;
+}
+
+export class DeleteAccountDto {
+  @ApiProperty({ example: '04291735', description: 'Текущий код входа' })
+  @Matches(/^(\d{6}|\d{8})$/)
+  code: string;
 }

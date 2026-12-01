@@ -125,7 +125,7 @@ describe('program import from text (e2e)', () => {
   async function client() {
     const res = await http()
       .post('/api/auth/register')
-      .send({ template: 'empty' })
+      .send({ template: 'empty', acceptPrivacy: true })
       .expect(201);
     return { Authorization: `Bearer ${res.body.accessToken as string}` };
   }

@@ -1,4 +1,4 @@
-import { Column, Entity, Index } from 'typeorm';
+import { Column, Entity, ForeignKey, Index } from 'typeorm';
 import { BaseEntity, type Role } from '../../shared';
 
 /** Аккаунт без email: логин выдаём сами, код храним только хешем. */
@@ -42,4 +42,16 @@ export class Account extends BaseEntity {
   /** Анализов ИИ в день у тренера; null — AI_DAILY_LIMIT. */
   @Column({ type: 'int', nullable: true })
   aiDailyLimit: number | null;
+
+  /** Тренер, который завёл аккаунт; только он (и админ) может выдать новый код. */
+  @ForeignKey('accounts', {
+    name: 'FK_accounts_created_by',
+    onDelete: 'SET NULL',
+  })
+  @Column({ type: 'uuid', nullable: true })
+  createdBy: string | null;
+
+  /** Когда принята политика конфиденциальности; null — ещё не принята. */
+  @Column({ type: 'timestamptz', nullable: true })
+  privacyAcceptedAt: Date | null;
 }

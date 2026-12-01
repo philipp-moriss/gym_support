@@ -25,7 +25,10 @@ describe('journal flow (e2e)', () => {
 
   it('register → program → entry → logout → login by code → data is there', async () => {
     const http = request(app.getHttpServer());
-    const reg = await http.post('/api/auth/register').send({}).expect(201);
+    const reg = await http
+      .post('/api/auth/register')
+      .send({ acceptPrivacy: true })
+      .expect(201);
     const { code, user, accessToken, refreshToken } = reg.body;
     expect(code).toMatch(/^\d{8}$/);
     const auth = { Authorization: `Bearer ${accessToken}` };
@@ -78,7 +81,9 @@ describe('journal flow (e2e)', () => {
   it('change code: wrong current code is 403, new code works, old tokens and code do not', async () => {
     const http = request(app.getHttpServer());
     const reg = (
-      await http.post('/api/auth/register').send({ template: 'empty' })
+      await http
+        .post('/api/auth/register')
+        .send({ template: 'empty', acceptPrivacy: true })
     ).body;
     const auth = { Authorization: `Bearer ${reg.accessToken}` };
     const wrong = reg.code === '00000000' ? '11111111' : '00000000';
@@ -135,9 +140,13 @@ describe('journal flow (e2e)', () => {
   it('import skips duplicates; data is per account', async () => {
     const http = request(app.getHttpServer());
     const a = (
-      await http.post('/api/auth/register').send({ template: 'empty' })
+      await http
+        .post('/api/auth/register')
+        .send({ template: 'empty', acceptPrivacy: true })
     ).body;
-    const b = (await http.post('/api/auth/register').send({})).body;
+    const b = (
+      await http.post('/api/auth/register').send({ acceptPrivacy: true })
+    ).body;
     const row = {
       date: '2026-10-05',
       exercise: 'Планка',
@@ -175,7 +184,9 @@ describe('journal flow (e2e)', () => {
   it('custom exercise needs either base or weekly plan', async () => {
     const http = request(app.getHttpServer());
     const { accessToken } = (
-      await http.post('/api/auth/register').send({ template: 'empty' })
+      await http
+        .post('/api/auth/register')
+        .send({ template: 'empty', acceptPrivacy: true })
     ).body;
     const auth = { Authorization: `Bearer ${accessToken}` };
     const base = {
@@ -203,7 +214,9 @@ describe('journal flow (e2e)', () => {
   it('вход одним кодом; старый 6-значный аккаунт входит по логину, сменой кода — по одному коду', async () => {
     const http = request(app.getHttpServer());
     const reg = (
-      await http.post('/api/auth/register').send({ template: 'empty' })
+      await http
+        .post('/api/auth/register')
+        .send({ template: 'empty', acceptPrivacy: true })
     ).body;
     const ok = await http
       .post('/api/auth/login/code')
@@ -249,7 +262,9 @@ describe('journal flow (e2e)', () => {
   it('повторы по подходам и правка записи', async () => {
     const http = request(app.getHttpServer());
     const { accessToken } = (
-      await http.post('/api/auth/register').send({ template: 'empty' })
+      await http
+        .post('/api/auth/register')
+        .send({ template: 'empty', acceptPrivacy: true })
     ).body;
     const auth = { Authorization: `Bearer ${accessToken}` };
     const created = await http
@@ -293,7 +308,9 @@ describe('journal flow (e2e)', () => {
 
     // Чужую запись не поправить.
     const other = (
-      await http.post('/api/auth/register').send({ template: 'empty' })
+      await http
+        .post('/api/auth/register')
+        .send({ template: 'empty', acceptPrivacy: true })
     ).body;
     await http
       .patch(`/api/journal/entries/${created.body.id}`)
@@ -306,7 +323,7 @@ describe('journal flow (e2e)', () => {
     const http = request(app.getHttpServer());
     const reg = await http
       .post('/api/auth/register')
-      .send({ template: 'upper-lower' })
+      .send({ template: 'upper-lower', acceptPrivacy: true })
       .expect(201);
     const program = await http
       .get('/api/program')

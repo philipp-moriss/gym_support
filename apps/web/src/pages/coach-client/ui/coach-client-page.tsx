@@ -12,7 +12,11 @@ import { clientName, coachClientQuery } from '@/entities/coaching'
 import { useEntries } from '@/entities/entry'
 import { CYCLE_WEEKS, useProgram } from '@/entities/program'
 import { NotesEditor } from '@/features/edit-client-notes'
-import { useRenameClient, useUnlinkClient } from '@/features/manage-clients'
+import {
+  ClientCodeReset,
+  useRenameClient,
+  useUnlinkClient,
+} from '@/features/manage-clients'
 import { routes, useScopedRoutes } from '@/shared/config'
 import { formatDay, plural } from '@/shared/lib'
 import {
@@ -111,6 +115,7 @@ export function CoachClientPage() {
         clientId={clientId}
         alias={c.alias ?? ''}
         login={c.login}
+        canResetCode={!!c.canResetCode}
       />
     </div>
   )
@@ -120,10 +125,12 @@ function ClientSettings({
   clientId,
   alias,
   login,
+  canResetCode,
 }: {
   clientId: string
   alias: string
   login: string
+  canResetCode: boolean
 }) {
   const navigate = useNavigate()
   const rename = useRenameClient(clientId)
@@ -158,6 +165,7 @@ function ClientSettings({
           Имя
         </Button>
       </form>
+      {canResetCode && <ClientCodeReset clientId={clientId} login={login} />}
       {confirm ? (
         <Confirm
           text="Клиент останется со своей программой и дневником, но ты больше не увидишь его."

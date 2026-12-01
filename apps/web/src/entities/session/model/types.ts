@@ -11,6 +11,11 @@ export interface Me {
   name: string | null
   /** 8 — вход одним кодом, 6 — старый код: входят по логину, как с паролем. */
   codeDigits: 6 | 8
+  /**
+   * Принята ли политика конфиденциальности. false — показать её и попросить
+   * согласие; undefined — ответ старого сервера или кэш до обновления.
+   */
+  privacyAccepted?: boolean
   createdAt: string
 }
 

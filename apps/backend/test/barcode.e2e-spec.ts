@@ -59,7 +59,7 @@ describe('barcodes (e2e)', () => {
   it('finds via Open Food Facts once, then from own base; fills unknown by hand', async () => {
     const res = await http()
       .post('/api/auth/register')
-      .send({ template: 'empty' })
+      .send({ template: 'empty', acceptPrivacy: true })
       .expect(201);
     const auth = { Authorization: `Bearer ${res.body.accessToken as string}` };
 

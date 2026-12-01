@@ -71,7 +71,7 @@ describe('journal import from text (e2e)', () => {
   it('parses with the client date, saves via import, shares the limit', async () => {
     const res = await http()
       .post('/api/auth/register')
-      .send({ template: 'empty' })
+      .send({ template: 'empty', acceptPrivacy: true })
       .expect(201);
     const auth = { Authorization: `Bearer ${res.body.accessToken as string}` };
 

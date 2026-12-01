@@ -94,6 +94,8 @@ export class CoachingService implements CoachLinks, CoachingAdmin {
         lastWorkout: stats[i].lastWorkout,
         workouts7d: stats[i].workouts7d,
         maxPain14d: stats[i].maxPain14d,
+        /** Аккаунт заводил этот тренер — может выдать клиенту новый код. */
+        canResetCode: account?.createdBy === coachId,
       };
     });
   }
@@ -109,6 +111,7 @@ export class CoachingService implements CoachLinks, CoachingAdmin {
     const { account, code } = await this.accounts.create({
       role: 'client',
       name,
+      createdBy: coachId,
     });
     await this.seeder.seed(account.id, template);
     await this.links.save(
@@ -119,6 +122,19 @@ export class CoachingService implements CoachLinks, CoachingAdmin {
       }),
     );
     return { client: await this.client(coachId, account.id), code };
+  }
+
+  /**
+   * Новый код клиенту, который его потерял. Только тому, кого тренер завёл сам:
+   * клиента, пришедшего по приглашению, тренер не должен уметь «забрать».
+   */
+  async resetClientCode(coachId: string, clientId: string) {
+    await this.activeLink(coachId, clientId);
+    const account = await this.accounts.findById(clientId);
+    if (account?.createdBy !== coachId)
+      throw new ForbiddenException('Only the coach who created the account');
+    const { code } = await this.accounts.resetCode(clientId);
+    return { code };
   }
 
   async rename(coachId: string, clientId: string, alias: string | null) {

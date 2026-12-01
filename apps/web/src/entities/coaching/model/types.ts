@@ -22,6 +22,8 @@ export interface CoachClient {
   lastWorkout: string | null
   workouts7d: number
   maxPain14d: number | null
+  /** Аккаунт заводил этот тренер — может выдать новый код, если клиент потерял свой. */
+  canResetCode?: boolean
 }
 
 export interface NewClient {

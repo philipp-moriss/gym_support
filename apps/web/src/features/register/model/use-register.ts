@@ -8,7 +8,10 @@ export function useRegister() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (template: ProgramTemplate) =>
-      api.post<AuthResult & { code: string }>('/auth/register', { template }),
+      api.post<AuthResult & { code: string }>('/auth/register', {
+        template,
+        acceptPrivacy: true,
+      }),
     onSuccess: (res) => {
       queryClient.clear()
       session.set(res)

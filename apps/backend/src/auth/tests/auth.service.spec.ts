@@ -14,6 +14,8 @@ describe('AuthService.changeCode', () => {
     aiDailyLimit: null,
     sessionsVersion: 3,
     codeDigits: 8,
+    createdBy: null,
+    privacyAcceptedAt: null,
     createdAt: new Date(),
   };
   const user = { id: 'a1', login: 'otter-4821', role: 'client' as const };
@@ -49,6 +51,7 @@ describe('AuthService.changeCode', () => {
         role: 'client',
         name: null,
         codeDigits: 8,
+        privacyAccepted: false,
         createdAt: account.createdAt,
       },
       code: '654321',

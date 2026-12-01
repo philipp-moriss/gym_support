@@ -32,6 +32,8 @@ const toRecord = ({
   aiDailyLimit,
   sessionsVersion,
   codeLookup,
+  createdBy,
+  privacyAcceptedAt,
   createdAt,
 }: Account): AccountRecord => ({
   id,
@@ -42,6 +44,8 @@ const toRecord = ({
   aiDailyLimit,
   sessionsVersion,
   codeDigits: codeLookup ? 8 : 6,
+  createdBy,
+  privacyAcceptedAt,
   createdAt,
 });
 
@@ -63,7 +67,14 @@ export class AccountsService implements Accounts {
   async create({
     role = 'client',
     name = null,
-  }: { role?: Role; name?: string | null } = {}) {
+    createdBy = null,
+    privacyAccepted = false,
+  }: {
+    role?: Role;
+    name?: string | null;
+    createdBy?: string | null;
+    privacyAccepted?: boolean;
+  } = {}) {
     // Логин и код случайные и уникальные: при редком совпадении пробуем ещё раз.
     for (let attempt = 0; ; attempt++) {
       const { code, codeHash, codeLookup } = await this.newCode();
@@ -75,6 +86,8 @@ export class AccountsService implements Accounts {
             codeLookup,
             role,
             name: name?.trim() || null,
+            createdBy,
+            privacyAcceptedAt: privacyAccepted ? new Date() : null,
           }),
         );
         return { account: toRecord(account), code };
@@ -197,6 +210,20 @@ export class AccountsService implements Accounts {
       };
     }
     return { ok: false, reason: 'invalid' };
+  }
+
+  async acceptPrivacy(id: string) {
+    const account = await this.getOrFail(id);
+    account.privacyAcceptedAt ??= new Date();
+    return toRecord(await this.accounts.save(account));
+  }
+
+  async remove(id: string, code: string): Promise<CodeCheck> {
+    const account = await this.accounts.findOneBy({ id });
+    if (!account) return { ok: false, reason: 'invalid' };
+    const check = await this.check(account, code);
+    if (check.ok) await this.accounts.delete({ id });
+    return check;
   }
 
   async findById(id: string) {

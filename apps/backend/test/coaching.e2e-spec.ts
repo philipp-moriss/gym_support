@@ -152,7 +152,7 @@ describe('coaching flow (e2e)', () => {
     const coach = await coachToken();
     const stranger = await http()
       .post('/api/auth/register')
-      .send({})
+      .send({ acceptPrivacy: true })
       .expect(201);
     const strangerId = stranger.body.user.id as string;
     await http()
@@ -179,7 +179,10 @@ describe('coaching flow (e2e)', () => {
       .set({ ...bearer(coach.token), 'X-Client-Id': strangerId })
       .expect(200);
     // Инвайт одноразовый.
-    const other = await http().post('/api/auth/register').send({}).expect(201);
+    const other = await http()
+      .post('/api/auth/register')
+      .send({ acceptPrivacy: true })
+      .expect(201);
     await http()
       .post('/api/coaching/link')
       .set(bearer(other.body.accessToken))

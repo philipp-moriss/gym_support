@@ -1,8 +1,9 @@
-import { KeyRound, LogOut, UserRound } from 'lucide-react'
+import { KeyRound, LogOut, Trash2, UserRound } from 'lucide-react'
 import { useState } from 'react'
-import { useNavigate } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { useMe } from '@/entities/session'
 import { ChangeCodeFlow } from '@/features/change-code'
+import { DeleteAccountFlow } from '@/features/delete-account'
 import { useLogout } from '@/features/logout'
 import { routes } from '@/shared/config'
 import { Button, Card } from '@/shared/ui'
@@ -16,6 +17,7 @@ export function AccountCard() {
   const logout = useLogout()
   const navigate = useNavigate()
   const [changing, setChanging] = useState(false)
+  const [deleting, setDeleting] = useState(false)
   if (!me) return null
   return (
     <Card className="flex-row flex-wrap items-center gap-3">
@@ -56,7 +58,29 @@ export function AccountCard() {
           Выйти
         </Button>
       </div>
+      <div className="flex w-full flex-wrap items-center justify-between gap-2 border-t border-border pt-3 text-sm">
+        <Link
+          to={routes.privacy}
+          className="font-bold text-muted-foreground underline decoration-2 underline-offset-4 hover:text-foreground"
+        >
+          Политика конфиденциальности
+        </Link>
+        <button
+          type="button"
+          onClick={() => setDeleting(true)}
+          className="inline-flex cursor-pointer items-center gap-1.5 font-bold text-destructive"
+        >
+          <Trash2 className="size-4" />
+          Удалить аккаунт
+        </button>
+      </div>
       {changing && <ChangeCodeFlow onClose={() => setChanging(false)} />}
+      {deleting && (
+        <DeleteAccountFlow
+          onClose={() => setDeleting(false)}
+          onDeleted={() => navigate(routes.login, { replace: true })}
+        />
+      )}
     </Card>
   )
 }

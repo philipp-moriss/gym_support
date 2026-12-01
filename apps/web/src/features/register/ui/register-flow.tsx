@@ -2,6 +2,7 @@ import { Dumbbell, Shuffle, Sparkles, Zap } from 'lucide-react'
 import { useState } from 'react'
 import { PROGRAM_TEMPLATES, type ProgramTemplate } from '@/entities/program'
 import { CredentialsCard } from '@/entities/session'
+import { routes } from '@/shared/config'
 import { cn } from '@/shared/lib'
 import { Button } from '@/shared/ui'
 import { useRegister } from '../model/use-register'
@@ -25,6 +26,7 @@ export function RegisterFlow({
   const [template, setTemplate] = useState<ProgramTemplate>('back')
   const register = useRegister()
   const [saved, setSaved] = useState(false)
+  const [agreed, setAgreed] = useState(false)
 
   if (register.data) {
     const { user, code } = register.data
@@ -35,8 +37,8 @@ export function RegisterFlow({
           <h1 className="display text-5xl text-accent">Запиши это</h1>
           <p className="text-[15px] text-stage-muted">
             Входить будешь только по этому коду из 8 цифр. Больше мы его нигде
-            не покажем и не восстановим — сохрани в заметках или сделай
-            скриншот.
+            не покажем — сохрани в заметках или сделай скриншот. Потеряешь —
+            новый сможет выдать только поддержка или твой тренер.
           </p>
         </div>
         <CredentialsCard login={user.login} code={code} />
@@ -97,6 +99,26 @@ export function RegisterFlow({
           </button>
         ))}
       </div>
+      <label className="flex cursor-pointer items-start gap-3 text-[15px]">
+        <input
+          type="checkbox"
+          className="mt-0.5 size-5 shrink-0 accent-[var(--hi-vis-yellow)]"
+          checked={agreed}
+          onChange={(e) => setAgreed(e.target.checked)}
+        />
+        <span>
+          Согласен с{' '}
+          <a
+            href={routes.privacy}
+            target="_blank"
+            rel="noreferrer"
+            className="font-bold underline decoration-2 underline-offset-4"
+          >
+            политикой конфиденциальности
+          </a>{' '}
+          и на обработку данных о тренировках, питании и самочувствии
+        </span>
+      </label>
       {register.isError && (
         <p className="font-semibold">
           Не получилось создать аккаунт. Попробуй ещё раз.
@@ -105,7 +127,7 @@ export function RegisterFlow({
       <div className="flex flex-wrap gap-2">
         <Button
           onClick={() => register.mutate(template)}
-          disabled={register.isPending}
+          disabled={!agreed || register.isPending}
         >
           {register.isPending ? 'Создаю…' : 'Создать аккаунт'}
         </Button>

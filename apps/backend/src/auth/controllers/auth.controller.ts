@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Headers,
   HttpCode,
@@ -14,6 +15,7 @@ import {
   ChangeCodeDto,
   CodeLoginDto,
   CodeOnlyLoginDto,
+  DeleteAccountDto,
   RefreshDto,
   RegisterDto,
 } from '../dto/auth.dto';
@@ -93,6 +95,23 @@ export class AuthController {
     @Headers('user-agent') userAgent?: string,
   ) {
     return this.auth.changeCode(user, dto.currentCode, userAgent);
+  }
+
+  /** Согласие с политикой конфиденциальности (если не дали при регистрации). */
+  @ApiBearerAuth()
+  @Post('privacy')
+  @HttpCode(200)
+  acceptPrivacy(@CurrentUser() user: AuthUser) {
+    return this.auth.acceptPrivacy(user);
+  }
+
+  /** Удалить свой аккаунт и все данные. Тренер «от имени» сюда не попадает. */
+  @ApiBearerAuth()
+  @UseGuards(ThrottlerGuard)
+  @Delete('account')
+  @HttpCode(204)
+  deleteAccount(@CurrentUser() user: AuthUser, @Body() dto: DeleteAccountDto) {
+    return this.auth.deleteAccount(user, dto.code);
   }
 
   @ApiBearerAuth()

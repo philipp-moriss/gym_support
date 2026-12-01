@@ -31,6 +31,7 @@ export const toMe = ({
   role,
   name,
   codeDigits,
+  privacyAcceptedAt,
   createdAt,
 }: AccountRecord) => ({
   id,
@@ -38,6 +39,8 @@ export const toMe = ({
   role,
   name,
   codeDigits,
+  /** false — показать политику и попросить согласие (старые и заведённые тренером). */
+  privacyAccepted: privacyAcceptedAt != null,
   createdAt,
 });
 
@@ -61,7 +64,9 @@ export class AuthService {
   ) {}
 
   async register(template: ProgramTemplate = 'back', userAgent?: string) {
-    const { account, code } = await this.accounts.create();
+    const { account, code } = await this.accounts.create({
+      privacyAccepted: true,
+    });
     await this.program.seed(account.id, template);
     return { ...(await this.issue(account, userAgent)), code };
   }
@@ -113,6 +118,21 @@ export class AuthService {
 
   logout(refreshToken: string) {
     return this.sessions.revoke(refreshToken);
+  }
+
+  async acceptPrivacy(current: AuthUser) {
+    return toMe(await this.accounts.acceptPrivacy(current.id));
+  }
+
+  /**
+   * Удаление своего аккаунта со всеми данными. Нужен текущий код: токен мог
+   * остаться на чужом телефоне. Неверный код — 403, как при смене кода.
+   */
+  async deleteAccount(current: AuthUser, code: string) {
+    const check = await this.accounts.remove(current.id, code);
+    if (check.ok) return;
+    if (check.reason === 'locked') throw tooManyAttempts(check.retryAfterSec);
+    throw new ForbiddenException('Invalid code');
   }
 
   async me(current: AuthUser) {

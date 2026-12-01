@@ -12,6 +12,8 @@ import { entriesKey, pendingEntries } from '@/entities/entry'
 import { nutritionKey, pendingFood } from '@/entities/food'
 import { programKey } from '@/entities/program'
 import { useMe } from '@/entities/session'
+import { PrivacyConsent } from '@/features/accept-privacy'
+import { useLogout } from '@/features/logout'
 import { actingAs, session } from '@/shared/api'
 import { routes } from '@/shared/config'
 import { startScreen } from '@/shared/lib'
@@ -23,7 +25,8 @@ export function RequireAuth() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const hasSession = session.hasSession()
-  const { data: me, isError } = useMe()
+  const { data: me, isError, refetch } = useMe()
+  const logout = useLogout()
   // Запуск приложения на «Сегодня», а в настройках выбрано питание — один раз
   // переводим туда; дальше вкладка «Сегодня» открывается как обычно.
   const [startAtFood, setStartAtFood] = useState(
@@ -36,6 +39,12 @@ export function RequireAuth() {
     pendingEntries.setOwner(me?.id ?? null)
     pendingFood.setOwner(me?.id ?? null)
   }, [me?.id])
+
+  // «me» в кэше с прошлой версии — без отметки о политике: спрашиваем сервер.
+  const unknownPrivacy = !!me && me.privacyAccepted === undefined
+  useEffect(() => {
+    if (unknownPrivacy) void refetch()
+  }, [unknownPrivacy, refetch])
 
   // Сессия умерла посреди работы: чистим кэш и идём на вход.
   useEffect(
@@ -56,6 +65,18 @@ export function RequireAuth() {
       <Navigate to={routes.login} replace state={{ from: location.pathname }} />
     )
   if (!me) return <PageState />
+  if (me.privacyAccepted === false)
+    return (
+      <PrivacyConsent
+        coach={me.role === 'coach'}
+        loggingOut={logout.isPending}
+        onLogout={() =>
+          logout.mutate(undefined, {
+            onSettled: () => navigate(routes.login, { replace: true }),
+          })
+        }
+      />
+    )
   // У тренера своего журнала нет — только кабинет; клиенту кабинет не нужен.
   const inCoach = location.pathname.startsWith(routes.coach)
   if (me.role === 'coach' && !inCoach)
