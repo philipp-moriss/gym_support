@@ -6,6 +6,7 @@ import { AccountsModule } from '../accounts';
 import { AiModule } from '../ai';
 import { CoachingModule } from '../coaching';
 import { JournalModule } from '../journal';
+import { ProgramModule } from '../program';
 import {
   AdminAuthController,
   AdminController,
@@ -29,6 +30,7 @@ import { AdminsService } from './services/admins.service';
     CoachingModule,
     JournalModule,
     AiModule,
+    ProgramModule,
   ],
   controllers: [AdminAuthController, AdminController],
   providers: [AdminsService, AdminPanelService, AdminGuard],

@@ -1,5 +1,5 @@
 import { MigrationInterface, QueryRunner } from 'typeorm';
-import { CATALOG_SEED } from '../program/catalog-seed';
+import { CATALOG_SEED } from '../program';
 
 /** Общий каталог упражнений и стартовые записи из program/catalog-seed.ts. */
 export class ExerciseCatalog1796114323522 implements MigrationInterface {

@@ -29,6 +29,15 @@ export function normalizeCatalog(f: CatalogFields): CatalogFields {
   };
 }
 
+/**
+ * DTO приходит с явными `undefined` у пропущенных полей (поля класса при ES2022+):
+ * без чистки они затирают значения по умолчанию и текущие.
+ */
+const defined = <T extends object>(o: T): Partial<T> =>
+  Object.fromEntries(
+    Object.entries(o).filter(([, v]) => v !== undefined),
+  ) as Partial<T>;
+
 const DEFAULTS: Omit<CatalogFields, 'name' | 'muscle' | 'unit'> = {
   short: '',
   aliases: [],
@@ -86,7 +95,10 @@ export class CatalogService implements ExerciseCatalog {
     fields: Partial<CatalogFields> &
       Pick<CatalogFields, 'name' | 'muscle' | 'unit'>,
   ): Promise<CatalogItem> {
-    const clean = normalizeCatalog({ ...DEFAULTS, ...fields });
+    const clean = normalizeCatalog({
+      ...DEFAULTS,
+      ...defined(fields),
+    } as CatalogFields);
     return this.repo.save(
       this.repo.create({
         ...clean,
@@ -103,7 +115,7 @@ export class CatalogService implements ExerciseCatalog {
   ): Promise<CatalogItem> {
     const row = await this.repo.findOneBy({ id });
     if (!row) throw new NotFoundException('Упражнение каталога не найдено');
-    const clean = normalizeCatalog({ ...fieldsOf(row), ...patch });
+    const clean = normalizeCatalog({ ...fieldsOf(row), ...defined(patch) });
     Object.assign(row, clean, {
       muscle: clean.muscle as Muscle,
       unit: clean.unit as Unit,

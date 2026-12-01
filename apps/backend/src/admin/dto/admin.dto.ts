@@ -1,5 +1,8 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional, PartialType } from '@nestjs/swagger';
 import {
+  ArrayMaxSize,
+  IsArray,
+  IsNumber,
   IsBoolean,
   IsInt,
   IsOptional,
@@ -66,3 +69,63 @@ export class UpdateClientDto {
 export class PromptDto {
   @ApiProperty() @IsString() @Length(20, 20000) text: string;
 }
+
+/** Упражнение каталога. Мышцу и единицу проверяет сервис каталога. */
+export class CreateCatalogDto {
+  @ApiProperty() @IsString() @Length(1, 120) name: string;
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
+  short?: string;
+
+  @ApiPropertyOptional({ type: [String] })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(20)
+  @IsString({ each: true })
+  @MaxLength(60, { each: true })
+  aliases?: string[];
+
+  @ApiProperty({ example: 'chest' }) @IsString() muscle: string;
+  @ApiProperty({ example: 'reps' }) @IsString() unit: string;
+  @ApiPropertyOptional() @IsOptional() @IsBoolean() perSide?: boolean;
+  @ApiPropertyOptional() @IsOptional() @IsBoolean() weighted?: boolean;
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  @Max(50)
+  step?: number;
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(10)
+  targetSets?: number;
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(1000)
+  repsMin?: number;
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(1000)
+  repsMax?: number;
+
+  @ApiPropertyOptional({ type: [String] })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(10)
+  @IsString({ each: true })
+  @MaxLength(300, { each: true })
+  tips?: string[];
+
+  @ApiPropertyOptional() @IsOptional() @IsBoolean() hidden?: boolean;
+  @ApiPropertyOptional() @IsOptional() @IsInt() @Min(0) position?: number;
+}
+
+export class UpdateCatalogDto extends PartialType(CreateCatalogDto) {}

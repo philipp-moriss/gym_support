@@ -16,13 +16,22 @@ import {
 import { ApiTags } from '@nestjs/swagger';
 import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
 import type { Request } from 'express';
-import { AdminOnly, PROMPTS, type AiSlot, type Prompts } from '../../shared';
+import {
+  AdminOnly,
+  EXERCISE_CATALOG,
+  PROMPTS,
+  type AiSlot,
+  type ExerciseCatalog,
+  type Prompts,
+} from '../../shared';
 import {
   AdminLoginDto,
   AssignCoachDto,
   CreateAdminDto,
+  CreateCatalogDto,
   CreateCoachDto,
   PromptDto,
+  UpdateCatalogDto,
   UpdateClientDto,
   UpdateCoachDto,
 } from '../dto/admin.dto';
@@ -60,6 +69,7 @@ export class AdminController {
     private panel: AdminPanelService,
     private admins: AdminsService,
     @Inject(PROMPTS) private prompts: Prompts,
+    @Inject(EXERCISE_CATALOG) private catalog: ExerciseCatalog,
   ) {}
 
   @Get('coaches')
@@ -128,6 +138,26 @@ export class AdminController {
   @Delete('prompts/:slot')
   resetPrompt(@Param('slot') slot: AiSlot) {
     return this.prompts.reset(slot);
+  }
+
+  /** Каталог упражнений целиком, со скрытыми. */
+  @Get('catalog')
+  catalogList() {
+    return this.catalog.listAll();
+  }
+
+  @Post('catalog')
+  createCatalog(@Body() dto: CreateCatalogDto) {
+    return this.catalog.create(dto);
+  }
+
+  /** Правка и «скрыть» (`hidden: true`); удаления нет. */
+  @Patch('catalog/:id')
+  updateCatalog(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateCatalogDto,
+  ) {
+    return this.catalog.update(id, dto);
   }
 
   @Get('ai/stats')
