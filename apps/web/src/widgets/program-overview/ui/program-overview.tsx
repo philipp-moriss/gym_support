@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { adaptiveEntries, type Entry } from '@/entities/entry'
 import {
   CYCLE_WEEKS,
+  ExerciseTitle,
   MuscleDot,
   hasBase,
   muscles,
@@ -111,16 +112,19 @@ function Row({
   return (
     <div className="flex items-center gap-3 border-t border-border py-3 first-of-type:border-t-0">
       <MuscleDot muscle={ex.muscle} />
-      <div className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate font-semibold">{ex.short}</span>
-        <span className="truncate text-xs text-muted-foreground">
-          {muscles[ex.muscle].label}
-          {ex.days.length > 0 &&
-            ` · ${ex.days.map((d) => weekdayShort[d]).join(', ')}`}
-          {replaces && ` · замена для «${replaces}»`}
-          {!weight && label && ` · ${label}`}
-        </span>
-      </div>
+      <ExerciseTitle
+        ex={ex}
+        title={ex.short}
+        subtitle={
+          <span className="truncate text-xs text-muted-foreground">
+            {muscles[ex.muscle].label}
+            {ex.days.length > 0 &&
+              ` · ${ex.days.map((d) => weekdayShort[d]).join(', ')}`}
+            {replaces && ` · замена для «${replaces}»`}
+            {!weight && label && ` · ${label}`}
+          </span>
+        }
+      />
       <div className="flex shrink-0 flex-col items-end">
         {weight && <span className="font-mono font-bold">{weight}</span>}
         <span className="font-mono text-xs text-muted-foreground">

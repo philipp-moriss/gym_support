@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { adaptiveEntries, type Entry } from '@/entities/entry'
 import {
   CYCLE_WEEKS,
+  ExerciseTitle,
   MuscleDot,
   hasBase,
   muscles,
@@ -205,17 +206,20 @@ function ExerciseRow({
     <div className="flex flex-col gap-3 border-t border-border pt-4 first:border-t-0 first:pt-0">
       <div className="flex items-center gap-2">
         <MuscleDot muscle={ex.muscle} />
-        <div className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate font-semibold">{ex.name}</span>
-          <span className="truncate text-xs text-muted-foreground">
-            {muscles[ex.muscle].label} ·{' '}
-            {ex.group === 'main' ? 'основная часть' : 'в конце'}
-            {workoutTitles && ` · ${workoutTitles}`}
-            {ex.days.length > 0 &&
-              ` · ${ex.days.map((d) => weekdayShort[d]).join(', ')}`}
-            {alternativeOf && ` · замена для «${alternativeOf}»`}
-          </span>
-        </div>
+        <ExerciseTitle
+          ex={ex}
+          title={ex.name}
+          subtitle={
+            <span className="truncate text-xs text-muted-foreground">
+              {muscles[ex.muscle].label} ·{' '}
+              {ex.group === 'main' ? 'основная часть' : 'в конце'}
+              {workoutTitles && ` · ${workoutTitles}`}
+              {ex.days.length > 0 &&
+                ` · ${ex.days.map((d) => weekdayShort[d]).join(', ')}`}
+              {alternativeOf && ` · замена для «${alternativeOf}»`}
+            </span>
+          }
+        />
         <Button
           variant="ghost"
           size="icon"
