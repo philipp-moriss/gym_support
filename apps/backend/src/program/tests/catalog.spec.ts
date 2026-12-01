@@ -14,6 +14,8 @@ const base = {
   repsMin: 8,
   repsMax: 12,
   tips: [],
+  images: [],
+  howTo: [],
   hidden: false,
   position: 0,
 };

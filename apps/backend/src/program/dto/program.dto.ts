@@ -118,6 +118,21 @@ export class CreateExerciseDto {
   @MaxLength(300, { each: true })
   tips?: string[];
 
+  @ApiPropertyOptional({ type: [String], description: 'Фото из каталога' })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(4)
+  @Matches(/^\/exercise-images\/[a-z0-9-]+\/\d\.jpg$/, { each: true })
+  images?: string[];
+
+  @ApiPropertyOptional({ type: [String], description: '«Как делать» по шагам' })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(6)
+  @IsString({ each: true })
+  @MaxLength(200, { each: true })
+  howTo?: string[];
+
   @ApiPropertyOptional({
     type: [String],
     description: 'Тренировки сплита (id); пусто — во всех',

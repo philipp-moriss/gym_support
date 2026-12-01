@@ -124,6 +124,14 @@ export class CreateCatalogDto {
   @MaxLength(300, { each: true })
   tips?: string[];
 
+  @ApiPropertyOptional({ type: [String], description: '«Как делать» по шагам' })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(6)
+  @IsString({ each: true })
+  @MaxLength(200, { each: true })
+  howTo?: string[];
+
   @ApiPropertyOptional() @IsOptional() @IsBoolean() hidden?: boolean;
   @ApiPropertyOptional() @IsOptional() @IsInt() @Min(0) position?: number;
 }

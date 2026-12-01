@@ -67,6 +67,17 @@ const mondayOf = (date: string) => {
   return d.toISOString().slice(0, 10);
 };
 
+/** Фото и «Как делать» из каталога — упражнениям с тем же названием, если у них пусто. */
+export const fillTechniqueFromCatalog = (m: EntityManager, userId?: string) =>
+  m.query(
+    `UPDATE "exercises" e SET "images" = c."images", "howTo" = c."howTo"
+       FROM "exercise_catalog" c
+      WHERE e."name" = c."name" AND NOT c."hidden"
+        AND e."images" = '[]'::jsonb AND e."howTo" = '[]'::jsonb
+        ${userId ? 'AND e."userId" = $1' : ''}`,
+    userId ? [userId] : [],
+  );
+
 /** Правки пишутся в журнал, только когда программу меняет не владелец. */
 const foreign = (userId: string, actor?: ProgramActor): actor is ProgramActor =>
   !!actor && actor.id !== userId;
@@ -154,6 +165,7 @@ export class ProgramService implements ProgramSeeder, ProgramAccess {
         days: [],
       })),
     );
+    await fillTechniqueFromCatalog(m, userId);
   }
 
   async get(userId: string) {
@@ -550,6 +562,8 @@ export class ProgramService implements ProgramSeeder, ProgramAccess {
       repsMax: dto.repsMax ?? 15,
       alternativeOf: dto.alternativeOf || null,
       tips: (dto.tips ?? []).map((t) => t.trim()).filter(Boolean),
+      images: dto.images ?? [],
+      howTo: (dto.howTo ?? []).map((t) => t.trim()).filter(Boolean),
       days: [...new Set(dto.days ?? [])].sort(),
       workouts: [...new Set(dto.workouts ?? [])],
     };
