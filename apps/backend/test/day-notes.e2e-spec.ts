@@ -74,7 +74,7 @@ describe('day notes (e2e)', () => {
       .set(auth)
       .send({ date: '2026-12-01', text: '   ' })
       .expect(200);
-    expect(removed.body).toEqual({});
+    expect(removed.body).toEqual({ note: null });
     expect(await notes(auth)).toMatchObject([{ date: '2026-11-28' }]);
 
     expect(await notes(other)).toEqual([]);

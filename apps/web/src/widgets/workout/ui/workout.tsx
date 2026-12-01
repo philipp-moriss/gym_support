@@ -299,6 +299,7 @@ export function Workout({
             )}
 
           <FinishWorkout
+            date={date}
             items={list.all}
             todayEntries={todayEntries}
             onSave={save}

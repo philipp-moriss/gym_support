@@ -106,10 +106,10 @@ export class JournalController {
     return this.dayNotes.list(user.id);
   }
 
-  /** Заметка дня из «Завершить тренировку». Пустой текст удаляет; ответ — заметка или null. */
+  /** Заметка дня из «Завершить тренировку». Пустой текст удаляет: `{ note: null }`. */
   @Put('day-notes')
-  putDayNote(@CurrentUser() user: AuthUser, @Body() dto: DayNoteDto) {
-    return this.dayNotes.put(user.id, dto.date, dto.text);
+  async putDayNote(@CurrentUser() user: AuthUser, @Body() dto: DayNoteDto) {
+    return { note: await this.dayNotes.put(user.id, dto.date, dto.text) };
   }
 
   @Get('drafts')

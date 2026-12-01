@@ -8,7 +8,7 @@ import {
   useParams,
 } from 'react-router'
 import { activitiesKey } from '@/entities/activity'
-import { entriesKey, pendingEntries } from '@/entities/entry'
+import { dayNotesKey, entriesKey, pendingEntries } from '@/entities/entry'
 import { nutritionKey, pendingFood } from '@/entities/food'
 import { programKey } from '@/entities/program'
 import { useMe } from '@/entities/session'
@@ -102,6 +102,7 @@ export function CoachClientScope() {
     const drop = () => {
       queryClient.removeQueries({ queryKey: programKey })
       queryClient.removeQueries({ queryKey: entriesKey })
+      queryClient.removeQueries({ queryKey: dayNotesKey })
       queryClient.removeQueries({ queryKey: activitiesKey })
       queryClient.removeQueries({ queryKey: nutritionKey })
     }

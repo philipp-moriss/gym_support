@@ -10,7 +10,12 @@ import {
 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { repsText, type Draft, type Entry } from '@/entities/entry'
-import { ExerciseIcon, muscles, setsReps, type Exercise } from '@/entities/program'
+import {
+  ExerciseIcon,
+  muscles,
+  setsReps,
+  type Exercise,
+} from '@/entities/program'
 import { useDraft } from '@/features/edit-draft'
 import { num } from '@/shared/lib'
 import { Button, Collapse } from '@/shared/ui'

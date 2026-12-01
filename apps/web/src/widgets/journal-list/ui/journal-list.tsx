@@ -6,6 +6,7 @@ import {
   repsText,
   sortEntries,
   volume,
+  type DayNote,
   type Entry,
 } from '@/entities/entry'
 import {
@@ -29,12 +30,15 @@ import { Button, Card, PageHeader } from '@/shared/ui'
 export function JournalList({
   entries,
   activities,
+  dayNotes,
   exercises,
   back,
   readOnly,
 }: {
   entries: Entry[]
   activities: Activity[]
+  /** Заметки к тренировкам из «Завершить тренировку» */
+  dayNotes: DayNote[]
   exercises: Exercise[]
   back?: { to: string; label: string }
   readOnly?: boolean
@@ -59,6 +63,11 @@ export function JournalList({
     for (const a of activities) day(a.date).activities.push(a)
     return [...map.entries()].sort(([a], [b]) => b.localeCompare(a))
   }, [entries, activities])
+
+  const noteByDate = useMemo(
+    () => new Map(dayNotes.map((n) => [n.date, n.text])),
+    [dayNotes],
+  )
 
   const gymDays = groups.filter(([, g]) => g.entries.length).length
 
@@ -115,6 +124,12 @@ export function JournalList({
                     )} кг`}
                 </span>
               </div>
+              {noteByDate.has(date) && (
+                <p className="flex items-start gap-2 rounded-md bg-muted p-3 text-sm whitespace-pre-line">
+                  <NotebookPen className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+                  {noteByDate.get(date)}
+                </p>
+              )}
               {items.length > 0 && (
                 <ul className="flex flex-col">
                   {items.map((e) => {
