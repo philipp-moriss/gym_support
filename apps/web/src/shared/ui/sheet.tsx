@@ -23,7 +23,12 @@ export function Sheet({
 }) {
   const slide = useRef<HTMLDivElement>(null)
   const shade = useRef<HTMLButtonElement>(null)
-  const drag = useRef<{ y: number; t: number; dy: number } | null>(null)
+  /** Начало жеста и последняя точка: скорость смаха — по последним ~100 мс. */
+  const drag = useRef<{
+    y: number
+    dy: number
+    at: { t: number; dy: number }
+  } | null>(null)
 
   useEffect(() => {
     if (!onClose) return
@@ -34,28 +39,38 @@ export function Sheet({
 
   const moveTo = (dy: number, animate: boolean) => {
     if (!slide.current || !shade.current) return
-    slide.current.style.transition = animate ? 'transform 200ms ease-out' : ''
+    const smooth =
+      animate && !matchMedia('(prefers-reduced-motion: reduce)').matches
+    slide.current.style.transition = smooth ? 'transform 200ms ease-out' : ''
+    shade.current.style.transition = smooth ? 'opacity 200ms ease-out' : ''
     slide.current.style.transform = dy ? `translateY(${dy}px)` : ''
     shade.current.style.opacity = String(Math.max(0, 1 - dy / 300))
   }
 
   const onDown = (e: PointerEvent<HTMLDivElement>) => {
     e.currentTarget.setPointerCapture(e.pointerId)
-    drag.current = { y: e.clientY, t: e.timeStamp, dy: 0 }
+    drag.current = { y: e.clientY, dy: 0, at: { t: e.timeStamp, dy: 0 } }
   }
   const onMove = (e: PointerEvent<HTMLDivElement>) => {
     const d = drag.current
     if (!d) return
     d.dy = Math.max(0, e.clientY - d.y)
+    // Точку отсчёта скорости держим не старше ~100 мс.
+    if (e.timeStamp - d.at.t > 100) d.at = { t: e.timeStamp, dy: d.dy }
     moveTo(d.dy, false)
   }
   const onUp = (e: PointerEvent<HTMLDivElement>) => {
     const d = drag.current
     drag.current = null
     if (!d) return
-    const speed = d.dy / Math.max(1, e.timeStamp - d.t)
+    const speed = (d.dy - d.at.dy) / Math.max(1, e.timeStamp - d.at.t)
     if (d.dy > CLOSE_DISTANCE || (d.dy > 20 && speed > CLOSE_SPEED)) onClose?.()
     else moveTo(0, true)
+  }
+  /** Жест отменила система (звонок, скролл страницы) — просто возвращаем. */
+  const onCancel = () => {
+    drag.current = null
+    moveTo(0, true)
   }
 
   return createPortal(
@@ -82,7 +97,7 @@ export function Sheet({
               onPointerDown={onDown}
               onPointerMove={onMove}
               onPointerUp={onUp}
-              onPointerCancel={onUp}
+              onPointerCancel={onCancel}
               className="-mx-5 -mt-5 -mb-2 flex h-7 cursor-grab touch-none items-center justify-center active:cursor-grabbing"
             >
               <span className="h-1 w-10 rounded-full bg-border" />

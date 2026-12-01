@@ -1,5 +1,5 @@
 import { MigrationInterface, QueryRunner } from 'typeorm';
-import { CATALOG_MEDIA, fillTechniqueFromCatalog } from '../program';
+import { CATALOG_MEDIA } from '../program';
 
 /** Фото и «Как делать»: колонки, данные стартового каталога, перенос в существующие программы по названию. */
 export class ExerciseMedia1796121586412 implements MigrationInterface {
@@ -27,7 +27,13 @@ export class ExerciseMedia1796121586412 implements MigrationInterface {
         [slug, JSON.stringify(images), JSON.stringify(m.howTo)],
       );
     }
-    await fillTechniqueFromCatalog(queryRunner.manager);
+    // Снимок логики на момент миграции: упражнения с тем же названием, что в каталоге.
+    await queryRunner.query(
+      `UPDATE "exercises" e SET "images" = c."images", "howTo" = c."howTo"
+         FROM "exercise_catalog" c
+        WHERE e."name" = c."name" AND NOT c."hidden"
+          AND e."images" = '[]'::jsonb AND e."howTo" = '[]'::jsonb`,
+    );
   }
 
   public async down(queryRunner: QueryRunner): Promise<void> {
