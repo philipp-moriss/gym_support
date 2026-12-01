@@ -35,6 +35,7 @@ const blank: CatalogFields = {
   repsMin: 8,
   repsMax: 12,
   tips: [],
+  howTo: [],
   hidden: false,
   position: 0,
 }
@@ -42,6 +43,7 @@ const blank: CatalogFields = {
 const toFields = ({
   id: _i,
   slug: _s,
+  images: _im,
   createdAt: _c,
   updatedAt: _u,
   ...rest
@@ -66,6 +68,7 @@ export function CatalogForm({
   )
   const [aliases, setAliases] = useState(v.aliases.join('\n'))
   const [tips, setTips] = useState(v.tips.join('\n'))
+  const [howTo, setHowTo] = useState(v.howTo.join('\n'))
   const create = useCreateCatalog()
   const update = useUpdateCatalog()
   const saving = create.isPending || update.isPending
@@ -79,7 +82,12 @@ export function CatalogForm({
 
   const submit = () => {
     if (!valid) return
-    const fields = { ...v, aliases: lines(aliases), tips: lines(tips) }
+    const fields = {
+      ...v,
+      aliases: lines(aliases),
+      tips: lines(tips),
+      howTo: lines(howTo),
+    }
     if (item)
       update.mutate({ id: item.id, patch: fields }, { onSuccess: onClose })
     else create.mutate(fields, { onSuccess: onClose })
@@ -196,6 +204,14 @@ export function CatalogForm({
         <Field label="Советы по технике" hint="По одному в строке">
           <Textarea value={tips} onChange={(e) => setTips(e.target.value)} />
         </Field>
+        <Field label="Как делать" hint="Шаг в строке, 2–4 шага">
+          <Textarea value={howTo} onChange={(e) => setHowTo(e.target.value)} />
+        </Field>
+        {item && item.images.length > 0 && (
+          <p className="text-sm text-muted-foreground">
+            Фото: {item.images.length} шт. из стартового каталога.
+          </p>
+        )}
         <label className="flex items-center gap-2 text-sm">
           <input
             type="checkbox"
