@@ -12,6 +12,7 @@ import {
   setsReps,
   weekPlanFor,
   type Exercise,
+  type ExerciseInput,
   type Program,
 } from '@/entities/program'
 import {
@@ -22,6 +23,7 @@ import {
   useUpdateExercise,
 } from '@/features/edit-exercise'
 import { ImportProgram } from '@/features/import-program'
+import { CatalogPicker } from '@/features/pick-catalog-exercise'
 import { cn, num, todayIso, weekdayShort } from '@/shared/lib'
 import { Button, Card, Stepper } from '@/shared/ui'
 
@@ -40,7 +42,11 @@ export function ExerciseManager({
   const adaptive = adaptiveEntries(entries, settings.resetAt)
   const today = todayIso()
   const shownWeek = Math.min(programWeek(settings, todayIso()), CYCLE_WEEKS)
-  const [editing, setEditing] = useState<string | 'new' | 'import' | null>(null)
+  const [editing, setEditing] = useState<
+    string | 'catalog' | 'new' | 'import' | null
+  >(null)
+  /** Заготовка из каталога; нет — пустая форма «Своё упражнение». */
+  const [draft, setDraft] = useState<ExerciseInput | undefined>()
   const create = useCreateExercise()
   const update = useUpdateExercise()
   const remove = useDeleteExercise()
@@ -64,7 +70,7 @@ export function ExerciseManager({
         </p>
       </div>
 
-      {exercises.length === 0 && editing !== 'new' && (
+      {exercises.length === 0 && editing !== 'new' && editing !== 'catalog' && (
         <p className="rounded-md bg-muted p-4 text-[15px]">
           Пока ни одного упражнения. Добавь первое — с весом, подходами и днями.
         </p>
@@ -122,14 +128,34 @@ export function ExerciseManager({
             onCancel={() => setEditing(null)}
           />
         </div>
+      ) : editing === 'catalog' ? (
+        <div className="rise flex flex-col gap-3 rounded-md border-2 border-ink p-3">
+          <h3 className="display text-xl">Выбери упражнение</h3>
+          <CatalogPicker
+            existing={exercises}
+            onPick={(d) => {
+              setDraft(d)
+              setEditing('new')
+            }}
+            onCustom={() => {
+              setDraft(undefined)
+              setEditing('new')
+            }}
+            onCancel={() => setEditing(null)}
+          />
+        </div>
       ) : editing === 'new' ? (
         <div className="rise flex flex-col gap-3 rounded-md border-2 border-ink p-3">
-          <h3 className="display text-xl">Новое упражнение</h3>
+          <h3 className="display text-xl">
+            {draft ? draft.name : 'Новое упражнение'}
+          </h3>
           <ExerciseForm
+            key={draft?.name ?? 'blank'}
+            draft={draft}
             others={exercises}
             workouts={settings.workouts}
             saving={create.isPending}
-            onCancel={() => setEditing(null)}
+            onCancel={() => setEditing('catalog')}
             onSave={(input) =>
               create.mutate(input, { onSuccess: () => setEditing(null) })
             }
@@ -137,7 +163,7 @@ export function ExerciseManager({
         </div>
       ) : (
         <div className="flex flex-wrap gap-2">
-          <Button variant="outline" onClick={() => setEditing('new')}>
+          <Button variant="outline" onClick={() => setEditing('catalog')}>
             <Plus />
             Добавить упражнение
           </Button>
