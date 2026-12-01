@@ -65,6 +65,14 @@ export class ImportEntriesDto {
   entries: CreateEntryDto[];
 }
 
+export class DayNoteDto {
+  @ApiProperty({ example: '2026-12-01' }) @Matches(ISO_DATE) date: string;
+  @ApiProperty({ description: 'Пустая строка — удалить заметку' })
+  @IsString()
+  @MaxLength(2000)
+  text: string;
+}
+
 export class DraftsDto {
   @ApiProperty({ example: '2026-10-12' }) @Matches(ISO_DATE) date: string;
   @ApiProperty({

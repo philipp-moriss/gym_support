@@ -1,164 +1,164 @@
-import { Check, Plus } from 'lucide-react'
-import { useState } from 'react'
-import { effortLabel, type Entry } from '@/entities/entry'
+import { Check, Plus, Trash2, X } from 'lucide-react'
+import { useState, type ReactNode } from 'react'
+import { EFFORT_ANSWERS, effortAnswer, type Entry } from '@/entities/entry'
 import { unitShort, type Exercise } from '@/entities/program'
-import { Button, Input, Stepper } from '@/shared/ui'
+import { Button, Chip, Confirm, Input, Stepper } from '@/shared/ui'
 import { useUpdateEntry, type EntryPatch } from '../model/use-update-entry'
 
-/** Правка записи дневника: вес, подходы (или каждый подход), сложность, боль, заметка. */
+/** Боль, с которой начинается слайдер после «Да». */
+const FIRST_PAIN = 3
+
+/**
+ * Правка записи дневника в том же духе, что карточка на «Сегодня»: вес,
+ * подходы таблетками, сложность кнопками «Как далось?», боль — только если
+ * болело, заметка. Удаление — внизу, с подтверждением.
+ */
 export function EntryEditForm({
   entry,
   exercise,
   onDone,
+  onDelete,
 }: {
   entry: Entry
   exercise?: Exercise
   onDone: () => void
+  /** Удалить запись; нет — кнопки удаления нет */
+  onDelete?: () => void
 }) {
   const update = useUpdateEntry()
   const weighted = (exercise ? exercise.step > 0 : true) || entry.weight > 0
   const unit =
     exercise && exercise.unit !== 'reps' ? unitShort[exercise.unit] : undefined
-  const [v, setV] = useState({
-    weight: entry.weight,
-    sets: entry.sets,
-    reps: entry.reps,
-    setReps: entry.setReps?.length ? entry.setReps : null,
-    effort: entry.effort ?? 5,
-    pain: entry.pain ?? 0,
-    notes: entry.notes,
-  })
-  const set = (patch: Partial<typeof v>) =>
-    setV((cur) => ({ ...cur, ...patch }))
+  const [weight, setWeight] = useState(entry.weight)
+  // Подходы всегда списком: «3 × 12» без отметок раскладываем в [12, 12, 12].
+  const [sets, setSets] = useState<number[]>(() =>
+    entry.setReps?.length
+      ? entry.setReps
+      : Array.from({ length: Math.max(1, entry.sets) }, () => entry.reps),
+  )
+  // Сложность меняется только по нажатию: число старой записи не округляем зря.
+  const [effort, setEffort] = useState(entry.effort)
+  const [hurt, setHurt] = useState((entry.pain ?? 0) > 0)
+  const [pain, setPain] = useState(entry.pain || FIRST_PAIN)
+  const [notes, setNotes] = useState(entry.notes)
+  const [confirmDelete, setConfirmDelete] = useState(false)
+
+  const valid = sets.length > 0 && sets.every((r) => r > 0)
 
   function save() {
+    if (!valid) return
     const patch: EntryPatch = {
-      weight: weighted ? v.weight : 0,
-      notes: v.notes.trim(),
-      effort: v.effort,
-      pain: v.pain,
-      ...(v.setReps?.length
-        ? {
-            setReps: v.setReps,
-            sets: v.setReps.length,
-            reps: Math.round(
-              v.setReps.reduce((a, r) => a + r, 0) / v.setReps.length,
-            ),
-          }
-        : { setReps: null, sets: v.sets, reps: v.reps }),
+      weight: weighted ? weight : 0,
+      setReps: sets,
+      sets: sets.length,
+      reps: Math.round(sets.reduce((a, r) => a + r, 0) / sets.length),
+      effort,
+      pain: hurt ? pain : 0,
+      notes: notes.trim(),
     }
     update.mutate({ id: entry.id, patch }, { onSuccess: onDone })
   }
 
   return (
-    <div className="pop-in flex flex-col gap-4 rounded-md bg-muted p-3">
+    <div className="fade-in flex flex-col gap-5 rounded-md bg-muted p-3">
       {weighted && (
         <Stepper
           label="Вес"
           unit="кг"
-          value={v.weight}
+          value={weight}
           step={exercise?.step || 2.5}
-          onChange={(weight) => set({ weight })}
+          onChange={setWeight}
         />
       )}
 
-      {v.setReps ? (
-        <div className="flex flex-col gap-2">
-          <div className="grid grid-cols-2 gap-2">
-            {v.setReps.map((r, i) => (
-              <Stepper
-                key={i}
-                label={`Подход ${i + 1}`}
-                unit={unit}
-                value={r}
-                min={0}
-                decimals={false}
-                onChange={(n) =>
-                  set({
-                    setReps:
-                      n === 0 && v.setReps!.length > 1
-                        ? v.setReps!.filter((_, j) => j !== i)
-                        : v.setReps!.map((x, j) => (j === i ? n : x)),
-                  })
-                }
+      <Group label={unit ? `Подходы · ${unit}` : 'Подходы · повторы'}>
+        <div className="flex flex-wrap items-center gap-3 pt-1">
+          {sets.map((r, i) => (
+            <span key={i} className="relative">
+              <Input
+                inputMode="numeric"
+                aria-label={`Подход ${i + 1}`}
+                value={r > 0 ? String(r) : ''}
+                onChange={(e) => {
+                  const n = Number(e.target.value.replace(/\D/g, '')) || 0
+                  setSets((cur) => cur.map((x, j) => (j === i ? n : x)))
+                }}
+                className="h-11 w-16 rounded-full px-0 text-center font-mono text-lg font-bold"
               />
-            ))}
-          </div>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="self-start"
-            onClick={() =>
-              set({ setReps: [...v.setReps!, v.setReps!.at(-1) ?? v.reps] })
-            }
+              {sets.length > 1 && (
+                <button
+                  type="button"
+                  aria-label={`Убрать подход ${i + 1}`}
+                  onClick={() =>
+                    setSets((cur) => cur.filter((_, j) => j !== i))
+                  }
+                  className="absolute -top-1.5 -right-1.5 grid size-5 cursor-pointer place-items-center rounded-full bg-ink text-ink-foreground"
+                >
+                  <X className="size-3" strokeWidth={3} />
+                </button>
+              )}
+            </span>
+          ))}
+          <button
+            type="button"
+            aria-label="Добавить подход"
+            onClick={() => setSets((cur) => [...cur, cur.at(-1) || entry.reps])}
+            className="grid size-11 cursor-pointer place-items-center rounded-full border-2 border-dashed border-input text-muted-foreground hover:border-ink hover:text-ink"
           >
-            <Plus />
-            Подход
-          </Button>
-          <span className="text-xs text-muted-foreground">
-            Поставь 0 — подход уберётся.
-          </span>
+            <Plus className="size-5" />
+          </button>
         </div>
-      ) : (
-        <div className="grid grid-cols-2 gap-2">
-          <Stepper
-            label="Подходы"
-            value={v.sets}
-            min={1}
-            decimals={false}
-            onChange={(sets) => set({ sets })}
-          />
-          <Stepper
-            label={
-              exercise?.unit === 'sec' || exercise?.unit === 'min'
-                ? 'Время'
-                : 'Повторы'
-            }
-            unit={unit}
-            value={v.reps}
-            min={1}
-            decimals={false}
-            onChange={(reps) => set({ reps })}
-          />
-        </div>
-      )}
+      </Group>
 
-      <label className="flex flex-col gap-2">
-        <span className="flex items-baseline justify-between">
-          <span className="mono-label text-muted-foreground">Сложность</span>
-          <span className="font-mono text-sm">
-            <b>{v.effort}</b>/10 · {effortLabel(v.effort)}
-          </span>
-        </span>
-        <input
-          type="range"
-          min={0}
-          max={10}
-          value={v.effort}
-          onChange={(e) => set({ effort: Number(e.target.value) })}
-          className="pain-range effort-range"
-        />
-      </label>
-      <label className="flex flex-col gap-2">
-        <span className="flex items-baseline justify-between">
-          <span className="mono-label text-muted-foreground">Боль в спине</span>
-          <span className="font-mono text-sm">
-            <b>{v.pain}</b>/10
-          </span>
-        </span>
-        <input
-          type="range"
-          min={0}
-          max={10}
-          value={v.pain}
-          onChange={(e) => set({ pain: Number(e.target.value) })}
-          className="pain-range"
-        />
-      </label>
+      <Group label="Как далось?">
+        <div className="grid grid-cols-2 gap-2 pt-1">
+          {EFFORT_ANSWERS.map((a) => (
+            <Chip
+              key={a.effort}
+              active={
+                effort !== null && effortAnswer(effort).effort === a.effort
+              }
+              onClick={() => setEffort(a.effort)}
+            >
+              {a.label}
+            </Chip>
+          ))}
+        </div>
+      </Group>
+
+      <Group label="Болела спина?">
+        <div className="flex flex-col gap-3 pt-1">
+          <div className="flex gap-2">
+            <Chip active={!hurt} onClick={() => setHurt(false)}>
+              Нет
+            </Chip>
+            <Chip active={hurt} onClick={() => setHurt(true)}>
+              Да
+            </Chip>
+          </div>
+          {hurt && (
+            <div className="fade-in flex items-center gap-3">
+              <input
+                type="range"
+                min={1}
+                max={10}
+                value={pain}
+                aria-label="Насколько болело"
+                onChange={(e) => setPain(Number(e.target.value))}
+                className="pain-range flex-1"
+              />
+              <span className="font-mono text-sm whitespace-nowrap">
+                <b className="text-lg">{pain}</b>/10
+              </span>
+            </div>
+          )}
+        </div>
+      </Group>
+
       <Input
         placeholder="Заметка"
-        value={v.notes}
-        onChange={(e) => set({ notes: e.target.value })}
+        value={notes}
+        onChange={(e) => setNotes(e.target.value)}
       />
 
       {update.isError && (
@@ -166,20 +166,55 @@ export function EntryEditForm({
           Не сохранилось — нет связи. Попробуй ещё раз.
         </p>
       )}
-      <div className="flex gap-2">
-        <Button
-          variant="ink"
-          size="sm"
-          onClick={save}
-          disabled={update.isPending}
+
+      {confirmDelete && onDelete ? (
+        <Confirm
+          danger
+          text={`Удалить запись «${entry.exercise}»? Вернуть её не получится.`}
+          onCancel={() => setConfirmDelete(false)}
         >
-          <Check strokeWidth={3} />
-          Сохранить
-        </Button>
-        <Button variant="ghost" size="sm" onClick={onDone}>
-          Отмена
-        </Button>
-      </div>
+          <Button variant="destructive" size="sm" onClick={onDelete}>
+            <Trash2 />
+            Удалить
+          </Button>
+        </Confirm>
+      ) : (
+        <div className="flex items-center gap-2">
+          <Button
+            variant="ink"
+            size="sm"
+            onClick={save}
+            disabled={update.isPending || !valid}
+          >
+            <Check strokeWidth={3} />
+            Сохранить
+          </Button>
+          <Button variant="ghost" size="sm" onClick={onDone}>
+            Отмена
+          </Button>
+          {onDelete && (
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={`Удалить «${entry.exercise}»`}
+              className="ml-auto size-9"
+              onClick={() => setConfirmDelete(true)}
+            >
+              <Trash2 />
+            </Button>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
+
+/** Подпись над группой кнопок. Не `<label>`: клик мимо кнопок не должен нажимать первую. */
+function Group({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div role="group" aria-label={label} className="flex flex-col gap-2">
+      <span className="mono-label text-muted-foreground">{label}</span>
+      {children}
     </div>
   )
 }

@@ -1,4 +1,8 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+} from '@tanstack/react-query'
 import { useCallback, useEffect } from 'react'
 import {
   draftsKey,
@@ -31,6 +35,21 @@ if (typeof window !== 'undefined') window.addEventListener('pagehide', flush)
 const todays = (d: Drafts | undefined) =>
   d?.date === todayIso() ? d.items : {}
 
+const without = (items: Record<string, Draft>, ids: string[]) =>
+  Object.fromEntries(Object.entries(items).filter(([id]) => !ids.includes(id)))
+
+function writeDrafts(
+  queryClient: QueryClient,
+  update: (items: Record<string, Draft>) => Record<string, Draft>,
+) {
+  const items = update(todays(queryClient.getQueryData<Drafts>(draftsKey)))
+  const next: Drafts = { date: todayIso(), items }
+  queryClient.setQueryData(draftsKey, next)
+  pending = next
+  clearTimeout(timer)
+  timer = setTimeout(flush, 500)
+}
+
 export function useDraft(exerciseId: string) {
   const queryClient = useQueryClient()
   const { data } = useQuery(draftsQuery())
@@ -38,31 +57,30 @@ export function useDraft(exerciseId: string) {
 
   useEffect(() => flush, [])
 
-  const write = useCallback(
-    (update: (items: Record<string, Draft>) => Record<string, Draft>) => {
-      const items = update(todays(queryClient.getQueryData<Drafts>(draftsKey)))
-      const next: Drafts = { date: todayIso(), items }
-      queryClient.setQueryData(draftsKey, next)
-      pending = next
-      clearTimeout(timer)
-      timer = setTimeout(flush, 500)
-    },
-    [queryClient],
-  )
-
   const save = useCallback(
-    (d: Draft) => write((items) => ({ ...items, [exerciseId]: d })),
-    [exerciseId, write],
+    (d: Draft) =>
+      writeDrafts(queryClient, (items) => ({ ...items, [exerciseId]: d })),
+    [exerciseId, queryClient],
   )
   const clear = useCallback(
-    () =>
-      write((items) =>
-        Object.fromEntries(
-          Object.entries(items).filter(([id]) => id !== exerciseId),
-        ),
-      ),
-    [exerciseId, write],
+    () => writeDrafts(queryClient, (items) => without(items, [exerciseId])),
+    [exerciseId, queryClient],
   )
 
   return { draft, save, clear }
+}
+
+/** Все черновики за сегодня: «Завершить тренировку» дописывает начатые упражнения. */
+export function useDrafts() {
+  const queryClient = useQueryClient()
+  const { data } = useQuery(draftsQuery())
+
+  useEffect(() => flush, [])
+
+  const clearMany = useCallback(
+    (ids: string[]) => writeDrafts(queryClient, (items) => without(items, ids)),
+    [queryClient],
+  )
+
+  return { drafts: todays(data), clearMany }
 }

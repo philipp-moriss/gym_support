@@ -26,6 +26,14 @@ export interface Entry {
 
 export type EntryInput = Omit<Entry, 'id' | 'createdAt' | 'pending'>
 
+/** Заметка к тренировке дня (`GET /journal/day-notes`). Одна на день. */
+export interface DayNote {
+  id: string
+  /** YYYY-MM-DD */
+  date: string
+  text: string
+}
+
 /** Несохранённые правки формы упражнения за сегодня. */
 export interface Draft {
   weight: number

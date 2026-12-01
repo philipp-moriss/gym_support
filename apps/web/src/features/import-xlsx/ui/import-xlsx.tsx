@@ -361,7 +361,7 @@ export function ImportXlsx({
         </p>
       )}
       {result && (
-        <p className="pop-in rounded-md bg-matcha-cream px-3 py-2 text-sm font-semibold text-ink">
+        <p className="fade-in rounded-md bg-matcha-cream px-3 py-2 text-sm font-semibold text-ink">
           {result}
         </p>
       )}

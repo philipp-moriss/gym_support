@@ -80,7 +80,7 @@ export function SetTracker({
         })}
       </div>
       {editing !== null && editing < done.length && (
-        <div className="pop-in flex flex-col gap-3 rounded-md bg-muted p-3">
+        <div className="fade-in flex flex-col gap-3 rounded-md bg-muted p-3">
           <Stepper
             label={`Подход ${editing + 1}: ${repsLabel.toLowerCase()}`}
             value={done[editing]}

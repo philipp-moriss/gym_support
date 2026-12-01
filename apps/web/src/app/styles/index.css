@@ -168,6 +168,21 @@
   animation: pop-in 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
+/* Мягкое появление панелей и плашек: без масштаба, чтобы блок не «прыгал». Пружинка pop-in — только для мелких наград (галочка, кружок подхода). */
+@keyframes fade-in {
+  from {
+    transform: translateY(-4px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+.fade-in {
+  animation: fade-in 240ms ease-out both;
+}
+
 @keyframes rise {
   from {
     transform: translateY(10px);
@@ -281,6 +296,7 @@
 @media (prefers-reduced-motion: reduce) {
   .collapse-grid,
   .pop-in,
+  .fade-in,
   .rise,
   .confetti-bit,
   .shake,

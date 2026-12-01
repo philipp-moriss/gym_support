@@ -25,7 +25,7 @@ export function LegacyImportCard({
 
   if (done)
     return (
-      <p className="pop-in rounded-md bg-matcha-cream px-4 py-3 font-semibold text-ink">
+      <p className="fade-in rounded-md bg-matcha-cream px-4 py-3 font-semibold text-ink">
         {done}
       </p>
     )

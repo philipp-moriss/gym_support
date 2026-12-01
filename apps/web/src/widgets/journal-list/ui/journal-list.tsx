@@ -2,18 +2,14 @@ import { CloudOff, NotebookPen, Pencil, Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { ActivityLine, type Activity } from '@/entities/activity'
 import {
-  PainDot,
+  effortAnswer,
   repsText,
   sortEntries,
   volume,
+  type DayNote,
   type Entry,
 } from '@/entities/entry'
-import {
-  MuscleDot,
-  setsReps,
-  weightText,
-  type Exercise,
-} from '@/entities/program'
+import { MuscleDot, setsReps, type Exercise } from '@/entities/program'
 import { useDeleteEntry } from '@/features/delete-entry'
 import { EntryEditForm } from '@/features/edit-entry'
 import { ExportButton } from '@/features/export-xlsx'
@@ -22,6 +18,15 @@ import { ActivityForm, useDeleteActivity } from '@/features/log-activity'
 import { cn, formatDay, num } from '@/shared/lib'
 import { Button, Card, PageHeader } from '@/shared/ui'
 
+/** «3 × 12», а если подходы разные — «12 · 12 · 10». */
+function schemeOf(e: Entry, ex: Exercise | undefined) {
+  const reps = e.setReps?.length ? e.setReps : null
+  if (reps && reps.some((r) => r !== reps[0])) return repsText(e)
+  const n = reps?.length ?? e.sets
+  const r = reps?.[0] ?? e.reps
+  return ex ? setsReps(ex, n, r) : `${n} × ${r}`
+}
+
 /**
  * «Дневник»: все записи и доп. тренировки по дням, итоги, выгрузка и загрузка Excel.
  * `readOnly` — тренер смотрит дневник клиента: без правки, удаления и загрузки.
@@ -29,12 +34,15 @@ import { Button, Card, PageHeader } from '@/shared/ui'
 export function JournalList({
   entries,
   activities,
+  dayNotes,
   exercises,
   back,
   readOnly,
 }: {
   entries: Entry[]
   activities: Activity[]
+  /** Заметки к тренировкам из «Завершить тренировку» */
+  dayNotes: DayNote[]
   exercises: Exercise[]
   back?: { to: string; label: string }
   readOnly?: boolean
@@ -59,6 +67,11 @@ export function JournalList({
     for (const a of activities) day(a.date).activities.push(a)
     return [...map.entries()].sort(([a], [b]) => b.localeCompare(a))
   }, [entries, activities])
+
+  const noteByDate = useMemo(
+    () => new Map(dayNotes.map((n) => [n.date, n.text])),
+    [dayNotes],
+  )
 
   const gymDays = groups.filter(([, g]) => g.entries.length).length
 
@@ -115,6 +128,12 @@ export function JournalList({
                     )} кг`}
                 </span>
               </div>
+              {noteByDate.has(date) && (
+                <p className="flex items-start gap-2 rounded-md bg-muted p-3 text-sm whitespace-pre-line">
+                  <NotebookPen className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+                  {noteByDate.get(date)}
+                </p>
+              )}
               {items.length > 0 && (
                 <ul className="flex flex-col">
                   {items.map((e) => {
@@ -126,34 +145,42 @@ export function JournalList({
                         key={e.id}
                         className="flex flex-col gap-3 border-t border-border py-3 first:border-t-0"
                       >
-                        <div className="flex items-center gap-3">
-                          <MuscleDot muscle={ex?.muscle} />
-                          <button
-                            type="button"
-                            className="flex min-w-0 flex-1 cursor-pointer flex-col gap-1 text-left"
-                            aria-expanded={editing === e.id}
-                            disabled={readOnly || e.id.startsWith('temp-')}
-                            onClick={() =>
-                              setEditing(editing === e.id ? null : e.id)
-                            }
-                          >
-                            <span className="flex items-center gap-2 font-semibold">
-                              <span className="truncate">
+                        <button
+                          type="button"
+                          className="flex w-full cursor-pointer items-start gap-3 text-left disabled:cursor-default"
+                          aria-expanded={editing === e.id}
+                          disabled={readOnly || e.id.startsWith('temp-')}
+                          onClick={() =>
+                            setEditing(editing === e.id ? null : e.id)
+                          }
+                        >
+                          <MuscleDot muscle={ex?.muscle} className="mt-1.5" />
+                          <span className="flex min-w-0 flex-1 flex-col gap-1.5">
+                            <span className="flex items-baseline justify-between gap-3">
+                              <span className="truncate font-semibold">
                                 {ex?.short ?? e.exercise}
                               </span>
-                              {!readOnly && (
-                                <Pencil className="size-3.5 shrink-0 text-muted-foreground" />
+                              {e.weight > 0 && (
+                                <span className="display shrink-0 text-lg tabular-nums">
+                                  {num(e.weight)}
+                                  <span className="ml-0.5 text-sm">кг</span>
+                                </span>
                               )}
                             </span>
-                            <span className="font-mono text-sm text-muted-foreground">
-                              {(!ex || ex.step > 0) &&
-                                `${weightText(e.weight)} · `}
-                              {e.setReps?.length
-                                ? repsText(e)
-                                : ex
-                                  ? setsReps(ex, e.sets, e.reps)
-                                  : `${e.sets} × ${e.reps}`}
-                              {e.effort !== null && ` · сложн. ${e.effort}/10`}
+                            <span className="flex flex-wrap items-center gap-1.5">
+                              <span className="font-mono text-sm text-muted-foreground">
+                                {schemeOf(e, ex)}
+                              </span>
+                              {(e.pain ?? 0) > 0 && (
+                                <span className="mono-label rounded-full bg-bubblegum-pink px-2 py-0.5 text-ink">
+                                  спина {e.pain}
+                                </span>
+                              )}
+                              {e.effort !== null && (
+                                <span className="mono-label rounded-full bg-muted px-2 py-0.5 text-muted-foreground">
+                                  {effortAnswer(e.effort).label}
+                                </span>
+                              )}
                             </span>
                             {e.notes && (
                               <span className="text-sm text-muted-foreground">
@@ -166,25 +193,17 @@ export function JournalList({
                                 Ещё не отправлено — уйдёт, когда появится сеть
                               </span>
                             )}
-                          </button>
-                          <PainDot pain={e.pain} />
-                          {!readOnly && (
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              aria-label={`Удалить «${e.exercise}»`}
-                              disabled={e.id.startsWith('temp-')}
-                              onClick={() => remove(e.id)}
-                            >
-                              <Trash2 />
-                            </Button>
-                          )}
-                        </div>
+                          </span>
+                        </button>
                         {editing === e.id && (
                           <EntryEditForm
                             entry={e}
                             exercise={ex}
                             onDone={() => setEditing(null)}
+                            onDelete={() => {
+                              remove(e.id)
+                              setEditing(null)
+                            }}
                           />
                         )}
                       </li>

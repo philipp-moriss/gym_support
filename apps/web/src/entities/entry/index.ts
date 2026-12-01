@@ -1,4 +1,6 @@
 export {
+  dayNotesKey,
+  dayNotesQuery,
   draftsKey,
   draftsQuery,
   entriesKey,
@@ -7,13 +9,16 @@ export {
 } from './api/queries'
 export {
   EASY_MAX,
+  EFFORT_ANSWERS,
+  effortAnswer,
   HARD_MIN,
   PAIN_LIMIT,
   effortLabel,
   legacyEffort,
+  type EffortAnswer,
   type Feel,
 } from './model/effort'
 export { adaptiveEntries, repsText, sortEntries, volume } from './model/entries'
 export { isPendingId, pendingEntries, type PendingEntry } from './model/pending'
-export type { Draft, Drafts, Entry, EntryInput } from './model/types'
+export type { DayNote, Draft, Drafts, Entry, EntryInput } from './model/types'
 export { PainDot } from './ui/pain-dot'

@@ -66,7 +66,7 @@ export function ActivityForm({
   }
 
   return (
-    <div className="pop-in flex flex-col gap-5">
+    <div className="fade-in flex flex-col gap-5">
       {!activity && (
         <div
           className="grid grid-cols-3 gap-2"

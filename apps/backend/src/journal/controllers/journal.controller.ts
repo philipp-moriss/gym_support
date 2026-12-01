@@ -15,6 +15,7 @@ import { CoachAccess, CurrentUser, type AuthUser } from '../../shared';
 import {
   CreateActivityDto,
   CreateEntryDto,
+  DayNoteDto,
   DraftsDto,
   ImportEntriesDto,
   ParseJournalTextDto,
@@ -22,6 +23,7 @@ import {
   UpdateEntryDto,
 } from '../dto/journal.dto';
 import { ActivitiesService } from '../services/activities.service';
+import { DayNotesService } from '../services/day-notes.service';
 import { DraftsService } from '../services/drafts.service';
 import { EntriesService } from '../services/entries.service';
 import { JournalImportService } from '../services/journal-import.service';
@@ -35,6 +37,7 @@ export class JournalController {
     private drafts: DraftsService,
     private activities: ActivitiesService,
     private textImport: JournalImportService,
+    private dayNotes: DayNotesService,
   ) {}
 
   /** Все записи, новые сверху. Тренер может читать дневник своего клиента. */
@@ -86,13 +89,27 @@ export class JournalController {
     return this.entries.remove(user.id, id);
   }
 
-  /** Полный сброс дневника: записи, кардио и черновики. */
+  /** Полный сброс дневника: записи, кардио, заметки дней и черновики. */
   @Delete()
   @HttpCode(204)
   async clear(@CurrentUser() user: AuthUser) {
     await this.entries.removeAll(user.id);
     await this.activities.removeAll(user.id);
+    await this.dayNotes.removeAll(user.id);
     await this.drafts.clear(user.id);
+  }
+
+  /** Заметки к тренировкам по дням, новые сверху. Тренер может читать. */
+  @CoachAccess('read')
+  @Get('day-notes')
+  listDayNotes(@CurrentUser() user: AuthUser) {
+    return this.dayNotes.list(user.id);
+  }
+
+  /** Заметка дня из «Завершить тренировку». Пустой текст удаляет: `{ note: null }`. */
+  @Put('day-notes')
+  async putDayNote(@CurrentUser() user: AuthUser, @Body() dto: DayNoteDto) {
+    return { note: await this.dayNotes.put(user.id, dto.date, dto.text) };
   }
 
   @Get('drafts')

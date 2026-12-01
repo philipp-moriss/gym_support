@@ -250,7 +250,7 @@ function Comparison({
   verb: string
 }) {
   return (
-    <div className="pop-in flex items-center gap-3">
+    <div className="fade-in flex items-center gap-3">
       <span
         className="grid size-14 shrink-0 place-items-center rounded-full text-3xl"
         style={{ background: trophy.color }}
