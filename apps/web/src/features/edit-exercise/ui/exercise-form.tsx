@@ -62,6 +62,7 @@ const toInput = ({
  */
 export function ExerciseForm({
   initial,
+  draft,
   others,
   workouts = [],
   saving,
@@ -70,6 +71,8 @@ export function ExerciseForm({
   onDelete,
 }: {
   initial?: Exercise
+  /** Заготовка из каталога для нового упражнения. */
+  draft?: ExerciseInput
   /** Остальные упражнения — для «Замена для». */
   others: Exercise[]
   /** Тренировки сплита программы: «Верх», «Низ». */
@@ -80,7 +83,7 @@ export function ExerciseForm({
   onDelete?: () => void
 }) {
   const [v, setV] = useState<ExerciseInput>(() =>
-    initial ? toInput(initial) : blankExercise(),
+    initial ? toInput(initial) : (draft ?? blankExercise()),
   )
   const [tips, setTips] = useState(() => v.tips.join('\n'))
   const [confirmDelete, setConfirmDelete] = useState(false)
@@ -94,7 +97,10 @@ export function ExerciseForm({
   const valid =
     v.name.trim().length > 0 &&
     (byBase
-      ? v.targetSets > 0 && v.repsMin > 0 && v.repsMax >= v.repsMin
+      ? (v.base ?? 0) > 0 &&
+        v.targetSets > 0 &&
+        v.repsMin > 0 &&
+        v.repsMax >= v.repsMin
       : weeks.every((w) => w.sets > 0 && w.reps > 0))
 
   return (
@@ -250,6 +256,9 @@ export function ExerciseForm({
               withoutZero
             />
           </div>
+          {(v.base ?? 0) <= 0 && (
+            <p className="text-sm text-destructive">Укажи свой рабочий вес.</p>
+          )}
         </div>
       ) : (
         <div className="flex flex-col gap-3 rounded-md bg-muted p-3">
