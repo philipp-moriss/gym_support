@@ -1,6 +1,13 @@
-import { Check, Pencil } from 'lucide-react'
+import { Check, Eye, Pencil } from 'lucide-react'
+import { useState } from 'react'
 import type { Draft } from '@/entities/entry'
-import { setsReps, weightText, type Exercise } from '@/entities/program'
+import {
+  ExerciseTechnique,
+  hasTechnique,
+  setsReps,
+  weightText,
+  type Exercise,
+} from '@/entities/program'
 import { restTimer } from '@/features/rest-timer'
 import { haptic } from '@/shared/lib'
 import { Button, HapticOverlay } from '@/shared/ui'
@@ -22,6 +29,7 @@ export function CardTrain({
   /** Ответ на «Как далось?» — сложность 0–10, сохраняет запись. */
   onAnswer: (effort: number) => void
 }) {
+  const [showTechnique, setShowTechnique] = useState(false)
   const { weight, sets, reps } = values
   const setsDone = values.setsDone ?? []
   const allSetsDone = setsDone.length > 0 && setsDone.length >= sets
@@ -36,15 +44,28 @@ export function CardTrain({
           )}
           <span className="whitespace-nowrap">{setsReps(ex, sets, reps)}</span>
         </b>
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label="Изменить нагрузку и заметку"
-          className="size-9 shrink-0"
-          onClick={onEdit}
-        >
-          <Pencil />
-        </Button>
+        <span className="flex shrink-0 gap-1">
+          {hasTechnique(ex) && (
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="Как делать"
+              className="size-9"
+              onClick={() => setShowTechnique(true)}
+            >
+              <Eye />
+            </Button>
+          )}
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Изменить нагрузку и заметку"
+            className="size-9"
+            onClick={onEdit}
+          >
+            <Pencil />
+          </Button>
+        </span>
       </div>
 
       <SetTracker
@@ -72,6 +93,13 @@ export function CardTrain({
           Подход {setsDone.length + 1} из {sets} сделан
           <HapticOverlay />
         </Button>
+      )}
+
+      {showTechnique && (
+        <ExerciseTechnique
+          technique={ex}
+          onClose={() => setShowTechnique(false)}
+        />
       )}
     </div>
   )

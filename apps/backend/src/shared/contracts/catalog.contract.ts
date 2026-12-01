@@ -15,6 +15,9 @@ export interface CatalogFields {
   repsMin: number;
   repsMax: number;
   tips: string[];
+  /** Только показываются: пути к фото из стартового каталога. */
+  images: string[];
+  howTo: string[];
   hidden: boolean;
   position: number;
 }

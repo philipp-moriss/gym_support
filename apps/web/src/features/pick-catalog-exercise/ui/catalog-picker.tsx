@@ -1,12 +1,15 @@
 import { useQuery } from '@tanstack/react-query'
-import { Check, PenLine, Search } from 'lucide-react'
+import { Check, Eye, PenLine, Search } from 'lucide-react'
 import { useState } from 'react'
 import {
   ExerciseIcon,
+  ExerciseTechnique,
   catalogQuery,
   catalogToInput,
+  hasTechnique,
   muscles,
   searchCatalog,
+  type CatalogExercise,
   type Exercise,
   type ExerciseInput,
   setsReps,
@@ -35,6 +38,7 @@ export function CatalogPicker({
   const order = Object.keys(muscles) as Muscle[]
   const [query, setQuery] = useState('')
   const [muscle, setMuscle] = useState<Muscle | null>(null)
+  const [technique, setTechnique] = useState<CatalogExercise | null>(null)
   const taken = new Set(existing.map((e) => e.name.trim().toLowerCase()))
   // Сервер сортирует по ключу мышцы; показываем в порядке групп, как чипы.
   const found = searchCatalog(data ?? [], query, muscle).sort(
@@ -100,11 +104,14 @@ export function CatalogPicker({
           {found.map((c) => {
             const added = taken.has(c.name.trim().toLowerCase())
             return (
-              <li key={c.id}>
+              <li
+                key={c.id}
+                className="flex items-center gap-1 border-t border-border first:border-t-0"
+              >
                 <button
                   type="button"
                   onClick={() => onPick(catalogToInput(c))}
-                  className="flex w-full cursor-pointer items-center gap-3 border-t border-border py-3 text-left first:border-t-0"
+                  className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 py-3 text-left"
                 >
                   <span
                     className="grid size-9 shrink-0 place-items-center rounded-full text-ink"
@@ -127,6 +134,17 @@ export function CatalogPicker({
                     />
                   )}
                 </button>
+                {hasTechnique(c) && (
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label={`Как делать: ${c.name}`}
+                    className="size-9 shrink-0"
+                    onClick={() => setTechnique(c)}
+                  >
+                    <Eye />
+                  </Button>
+                )}
               </li>
             )
           })}
@@ -142,6 +160,13 @@ export function CatalogPicker({
           Отмена
         </Button>
       </div>
+
+      {technique && (
+        <ExerciseTechnique
+          technique={technique}
+          onClose={() => setTechnique(null)}
+        />
+      )}
     </div>
   )
 }

@@ -46,6 +46,10 @@ export interface Exercise {
   /** id упражнения, которое это заменяет */
   alternativeOf: string | null
   tips: string[]
+  /** Фото «начало → конец» из каталога: /exercise-images/<slug>/0.jpg */
+  images: string[]
+  /** «Как делать» по шагам */
+  howTo: string[]
   /** Тренировки сплита (id из settings.workouts), где есть упражнение; пусто — во всех */
   workouts: string[]
   /** Дни недели (0 — пн); пусто — каждый день тренировки */

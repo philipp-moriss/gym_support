@@ -57,6 +57,14 @@ export class CatalogExercise extends BaseEntity {
   @Column({ type: 'jsonb', default: () => "'[]'" })
   tips: string[];
 
+  /** Фото «начало → конец»: /exercise-images/<slug>/0.jpg, 1.jpg. */
+  @Column({ type: 'jsonb', default: () => "'[]'" })
+  images: string[];
+
+  /** «Как делать»: 2–4 коротких шага. */
+  @Column({ type: 'jsonb', default: () => "'[]'" })
+  howTo: string[];
+
   /** Скрыто из каталога; у тех, кто уже добавил, ничего не меняется. */
   @Column({ type: 'boolean', default: false })
   hidden: boolean;

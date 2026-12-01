@@ -47,5 +47,7 @@ export {
   workoutOfEntries,
 } from './model/workout'
 export { ExerciseIcon } from './ui/exercise-icon'
+export { hasTechnique, type Technique } from './model/technique'
+export { ExerciseTechnique } from './ui/exercise-technique'
 export { MuscleDot } from './ui/muscle-dot'
 export { PROGRAM_TEMPLATES, type ProgramTemplate } from './model/templates'

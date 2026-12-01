@@ -25,6 +25,7 @@ export function normalizeCatalog(f: CatalogFields): CatalogFields {
     short: f.short.trim() || name,
     aliases: clean(f.aliases),
     tips: clean(f.tips),
+    howTo: clean(f.howTo),
     step: f.weighted ? f.step || 2.5 : 0,
   };
 }
@@ -48,6 +49,8 @@ const DEFAULTS: Omit<CatalogFields, 'name' | 'muscle' | 'unit'> = {
   repsMin: 12,
   repsMax: 15,
   tips: [],
+  images: [],
+  howTo: [],
   hidden: false,
   position: 0,
 };
@@ -65,6 +68,8 @@ const fieldsOf = (e: CatalogExercise): CatalogFields => ({
   repsMin: e.repsMin,
   repsMax: e.repsMax,
   tips: e.tips,
+  images: e.images,
+  howTo: e.howTo,
   hidden: e.hidden,
   position: e.position,
 });

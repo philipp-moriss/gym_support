@@ -36,6 +36,7 @@ export interface CatalogFields {
   repsMin: number
   repsMax: number
   tips: string[]
+  howTo: string[]
   hidden: boolean
   position: number
 }
@@ -44,6 +45,8 @@ export interface CatalogFields {
 export interface CatalogItem extends CatalogFields {
   id: string
   slug: string | null
+  /** Только показываем: пути к фото из стартового каталога */
+  images: string[]
   createdAt: string
   updatedAt: string
 }

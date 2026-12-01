@@ -4,10 +4,10 @@ import { useState } from 'react'
 import { PainDot, repsText, type Entry } from '@/entities/entry'
 import { setsReps, weightText, type Exercise } from '@/entities/program'
 import { formatDay } from '@/shared/lib'
-import { Button, Collapse, NumberedList } from '@/shared/ui'
+import { Button, Collapse } from '@/shared/ui'
 import type { Suggestion } from '../model/suggest'
 
-/** Почему такая нагрузка, нюансы, замена и прошлые разы — свёрнуто, пока не нужно. */
+/** Почему такая нагрузка, прошлые разы и замена — свёрнуто, пока не нужно. Техника — по глазику. */
 export function CardHistory({
   ex,
   suggestion,
@@ -30,7 +30,7 @@ export function CardHistory({
         onClick={() => setOpen((o) => !o)}
         className="flex cursor-pointer items-center justify-between gap-2 text-left text-sm font-semibold"
       >
-        История и техника
+        История
         <ChevronRight
           className={clsx(
             'size-4 text-muted-foreground transition-transform duration-300',
@@ -54,23 +54,17 @@ export function CardHistory({
               </span>
             </div>
 
-            {(ex.tips.length > 0 || swap) && (
+            {swap && (
               <div className="flex flex-col gap-2">
-                {ex.tips.length > 0 && (
-                  <h3 className="mono-label text-muted-foreground">Нюансы</h3>
-                )}
-                <NumberedList items={ex.tips} />
-                {swap && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="mt-1 max-w-full self-start"
-                    onClick={swap.onSwap}
-                  >
-                    <Repeat2 />
-                    <span className="truncate">{swap.label}</span>
-                  </Button>
-                )}
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="max-w-full self-start"
+                  onClick={swap.onSwap}
+                >
+                  <Repeat2 />
+                  <span className="truncate">{swap.label}</span>
+                </Button>
               </div>
             )}
 

@@ -93,6 +93,14 @@ export class Exercise {
   @Column({ type: 'jsonb', default: () => "'[]'" })
   tips: string[];
 
+  /** Фото «начало → конец». Копируются из каталога при выборе; правкой упражнения не меняются. */
+  @Column({ type: 'jsonb', default: () => "'[]'" })
+  images: string[];
+
+  /** «Как делать»: 2–4 коротких шага. */
+  @Column({ type: 'jsonb', default: () => "'[]'" })
+  howTo: string[];
+
   /** Тренировки сплита (id из settings.workouts), где есть упражнение; пусто — во всех. */
   @Column({ type: 'jsonb', default: () => "'[]'" })
   workouts: string[];

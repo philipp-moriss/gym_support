@@ -49,6 +49,8 @@ export function exerciseFromRows(
     weeks: best > 0 ? null : Array.from({ length: 4 }, () => ({ ...plan })),
     alternativeOf: null,
     tips: [],
+    images: [],
+    howTo: [],
     days: [],
   }
 }
