@@ -9,10 +9,13 @@ export {
 } from './api/queries'
 export {
   EASY_MAX,
+  EFFORT_ANSWERS,
+  effortAnswer,
   HARD_MIN,
   PAIN_LIMIT,
   effortLabel,
   legacyEffort,
+  type EffortAnswer,
   type Feel,
 } from './model/effort'
 export { adaptiveEntries, repsText, sortEntries, volume } from './model/entries'

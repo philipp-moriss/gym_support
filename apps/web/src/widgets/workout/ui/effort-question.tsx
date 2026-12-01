@@ -1,5 +1,5 @@
+import { EFFORT_ANSWERS } from '@/entities/entry'
 import { Button, HapticOverlay } from '@/shared/ui'
-import { EFFORT_ANSWERS } from '../model/log-values'
 
 /** После последнего подхода: одно касание вместо слайдера. Ответ сохраняет запись. */
 export function EffortQuestion({
