@@ -2,6 +2,7 @@ import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import type { App } from 'supertest/types';
+import { DataSource } from 'typeorm';
 import { AppModule } from '../src/app.module';
 
 describe('exercise catalog (e2e)', () => {
@@ -19,7 +20,18 @@ describe('exercise catalog (e2e)', () => {
     await app.init();
   });
 
-  afterAll(() => app.close());
+  /** Каталог общий: созданное тестом удаляем, чтобы не копилось в админке. */
+  const createdIds: string[] = [];
+
+  afterAll(async () => {
+    if (createdIds.length)
+      await app
+        .get(DataSource)
+        .query(`DELETE FROM "exercise_catalog" WHERE "id" = ANY($1)`, [
+          createdIds,
+        ]);
+    await app.close();
+  });
 
   const http = () => request(app.getHttpServer());
   const bearer = (token: string) => ({ Authorization: `Bearer ${token}` });
@@ -99,6 +111,7 @@ describe('exercise catalog (e2e)', () => {
       slug: null,
     });
     const id = created.body.id as string;
+    createdIds.push(id);
 
     const seen = async () =>
       (
