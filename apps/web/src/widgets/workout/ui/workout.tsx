@@ -91,7 +91,13 @@ export function Workout({
   const [openId, setOpenId] = useState<string | null>(null)
   const [importing, setImporting] = useState(false)
   // Нажали «Готово» в «Завершить тренировку» — день закрыт, даже если что-то пропущено.
-  const [finished, setFinished] = useState(false)
+  // Помним день и тренировку: в другой день или с другой тренировкой это не действует.
+  const [finishedOn, setFinishedOn] = useState<{
+    date: string
+    workout: string | undefined
+  } | null>(null)
+  const finished =
+    finishedOn?.date === date && finishedOn.workout === list.workout?.id
 
   // Подстройка видит только записи после последнего сброса
   const adaptive = adaptiveEntries(entries, settings.resetAt)
@@ -278,6 +284,7 @@ export function Workout({
           )}
 
           {openId === null &&
+            !finished &&
             firstUndone &&
             doneCount > 0 &&
             doneCount < list.all.length && (
@@ -299,7 +306,7 @@ export function Workout({
               haptic('success')
               restTimer.stop()
               setOpenId(null)
-              setFinished(true)
+              setFinishedOn({ date, workout: list.workout?.id })
               window.scrollTo({ top: 0, behavior: 'smooth' })
             }}
           />

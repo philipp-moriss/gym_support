@@ -9,6 +9,9 @@ import { api, isRetryable } from '@/shared/api'
 import { markCycleStarted } from './cycle'
 import { syncPending } from './sync'
 
+/** Ключ мутации записи: по нему видно, что записи ещё создаются (id временные). */
+export const logEntryMutationKey = ['log-entry'] as const
+
 /**
  * Запись подхода. В кэш попадает сразу, чтобы карточка отметилась без
  * ожидания сети. Нет сети — запись ложится в очередь на телефоне и уйдёт сама.
@@ -16,6 +19,7 @@ import { syncPending } from './sync'
 export function useLogEntry() {
   const queryClient = useQueryClient()
   return useMutation({
+    mutationKey: logEntryMutationKey,
     // Без сети не ждём: очередь сама решит, когда отправить.
     networkMode: 'always',
     mutationFn: async (entry: EntryInput) => {

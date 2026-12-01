@@ -1,9 +1,11 @@
-import { Check, Flag } from 'lucide-react'
+import { useIsMutating } from '@tanstack/react-query'
+import { Check, Flag, Loader2 } from 'lucide-react'
 import { useState } from 'react'
 import { PAIN_LIMIT, type Entry } from '@/entities/entry'
 import type { Exercise } from '@/entities/program'
 import { useDrafts } from '@/features/edit-draft'
 import { useUpdateEntry } from '@/features/edit-entry'
+import { logEntryMutationKey } from '@/features/log-entry'
 import { Button, Sheet } from '@/shared/ui'
 import { entryFromSets, type LogValues } from '../model/log-values'
 
@@ -30,6 +32,11 @@ export function FinishWorkout({
   const updateEntry = useUpdateEntry()
   const [open, setOpen] = useState(false)
   const [pain, setPain] = useState(0)
+  const [saving, setSaving] = useState(false)
+  const [failed, setFailed] = useState(false)
+  // Пока записи создаются, у них временные id — править боль рано.
+  const creating = useIsMutating({ mutationKey: logEntryMutationKey }) > 0
+  const busy = saving || creating
 
   const doneIds = new Set(todayEntries.map((e) => e.exerciseId))
   const done = items.filter((ex) => doneIds.has(ex.id))
@@ -44,13 +51,13 @@ export function FinishWorkout({
 
   const openSheet = () => {
     setPain(Math.max(0, ...todayEntries.map((e) => e.pain ?? 0)))
+    setFailed(false)
     setOpen(true)
   }
 
-  const finish = () => {
-    for (const e of todayEntries)
-      if ((e.pain ?? 0) !== pain)
-        updateEntry.mutate({ id: e.id, patch: { pain } })
+  const finish = async () => {
+    setSaving(true)
+    setFailed(false)
     for (const ex of started)
       // Черновик старого формата мог быть без заметки.
       onSave(ex, {
@@ -58,6 +65,18 @@ export function FinishWorkout({
         pain,
       })
     clearMany(started.map((ex) => ex.id))
+    // Временные записи не правим — их id ещё не настоящие.
+    const results = await Promise.allSettled(
+      todayEntries
+        .filter((e) => !e.id.startsWith('temp-') && (e.pain ?? 0) !== pain)
+        .map((e) => updateEntry.mutateAsync({ id: e.id, patch: { pain } })),
+    )
+    setSaving(false)
+    if (results.some((r) => r.status === 'rejected')) {
+      // Лист остаётся открытым: повтор поправит только записи с другой болью.
+      setFailed(true)
+      return
+    }
     setOpen(false)
     onFinished()
   }
@@ -111,9 +130,23 @@ export function FinishWorkout({
             </span>
           </label>
 
-          <Button variant="ink" className="w-full" onClick={finish}>
-            <Check strokeWidth={3} />
-            Готово
+          {failed && (
+            <p className="text-sm font-semibold text-destructive">
+              Не сохранилось — нет связи. Попробуй ещё раз.
+            </p>
+          )}
+          <Button
+            variant="ink"
+            className="w-full"
+            disabled={busy}
+            onClick={finish}
+          >
+            {busy ? (
+              <Loader2 className="animate-spin" />
+            ) : (
+              <Check strokeWidth={3} />
+            )}
+            {busy ? 'Сохраняю…' : 'Готово'}
           </Button>
         </Sheet>
       )}

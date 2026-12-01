@@ -41,7 +41,13 @@ export function useUpdateEntry() {
           old.map((e) => (e.id === saved.id ? saved : e)),
         )
     },
-    onError: (_error, _vars, ctx) =>
-      queryClient.setQueryData(entriesKey, ctx?.prev),
+    // Откатываем только упавшую запись: остальные оптимистичные правки остаются.
+    onError: (_error, { id }, ctx) => {
+      const before = ctx?.prev?.find((e) => e.id === id)
+      if (!before) return
+      queryClient.setQueryData<Entry[]>(entriesKey, (old = []) =>
+        old.map((e) => (e.id === id ? before : e)),
+      )
+    },
   })
 }
