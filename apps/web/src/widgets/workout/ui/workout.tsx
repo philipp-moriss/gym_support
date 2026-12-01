@@ -6,7 +6,6 @@ import {
   sortEntries,
   volume,
   type Entry,
-  type EntryInput,
 } from '@/entities/entry'
 import {
   CYCLE_WEEKS,
@@ -33,8 +32,10 @@ import {
   weekdayLong,
 } from '@/shared/lib'
 import { Button, Chip } from '@/shared/ui'
+import type { LogValues } from '../model/log-values'
 import { suggest } from '../model/suggest'
 import { ExerciseCard } from './exercise-card'
+import { FinishWorkout } from './finish-workout'
 
 /** «Сегодня»: тренировка дня по расписанию пользователя, с подстройкой весов. */
 export function Workout({
@@ -89,6 +90,8 @@ export function Workout({
   const firstUndone = list.all.find((e) => !doneIds.has(e.id))?.id ?? null
   const [openId, setOpenId] = useState<string | null>(null)
   const [importing, setImporting] = useState(false)
+  // Нажали «Готово» в «Завершить тренировку» — день закрыт, даже если что-то пропущено.
+  const [finished, setFinished] = useState(false)
 
   // Подстройка видит только записи после последнего сброса
   const adaptive = adaptiveEntries(entries, settings.resetAt)
@@ -104,13 +107,17 @@ export function Workout({
   const tonnage = todayEntries.reduce((s, e) => s + volume(e), 0)
   const showWorkout = gymToday || forced || todayEntries.length > 0
 
-  function log(
-    ex: Exercise,
-    values: Pick<
-      EntryInput,
-      'weight' | 'sets' | 'reps' | 'pain' | 'effort' | 'notes'
-    >,
-  ) {
+  function save(ex: Exercise, values: LogValues) {
+    logEntry.mutate({
+      ...values,
+      date,
+      week,
+      exerciseId: ex.id,
+      exercise: ex.name,
+    })
+  }
+
+  function log(ex: Exercise, values: LogValues) {
     // Последнее невыполненное упражнение закрывает тренировку — «победная» серия.
     const closesWorkout = list.all.every(
       (e) => e.id === ex.id || doneIds.has(e.id),
@@ -120,13 +127,7 @@ export function Workout({
     // Дальше следующее упражнение — сначала отдых. Последнее — отдыхать незачем.
     if (finishing) restTimer.stop()
     else restTimer.start()
-    logEntry.mutate({
-      ...values,
-      date,
-      week,
-      exerciseId: ex.id,
-      exercise: ex.name,
-    })
+    save(ex, values)
     // Следующее невыполненное раскрывается само
     const next = list.all.find((e) => e.id !== ex.id && !doneIds.has(e.id))
     setTimeout(() => setOpenId(next?.id ?? null), 650)
@@ -249,7 +250,7 @@ export function Workout({
             tonnage={tonnage}
           />
 
-          {doneCount === list.all.length && (
+          {(finished || doneCount === list.all.length) && (
             <div className="pop-in flex items-center gap-4 rounded-md bg-accent p-5 text-ink">
               <PartyPopper className="size-10 shrink-0" />
               <div>
@@ -289,6 +290,19 @@ export function Workout({
                 </span>
               </Button>
             )}
+
+          <FinishWorkout
+            items={list.all}
+            todayEntries={todayEntries}
+            onSave={save}
+            onFinished={() => {
+              haptic('success')
+              restTimer.stop()
+              setOpenId(null)
+              setFinished(true)
+              window.scrollTo({ top: 0, behavior: 'smooth' })
+            }}
+          />
         </>
       )}
     </div>
