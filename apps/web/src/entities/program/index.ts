@@ -1,6 +1,12 @@
+export { catalogQuery } from './api/catalog-query'
 export { programKey, programQuery, useProgram } from './api/program-query'
+export {
+  catalogToInput,
+  searchCatalog,
+  type CatalogExercise,
+} from './model/catalog'
 export { setsReps, unitShort, weightText } from './model/format'
-export { muscles } from './model/muscles'
+export { muscleGroups, muscles, type MuscleGroup } from './model/muscles'
 export {
   CYCLE_WEEKS,
   hasBase,
