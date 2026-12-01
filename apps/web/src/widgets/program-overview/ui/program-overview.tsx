@@ -1,4 +1,5 @@
 import { Pencil, Plus } from 'lucide-react'
+import { useState } from 'react'
 import { Link } from 'react-router'
 import { adaptiveEntries, type Entry } from '@/entities/entry'
 import {
@@ -15,8 +16,8 @@ import {
   type Program,
 } from '@/entities/program'
 import { useScopedRoutes } from '@/shared/config'
-import { num, todayIso, weekdayShort } from '@/shared/lib'
-import { Card } from '@/shared/ui'
+import { cn, num, todayIso, weekdayShort } from '@/shared/lib'
+import { Card, Chip } from '@/shared/ui'
 
 /** Упражнения программы только для чтения: что и с каким весом в следующий раз. */
 export function ProgramOverview({
@@ -30,6 +31,10 @@ export function ProgramOverview({
   const adaptive = adaptiveEntries(entries, settings.resetAt)
   const routes = useScopedRoutes()
   const week = Math.min(programWeek(settings, todayIso()), CYCLE_WEEKS)
+  // Неделя для просмотра: что будет у упражнений с планом по неделям.
+  const [shown, setShown] = useState(week)
+  const weekly = exercises.some((e) => !hasBase(e))
+  const previewing = weekly && shown !== week
   const byId = new Map(exercises.map((e) => [e.id, e]))
   const main = exercises.filter((e) => e.group === 'main')
   const extra = exercises.filter((e) => e.group === 'extra')
@@ -42,7 +47,9 @@ export function ProgramOverview({
             {routes.clientId ? 'Упражнения' : 'Мои упражнения'}
           </h2>
           <span className="mono-label text-muted-foreground">
-            На следующую тренировку
+            {previewing
+              ? `Неделя ${shown} — что изменится`
+              : 'На следующую тренировку'}
           </span>
         </div>
         <Link
@@ -57,6 +64,25 @@ export function ProgramOverview({
           {exercises.length ? 'Изменить' : 'Добавить'}
         </Link>
       </div>
+
+      {weekly && (
+        <div className="grid grid-cols-4 gap-1.5" aria-label="Неделя цикла">
+          {Array.from({ length: CYCLE_WEEKS }, (_, i) => i + 1).map((n) => (
+            <Chip
+              key={n}
+              active={n === shown}
+              onClick={() => setShown(n)}
+              className="h-9 px-0"
+            >
+              Нед {n}
+              {n === week && <span className="sr-only"> (сейчас)</span>}
+              {n === week && n !== shown && (
+                <span className="absolute -top-1 right-2 size-2 rounded-full bg-accent" />
+              )}
+            </Chip>
+          ))}
+        </div>
+      )}
 
       {exercises.length === 0 && (
         <p className="rounded-md bg-muted p-4 text-[15px]">
@@ -77,7 +103,8 @@ export function ProgramOverview({
               <Row
                 key={ex.id}
                 ex={ex}
-                week={week}
+                week={shown}
+                current={week}
                 entries={adaptive}
                 replaces={
                   ex.alternativeOf
@@ -95,11 +122,15 @@ export function ProgramOverview({
 function Row({
   ex,
   week,
+  current,
   entries,
   replaces,
 }: {
   ex: Exercise
+  /** Показываемая неделя */
   week: number
+  /** Текущая неделя цикла */
+  current: number
   entries: Entry[]
   replaces?: string
 }) {
@@ -109,6 +140,12 @@ function Row({
   const weight =
     hasBase(ex) || (p.weight ?? 0) > 0 ? `${num(p.weight ?? 0)} кг` : null
   const label = 'label' in p ? p.label : undefined
+  // План этой недели отличается от текущей — подсвечиваем.
+  const changed =
+    !hasBase(ex) &&
+    week !== current &&
+    JSON.stringify(weekPlanFor(ex, week)) !==
+      JSON.stringify(weekPlanFor(ex, current))
   return (
     <div className="flex items-center gap-3 border-t border-border py-3 first-of-type:border-t-0">
       <MuscleDot muscle={ex.muscle} />
@@ -122,10 +159,16 @@ function Row({
               ` · ${ex.days.map((d) => weekdayShort[d]).join(', ')}`}
             {replaces && ` · замена для «${replaces}»`}
             {!weight && label && ` · ${label}`}
+            {hasBase(ex) && week !== current && ' · растёт сам'}
           </span>
         }
       />
-      <div className="flex shrink-0 flex-col items-end">
+      <div
+        className={cn(
+          'flex shrink-0 flex-col items-end rounded-md transition-colors',
+          changed && '-mr-1.5 bg-accent px-1.5 py-0.5',
+        )}
+      >
         {weight && <span className="font-mono font-bold">{weight}</span>}
         <span className="font-mono text-xs text-muted-foreground">
           {setsReps(

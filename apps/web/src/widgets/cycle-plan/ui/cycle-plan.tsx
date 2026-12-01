@@ -8,15 +8,12 @@ import { Button, Card, Input } from '@/shared/ui'
 /**
  * Неделя цикла: нужна упражнениям со своим планом на 4 недели. Упражнения с
  * рабочим весом от недели не зависят — вес растёт по двойной прогрессии.
- * compact — только неделя (на главной «Плана»).
  */
 export function CyclePlan({
   program,
-  compact,
 }: {
   program: Program
   entries?: Entry[]
-  compact?: boolean
 }) {
   const { settings, exercises } = program
   const update = useUpdateSettings().mutate
@@ -55,33 +52,28 @@ export function CyclePlan({
         {weekly > 0 &&
           ` Неделя цикла задаёт план для упражнений по неделям (${weekly}).`}
       </p>
-      {!compact && (
-        <div className="flex flex-wrap gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={week <= 1}
-            onClick={() =>
-              update({ startDate: addDays(settings.startDate, 7) })
+      <div className="flex flex-wrap gap-2">
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={week <= 1}
+          onClick={() => update({ startDate: addDays(settings.startDate, 7) })}
+        >
+          <RotateCcw />
+          Повторить неделю
+        </Button>
+        <label className="flex items-center gap-2 text-sm">
+          <span className="mono-label text-muted-foreground">Начало</span>
+          <Input
+            type="date"
+            className="h-9 w-auto"
+            value={settings.startDate}
+            onChange={(e) =>
+              e.target.value && update({ startDate: mondayOf(e.target.value) })
             }
-          >
-            <RotateCcw />
-            Повторить неделю
-          </Button>
-          <label className="flex items-center gap-2 text-sm">
-            <span className="mono-label text-muted-foreground">Начало</span>
-            <Input
-              type="date"
-              className="h-9 w-auto"
-              value={settings.startDate}
-              onChange={(e) =>
-                e.target.value &&
-                update({ startDate: mondayOf(e.target.value) })
-              }
-            />
-          </label>
-        </div>
-      )}
+          />
+        </label>
+      </div>
     </Card>
   )
 }

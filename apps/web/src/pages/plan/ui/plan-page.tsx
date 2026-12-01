@@ -3,11 +3,10 @@ import { CYCLE_WEEKS, programWeek } from '@/entities/program'
 import { useScopedRoutes } from '@/shared/config'
 import { fromIso, plural, todayIso } from '@/shared/lib'
 import { MenuLink, PageHeader, PageState } from '@/shared/ui'
-import { CyclePlan } from '@/widgets/cycle-plan'
 import { ProgramOverview } from '@/widgets/program-overview'
 import { usePlanData } from '../model/use-plan-data'
 
-/** «План»: неделя цикла и свои упражнения; настройки — на отдельных страницах. */
+/** «План»: свои упражнения (с неделями цикла, если есть план по неделям); настройки — на отдельных страницах. */
 export function PlanPage() {
   const { program, entries, ready, error, retry } = usePlanData()
   const routes = useScopedRoutes()
@@ -23,7 +22,6 @@ export function PlanPage() {
         title="План"
         back={routes.planBack}
       />
-      <CyclePlan program={program} entries={entries} compact />
       <ProgramOverview program={program} entries={entries} />
       <nav className="flex flex-col gap-2" aria-label="Настройки плана">
         <MenuLink
