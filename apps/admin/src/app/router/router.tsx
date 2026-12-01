@@ -1,6 +1,7 @@
 import { createBrowserRouter, Navigate } from 'react-router'
 import { AdminsPage } from '@/pages/admins'
 import { AiPage } from '@/pages/ai'
+import { CatalogPage } from '@/pages/catalog'
 import { ClientsPage } from '@/pages/clients'
 import { CoachesPage } from '@/pages/coaches'
 import { LoginPage } from '@/pages/login'
@@ -19,6 +20,7 @@ export const router = createBrowserRouter([
         children: [
           { path: routes.coaches, element: <CoachesPage /> },
           { path: routes.clients, element: <ClientsPage /> },
+          { path: routes.catalog, element: <CatalogPage /> },
           { path: routes.prompts, element: <PromptsPage /> },
           { path: routes.ai, element: <AiPage /> },
           { path: routes.admins, element: <AdminsPage /> },

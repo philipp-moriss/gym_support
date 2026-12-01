@@ -2,6 +2,7 @@ import {
   Bot,
   Dumbbell,
   FileText,
+  ListChecks,
   LogOut,
   ShieldCheck,
   UserRound,
@@ -18,6 +19,7 @@ import { Button } from '@/shared/ui'
 const sections = [
   { to: routes.coaches, label: 'Тренеры', icon: UserRound },
   { to: routes.clients, label: 'Клиенты', icon: Users },
+  { to: routes.catalog, label: 'Каталог', icon: ListChecks },
   { to: routes.prompts, label: 'Промпты', icon: FileText },
   { to: routes.ai, label: 'ИИ', icon: Bot },
   { to: routes.admins, label: 'Админы', icon: ShieldCheck },
