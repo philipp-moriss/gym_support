@@ -61,7 +61,7 @@ export function AccountCard() {
       <div className="flex w-full flex-wrap items-center justify-between gap-2 border-t border-border pt-3 text-sm">
         <Link
           to={routes.privacy}
-          className="font-bold text-muted-foreground underline decoration-2 underline-offset-4 hover:text-foreground"
+          className="font-bold text-muted-foreground underline decoration-2 underline-offset-4 hover:text-card-foreground"
         >
           Политика конфиденциальности
         </Link>

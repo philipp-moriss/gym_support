@@ -54,7 +54,7 @@ export function MealTimesCard() {
         {!dirty && !same(saved, DEFAULT_MEAL_TIMES) && (
           <button
             type="button"
-            className="cursor-pointer text-sm font-bold text-muted-foreground underline decoration-2 underline-offset-4 hover:text-foreground"
+            className="cursor-pointer text-sm font-bold text-muted-foreground underline decoration-2 underline-offset-4 hover:text-card-foreground"
             onClick={() => save.mutate(DEFAULT_MEAL_TIMES)}
           >
             Вернуть как было: 5:00 · 11:00 · 16:00
