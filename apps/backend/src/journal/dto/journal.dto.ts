@@ -110,6 +110,17 @@ export class CreateActivityDto {
   @Max(500_000)
   distanceM?: number;
 
+  @ApiPropertyOptional({
+    description: 'Дайвинг: максимальная глубина, м; null в правке — стереть',
+    nullable: true,
+    type: Number,
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(350)
+  maxDepthM?: number | null;
+
   @ApiProperty({ description: 'Время, с' })
   @IsInt()
   @Min(1)

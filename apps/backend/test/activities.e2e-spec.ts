@@ -192,6 +192,51 @@ describe('activities (e2e)', () => {
     });
   });
 
+  it('dive is time with optional max depth', async () => {
+    const auth = await client();
+    const dive = await http()
+      .post('/api/journal/activities')
+      .set(auth)
+      .send({
+        date: '2026-12-07',
+        kind: 'dive',
+        durationSec: 2400,
+        maxDepthM: 18,
+      })
+      .expect(201);
+    expect(dive.body).toMatchObject({
+      kind: 'dive',
+      distanceM: null,
+      maxDepthM: 18,
+      durationSec: 2400,
+    });
+
+    await http()
+      .post('/api/journal/activities')
+      .set(auth)
+      .send({
+        date: '2026-12-07',
+        kind: 'pilates',
+        durationSec: 60,
+        maxDepthM: 5,
+      })
+      .expect(400);
+
+    const kept = await http()
+      .patch(`/api/journal/activities/${dive.body.id}`)
+      .set(auth)
+      .send({ notes: 'риф' })
+      .expect(200);
+    expect(kept.body).toMatchObject({ maxDepthM: 18, notes: 'риф' });
+
+    const cleared = await http()
+      .patch(`/api/journal/activities/${dive.body.id}`)
+      .set(auth)
+      .send({ maxDepthM: null })
+      .expect(200);
+    expect(cleared.body.maxDepthM).toBeNull();
+  });
+
   it('coach reads client activities but cannot change them', async () => {
     const admin = await http()
       .post('/api/admin/auth/login')

@@ -27,6 +27,7 @@ export function useCreateActivity() {
           input.kind === 'swim'
             ? (input.poolLength ?? 0) * (input.laps ?? 0)
             : (input.distanceM ?? null),
+        maxDepthM: input.maxDepthM ?? null,
         durationSec: input.durationSec,
         notes: input.notes ?? '',
       }

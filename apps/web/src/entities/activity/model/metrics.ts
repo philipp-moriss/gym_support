@@ -28,11 +28,12 @@ export function formatDuration(sec: number) {
 type Measured = Pick<
   Activity,
   'kind' | 'poolLength' | 'laps' | 'distanceM' | 'durationSec'
->
+> &
+  Partial<Pick<Activity, 'maxDepthM'>>
 
 /**
  * Главная цифра карточки. Бассейн — метры («1 000 м»), велик — км
- * («32,4 км»), пилатес — минуты («45 мин»).
+ * («32,4 км»), пилатес и дайвинг — минуты («45 мин»).
  */
 export function activityHeadline(a: Measured): { value: string; unit: string } {
   if (a.kind === 'swim') return { value: num(a.distanceM ?? 0), unit: 'м' }
@@ -53,6 +54,8 @@ export function activityDetails(a: Measured): string[] {
     ]
   if (a.kind === 'bike')
     return [time, `${oneDecimal(speedKmh(m, a.durationSec))} км/ч`]
-  // Пилатес: время уже в заголовке; секунды покажем, только если они есть.
-  return a.durationSec % 60 ? [time] : []
+  // Пилатес и дайвинг: время уже в заголовке; секунды покажем, только если они есть.
+  const details = a.durationSec % 60 ? [time] : []
+  if (a.kind === 'dive' && a.maxDepthM) details.push(`до ${a.maxDepthM} м`)
+  return details
 }

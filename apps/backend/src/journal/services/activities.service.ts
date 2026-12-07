@@ -6,7 +6,11 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import type { CreateActivityDto, UpdateActivityDto } from '../dto/journal.dto';
-import { Activity, type ActivityKind } from '../entities/activity.entity';
+import {
+  Activity,
+  TIMED_KINDS,
+  type ActivityKind,
+} from '../entities/activity.entity';
 
 export interface DistanceFields {
   poolLength?: number | null;
@@ -17,7 +21,7 @@ export interface DistanceFields {
 /**
  * Поля дистанции по виду. Бассейн: дорожка × сколько раз, дистанцию считаем сами.
  * Велик: дистанция как есть, полей бассейна быть не должно.
- * Пилатес: только время, дистанции нет.
+ * Пилатес и дайвинг: только время, дистанции нет.
  */
 export function activityDistance(
   kind: ActivityKind,
@@ -27,9 +31,13 @@ export function activityDistance(
   laps: number | null;
   distanceM: number | null;
 } {
-  if (kind === 'pilates') {
+  if (TIMED_KINDS.includes(kind)) {
     if (f.poolLength != null || f.laps != null || f.distanceM != null)
-      throw new BadRequestException('У пилатеса нет дистанции, только время');
+      throw new BadRequestException(
+        kind === 'dive'
+          ? 'У дайвинга нет дистанции, только время'
+          : 'У пилатеса нет дистанции, только время',
+      );
     return { poolLength: null, laps: null, distanceM: null };
   }
   if (kind === 'swim') {
@@ -54,6 +62,17 @@ export function activityDistance(
   return { poolLength: null, laps: null, distanceM: f.distanceM };
 }
 
+/** Глубина бывает только у дайвинга. */
+export function activityDepth(
+  kind: ActivityKind,
+  maxDepthM: number | null | undefined,
+): number | null {
+  if (maxDepthM == null) return null;
+  if (kind !== 'dive')
+    throw new BadRequestException('Глубина бывает только у дайвинга');
+  return maxDepthM;
+}
+
 const view = ({ userId: _userId, updatedAt: _u, ...rest }: Activity) => rest;
 
 @Injectable()
@@ -76,6 +95,7 @@ export class ActivitiesService {
       date: dto.date,
       kind: dto.kind,
       ...activityDistance(dto.kind, dto),
+      maxDepthM: activityDepth(dto.kind, dto.maxDepthM),
       durationSec: dto.durationSec,
       notes: dto.notes?.trim() ?? '',
     });
@@ -97,7 +117,7 @@ export class ActivitiesService {
         : {
             poolLength: dto.poolLength,
             laps: dto.laps,
-            // У пилатеса cur.distanceM — null, так что и тут остаётся null.
+            // У пилатеса и дайвинга cur.distanceM — null, так что и тут остаётся null.
             distanceM: dto.distanceM ?? cur.distanceM,
           },
     );
@@ -105,6 +125,11 @@ export class ActivitiesService {
       await this.activities.save({
         ...cur,
         ...distance,
+        // null в правке стирает глубину, отсутствие поля — оставляет прежнюю.
+        maxDepthM: activityDepth(
+          cur.kind,
+          dto.maxDepthM !== undefined ? dto.maxDepthM : cur.maxDepthM,
+        ),
         date: dto.date ?? cur.date,
         durationSec: dto.durationSec ?? cur.durationSec,
         notes: dto.notes != null ? dto.notes.trim() : cur.notes,

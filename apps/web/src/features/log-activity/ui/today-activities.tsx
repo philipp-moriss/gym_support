@@ -11,7 +11,7 @@ import { Button, Card } from '@/shared/ui'
 import { useDeleteActivity } from '../model/mutations'
 import { ActivityForm } from './activity-form'
 
-/** «Сегодня»: бассейн, велик и пилатес за день — дополнение к залу, не часть программы. */
+/** «Сегодня»: бассейн, велик, пилатес и дайвинг за день — дополнение к залу, не часть программы. */
 export function TodayActivities() {
   const { data, isError, refetch } = useActivities()
   const remove = useDeleteActivity().mutate
@@ -88,7 +88,7 @@ export function TodayActivities() {
           <span className="flex min-w-0 flex-1 flex-col">
             <span className="font-bold">Доп. тренировка</span>
             <span className="text-sm text-stage-muted">
-              Бассейн, велосипед или пилатес
+              Бассейн, велосипед, пилатес или дайвинг
             </span>
           </span>
           <span className="flex -space-x-2" aria-hidden>

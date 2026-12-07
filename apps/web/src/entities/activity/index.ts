@@ -9,6 +9,7 @@ export {
 export {
   ACTIVITY_KINDS,
   ACTIVITY_LABEL,
+  TIMED_KINDS,
   type Activity,
   type ActivityInput,
   type ActivityKind,

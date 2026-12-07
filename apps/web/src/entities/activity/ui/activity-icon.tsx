@@ -1,4 +1,10 @@
-import { Bike, PersonStanding, Waves, type LucideIcon } from 'lucide-react'
+import {
+  Bike,
+  Fish,
+  PersonStanding,
+  Waves,
+  type LucideIcon,
+} from 'lucide-react'
 import { cn } from '@/shared/lib'
 import { ACTIVITY_TINT } from '../model/tint'
 import type { ActivityKind } from '../model/types'
@@ -7,6 +13,7 @@ const ICON: Record<ActivityKind, LucideIcon> = {
   swim: Waves,
   bike: Bike,
   pilates: PersonStanding,
+  dive: Fish,
 }
 
 /** Иконка вида в цветном круге. */

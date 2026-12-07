@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react'
 import {
   ACTIVITY_KINDS,
   ACTIVITY_LABEL,
+  TIMED_KINDS,
   ACTIVITY_TINT,
   ActivityIcon,
   activityDetails,
@@ -26,7 +27,7 @@ import { useCreateActivity, useUpdateActivity } from '../model/mutations'
 import { NumberBox } from './number-box'
 
 const LAP_STEPS = [2, 4, 10]
-const PILATES_MINUTES = [30, 45, 60, 90]
+const TIMED_MINUTES = [30, 45, 60, 90]
 
 /**
  * Запись или правка доп. тренировки. Без `activity` — новая запись за `date`:
@@ -69,7 +70,7 @@ export function ActivityForm({
     <div className="fade-in flex flex-col gap-5">
       {!activity && (
         <div
-          className="grid grid-cols-3 gap-2"
+          className="grid grid-cols-2 gap-2"
           role="radiogroup"
           aria-label="Вид"
         >
@@ -196,7 +197,7 @@ export function ActivityForm({
         </>
       )}
 
-      {f.kind === 'pilates' && (
+      {TIMED_KINDS.includes(f.kind) && (
         <Section label="Время">
           <NumberBox
             label="мин"
@@ -205,7 +206,7 @@ export function ActivityForm({
             onChange={(minutes) => set({ minutes })}
           />
           <div className="grid grid-cols-4 gap-2">
-            {PILATES_MINUTES.map((m) => (
+            {TIMED_MINUTES.map((m) => (
               <Chip
                 key={m}
                 active={f.minutes === String(m) && !f.seconds}
@@ -215,6 +216,17 @@ export function ActivityForm({
               </Chip>
             ))}
           </div>
+        </Section>
+      )}
+
+      {f.kind === 'dive' && (
+        <Section label="Максимальная глубина">
+          <NumberBox
+            label="м"
+            className="w-24"
+            value={f.depth}
+            onChange={(depth) => set({ depth })}
+          />
         </Section>
       )}
 
@@ -291,6 +303,7 @@ function Preview({
     laps: form.laps,
     distanceM: formDistanceM(form),
     durationSec: formDurationSec(form),
+    maxDepthM: form.kind === 'dive' ? Number(form.depth || 0) || null : null,
   }
   const head = activityHeadline(measured)
   return (

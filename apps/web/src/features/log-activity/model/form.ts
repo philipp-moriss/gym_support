@@ -5,7 +5,7 @@ export const POOLS = [25, 50] as const
 /**
  * Поля формы. Числа, которые печатают руками, хранятся строками, чтобы поле
  * можно было стереть. Бассейн: дорожка, сколько раз, мин:сек.
- * Велик: км, ч:мин. Пилатес: минуты.
+ * Велик: км, ч:мин. Пилатес и дайвинг: минуты.
  */
 export interface ActivityFormState {
   kind: ActivityKind
@@ -17,6 +17,8 @@ export interface ActivityFormState {
   hours: string
   minutes: string
   seconds: string
+  /** Дайвинг: максимальная глубина, м; пусто — не указана */
+  depth: string
   notes: string
 }
 
@@ -24,6 +26,7 @@ const DEFAULTS: Record<ActivityKind, Partial<ActivityFormState>> = {
   swim: { minutes: '30' },
   bike: { km: '20', hours: '1' },
   pilates: { minutes: '45' },
+  dive: { minutes: '45' },
 }
 
 const blank = (kind: ActivityKind): ActivityFormState => ({
@@ -35,13 +38,14 @@ const blank = (kind: ActivityKind): ActivityFormState => ({
   hours: '',
   minutes: '',
   seconds: '',
+  depth: '',
   notes: '',
   ...DEFAULTS[kind],
 })
 
 const str = (n: number) => (n ? String(n) : '')
 
-/** Форма из записи. У бассейна и пилатеса нет часов: всё время — в минутах. */
+/** Форма из записи. У бассейна, пилатеса и дайвинга нет часов: всё время — в минутах. */
 export function formFromActivity(a: Activity): ActivityFormState {
   const hours = a.kind === 'bike' ? Math.floor(a.durationSec / 3600) : 0
   const pool = a.poolLength ?? 25
@@ -54,6 +58,7 @@ export function formFromActivity(a: Activity): ActivityFormState {
     hours: str(hours),
     minutes: str(Math.floor((a.durationSec - hours * 3600) / 60)),
     seconds: str(a.durationSec % 60),
+    depth: str(a.maxDepthM ?? 0),
     notes: a.notes,
   }
 }
@@ -71,7 +76,7 @@ const int = (s: string) => (s.trim() ? Number(s) : 0)
 export const formDurationSec = (f: ActivityFormState) =>
   int(f.hours) * 3600 + int(f.minutes) * 60 + int(f.seconds)
 
-/** Дистанция в метрах; у пилатеса — null. */
+/** Дистанция в метрах; у пилатеса и дайвинга — null. */
 export function formDistanceM(f: ActivityFormState) {
   if (f.kind === 'swim') return f.poolLength * f.laps
   if (f.kind === 'bike')
@@ -92,6 +97,8 @@ export function formProblem(f: ActivityFormState): string | null {
     if (!Number.isFinite(m) || m < 100) return 'Сколько км проехал?'
     if (m > 500_000) return 'Не больше 500 км'
   }
+  if (f.kind === 'dive' && int(f.depth) > 350)
+    return 'Глубина — не больше 350 м'
   if (int(f.seconds) > 59) return 'Секунд — не больше 59'
   if (f.kind === 'bike' && int(f.minutes) > 59) return 'Минут — не больше 59'
   const sec = formDurationSec(f)
@@ -110,5 +117,7 @@ export function formToInput(f: ActivityFormState, date: string): ActivityInput {
   if (f.kind === 'swim')
     return { ...common, poolLength: f.poolLength, laps: f.laps }
   if (f.kind === 'bike') return { ...common, distanceM: formDistanceM(f) ?? 0 }
+  // null, а не пропуск: при правке стёртая глубина должна стереться и на сервере.
+  if (f.kind === 'dive') return { ...common, maxDepthM: int(f.depth) || null }
   return common
 }
