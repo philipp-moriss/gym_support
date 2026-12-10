@@ -1,10 +1,17 @@
-import type { Draft, EntryInput } from '@/entities/entry'
+import { entrySets, type Draft, type EntryInput } from '@/entities/entry'
 import type { Exercise } from '@/entities/program'
 
 /** Что карточка отдаёт в запись дневника. */
 export type LogValues = Pick<
   EntryInput,
-  'weight' | 'sets' | 'reps' | 'setReps' | 'pain' | 'effort' | 'notes'
+  | 'weight'
+  | 'sets'
+  | 'reps'
+  | 'setReps'
+  | 'setWeights'
+  | 'pain'
+  | 'effort'
+  | 'notes'
 >
 
 /**
@@ -20,11 +27,15 @@ export function entryFromSets(
   // Иначе в API уйдёт reps: NaN.
   if (done.length === 0)
     throw new Error('entryFromSets: нет отмеченных подходов')
+  const weights = values.setsDoneWeights ?? []
   return {
-    weight: ex.step > 0 ? values.weight : 0,
-    sets: done.length,
-    reps: Math.round(done.reduce((a, r) => a + r, 0) / done.length),
-    setReps: done,
+    ...entrySets(
+      done.map((reps, i) => ({
+        reps,
+        // Подход без своего веса (старый черновик) — с весом карточки.
+        weight: ex.step > 0 ? (weights[i] ?? values.weight) : 0,
+      })),
+    ),
     pain: 0,
     effort,
     notes: values.notes.trim(),

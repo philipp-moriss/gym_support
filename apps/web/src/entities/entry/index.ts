@@ -18,7 +18,17 @@ export {
   type EffortAnswer,
   type Feel,
 } from './model/effort'
-export { adaptiveEntries, repsText, sortEntries, volume } from './model/entries'
+export {
+  adaptiveEntries,
+  entrySets,
+  hasSetWeights,
+  repsText,
+  setsOfEntry,
+  setsWeightsText,
+  sortEntries,
+  type SetDone,
+  volume,
+} from './model/entries'
 export { isPendingId, pendingEntries, type PendingEntry } from './model/pending'
 export type { DayNote, Draft, Drafts, Entry, EntryInput } from './model/types'
 export { PainDot } from './ui/pain-dot'

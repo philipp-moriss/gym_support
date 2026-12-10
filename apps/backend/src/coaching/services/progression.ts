@@ -36,6 +36,8 @@ export interface ProgressionEntry {
   sets: number;
   reps: number;
   setReps?: number[] | null;
+  /** Вес по подходам, если менялся; weight — самый тяжёлый. */
+  setWeights?: number[] | null;
   weight: number;
   pain: number | null;
   effort: number | null;
@@ -69,24 +71,50 @@ const roundUp = (w: number, step: number) =>
   step > 0 ? Math.ceil(w / step - 1e-9) * step : w;
 const kg = (w: number) => `${Math.round(w * 100) / 100} кг`;
 
-/** Повторы по подходам: отмеченные по одному или «подходы × повторы». */
-export const repsPerSet = (
-  e: Pick<ProgressionEntry, 'sets' | 'reps' | 'setReps'>,
+/** Подходы как пары вес × повторы: отмеченные по одному или «подходы × повторы». */
+export const setsOf = (
+  e: Pick<
+    ProgressionEntry,
+    'sets' | 'reps' | 'setReps' | 'setWeights' | 'weight'
+  >,
 ) =>
-  e.setReps?.length ? e.setReps : Array.from({ length: e.sets }, () => e.reps);
+  (e.setReps?.length
+    ? e.setReps
+    : Array.from({ length: e.sets }, () => e.reps)
+  ).map((reps, i) => ({ reps, weight: e.setWeights?.[i] ?? e.weight }));
+
+/**
+ * Повторы рабочих подходов — с весом записи (самым тяжёлым). Разминочные и
+ * облегчённые подходы в прогресс не идут: «все подходы на верхе диапазона»
+ * значит все — с рабочим весом.
+ */
+export const repsPerSet = (
+  e: Pick<
+    ProgressionEntry,
+    'sets' | 'reps' | 'setReps' | 'setWeights' | 'weight'
+  >,
+) =>
+  setsOf(e)
+    .filter((s) => s.weight >= e.weight)
+    .map((s) => s.reps);
 
 /**
  * Оценка максимума на 1 повтор: Epley с поправкой на повторы в запасе
  * (RIR = 10 − сложность). Только для повторов до 20 — дальше формула врёт.
  */
 export function e1rm(
-  e: Pick<ProgressionEntry, 'sets' | 'reps' | 'setReps' | 'weight' | 'effort'>,
+  e: Pick<
+    ProgressionEntry,
+    'sets' | 'reps' | 'setReps' | 'setWeights' | 'weight' | 'effort'
+  >,
 ) {
-  if (e.weight <= 0) return null;
-  const best = Math.max(...repsPerSet(e));
-  if (!best || best > 20) return null;
   const rir = e.effort === null ? 0 : Math.max(0, 10 - e.effort);
-  return Math.round(e.weight * (1 + (best + rir) / 30) * 10) / 10;
+  // Лучший подход: у пирамиды или сброса веса это не обязательно самый тяжёлый.
+  const best = setsOf(e)
+    .filter((s) => s.weight > 0 && s.reps > 0 && s.reps <= 20)
+    .map((s) => s.weight * (1 + (s.reps + rir) / 30));
+  if (!best.length) return null;
+  return Math.round(Math.max(...best) * 10) / 10;
 }
 
 /**

@@ -20,6 +20,8 @@ export interface Entry {
   notes: string
   /** Повторы по подходам, если отмечали каждый: [12, 12, 10] */
   setReps?: number[] | null
+  /** Вес по подходам, если менялся: [40, 45, 47.5]. weight тогда — самый тяжёлый */
+  setWeights?: number[] | null
   /** Только на телефоне: записано без сети, ещё не отправлено */
   pending?: boolean
 }
@@ -44,6 +46,8 @@ export interface Draft {
   notes: string
   /** Отмеченные подходы: повторы каждого, по порядку */
   setsDone?: number[]
+  /** Вес отмеченных подходов, кг — по порядку, той же длины, что setsDone */
+  setsDoneWeights?: number[]
   /** Ответ на «есть прогресс»: взять больше или оставить как было */
   progress?: 'up' | 'keep'
 }

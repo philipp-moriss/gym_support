@@ -306,6 +306,50 @@ describe('journal flow (e2e)', () => {
       .expect(200);
     expect(plain.body).toMatchObject({ sets: 4, reps: 8, setReps: null });
 
+    // Вес по подходам: weight — самый тяжёлый подход.
+    const pyramid = await http
+      .patch(`/api/journal/entries/${created.body.id}`)
+      .set(auth)
+      .send({ setReps: [12, 10, 8], setWeights: [40, 45, 47.5] })
+      .expect(200);
+    expect(pyramid.body).toMatchObject({
+      weight: 47.5,
+      setReps: [12, 10, 8],
+      setWeights: [40, 45, 47.5],
+    });
+    // Правка заметки разбивку не трогает.
+    const noted = await http
+      .patch(`/api/journal/entries/${created.body.id}`)
+      .set(auth)
+      .send({ notes: 'пирамида' })
+      .expect(200);
+    expect(noted.body.setWeights).toEqual([40, 45, 47.5]);
+    // Одинаковый вес — без разбивки.
+    const flat = await http
+      .patch(`/api/journal/entries/${created.body.id}`)
+      .set(auth)
+      .send({ setReps: [12, 10], setWeights: [45, 45] })
+      .expect(200);
+    expect(flat.body).toMatchObject({ weight: 45, setWeights: null });
+    // Разная длина и вес без повторов по подходам — ошибка.
+    await http
+      .patch(`/api/journal/entries/${created.body.id}`)
+      .set(auth)
+      .send({ setReps: [12, 10], setWeights: [45] })
+      .expect(400);
+    await http
+      .post('/api/journal/entries')
+      .set(auth)
+      .send({
+        date: '2026-10-16',
+        exercise: 'Жим',
+        sets: 2,
+        reps: 10,
+        weight: 40,
+        setWeights: [40, 35],
+      })
+      .expect(400);
+
     // Чужую запись не поправить.
     const other = (
       await http

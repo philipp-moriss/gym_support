@@ -52,6 +52,19 @@ export class CreateEntryDto {
   @Min(0, { each: true })
   @Max(10_000, { each: true })
   setReps?: number[] | null;
+
+  @ApiPropertyOptional({
+    type: [Number],
+    description:
+      'Вес по подходам, кг — только вместе с setReps той же длины. weight тогда считается как самый тяжёлый подход.',
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(100)
+  @IsNumber({}, { each: true })
+  @Min(0, { each: true })
+  @Max(2000, { each: true })
+  setWeights?: number[] | null;
 }
 
 export class UpdateEntryDto extends PartialType(CreateEntryDto) {}

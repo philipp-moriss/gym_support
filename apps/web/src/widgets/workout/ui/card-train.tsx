@@ -1,11 +1,12 @@
 import { Check, Pencil } from 'lucide-react'
 import { useState } from 'react'
-import type { Draft } from '@/entities/entry'
+import type { Draft, SetDone } from '@/entities/entry'
 import {
   ExerciseTechnique,
   hasTechnique,
   TechniqueIcon,
   setsReps,
+  unitShort,
   weightText,
   type Exercise,
 } from '@/entities/program'
@@ -15,7 +16,7 @@ import { Button, HapticOverlay } from '@/shared/ui'
 import { EffortQuestion } from './effort-question'
 import { SetTracker } from './set-tracker'
 
-/** Между подходами: нагрузка одной строкой, подходы, а после последнего — «Как далось?». */
+/** Между подходами: план одной строкой, подходы строками со своим весом, а после последнего — «Как далось?». */
 export function CardTrain({
   ex,
   values,
@@ -31,9 +32,36 @@ export function CardTrain({
   onAnswer: (effort: number) => void
 }) {
   const [showTechnique, setShowTechnique] = useState(false)
+  // Открытая строка подходов и правка следующего подхода до отметки.
+  const [editing, setEditing] = useState<number | null>(null)
+  const [nextEdit, setNextEdit] = useState<SetDone | null>(null)
   const { weight, sets, reps } = values
-  const setsDone = values.setsDone ?? []
-  const allSetsDone = setsDone.length > 0 && setsDone.length >= sets
+  const weighted = ex.step > 0
+  const doneReps = values.setsDone ?? []
+  const doneWeights = values.setsDoneWeights ?? []
+  const done: SetDone[] = doneReps.map((r, i) => ({
+    reps: r,
+    weight: weighted ? (doneWeights[i] ?? weight) : 0,
+  }))
+  const plan: SetDone = { weight: weighted ? weight : 0, reps }
+  // Следующий подход — с весом предыдущего: поменял вес раз — дальше так же.
+  const next: SetDone = nextEdit ?? {
+    weight: done.at(-1)?.weight ?? plan.weight,
+    reps,
+  }
+  const allSetsDone = done.length > 0 && done.length >= sets
+
+  const saveDone = (list: SetDone[]) =>
+    onChange({
+      setsDone: list.map((s) => s.reps),
+      setsDoneWeights: list.map((s) => s.weight),
+    })
+  const markNext = () => {
+    saveDone([...done, next])
+    setNextEdit(null)
+    setEditing(null)
+    restTimer.start()
+  }
 
   return (
     <div className="flex flex-col gap-4">
@@ -71,11 +99,28 @@ export function CardTrain({
 
       <SetTracker
         planned={sets}
-        reps={reps}
-        repsLabel={ex.unit === 'reps' ? 'Повторы' : 'Время'}
-        done={setsDone}
-        onChange={(next) => onChange({ setsDone: next })}
-        onSetDone={() => restTimer.start()}
+        done={done}
+        next={next}
+        plan={plan}
+        weighted={weighted}
+        weightStep={ex.step || 2.5}
+        repsLabel={
+          ex.unit === 'reps'
+            ? ex.perSide
+              ? 'Повторы / сторона'
+              : 'Повторы'
+            : 'Время'
+        }
+        repsUnit={ex.unit === 'reps' ? undefined : unitShort[ex.unit]}
+        editing={editing}
+        onEdit={setEditing}
+        onChangeDone={saveDone}
+        onChangeNext={setNextEdit}
+        onMarkNext={markNext}
+        onAddSet={() => {
+          setEditing(null)
+          onChange({ sets: Math.max(sets, done.length) + 1 })
+        }}
       />
 
       {allSetsDone ? (
@@ -86,12 +131,11 @@ export function CardTrain({
           className="relative w-full"
           onClick={() => {
             haptic()
-            onChange({ setsDone: [...setsDone, reps] })
-            restTimer.start()
+            markNext()
           }}
         >
           <Check strokeWidth={3} />
-          Подход {setsDone.length + 1} из {sets} сделан
+          Подход {done.length + 1} из {sets} сделан
           <HapticOverlay />
         </Button>
       )}

@@ -3,7 +3,9 @@ import { useMemo, useState } from 'react'
 import { ActivityLine, type Activity } from '@/entities/activity'
 import {
   effortAnswer,
+  hasSetWeights,
   repsText,
+  setsWeightsText,
   sortEntries,
   volume,
   type DayNote,
@@ -18,8 +20,9 @@ import { ActivityForm, useDeleteActivity } from '@/features/log-activity'
 import { cn, formatDay, num } from '@/shared/lib'
 import { Button, Card, PageHeader } from '@/shared/ui'
 
-/** «3 × 12», а если подходы разные — «12 · 12 · 10». */
+/** «3 × 12», а если подходы разные — «12 · 12 · 10», а вес менялся — «40×12 · 45×10». */
 function schemeOf(e: Entry, ex: Exercise | undefined) {
+  if (hasSetWeights(e)) return setsWeightsText(e)
   const reps = e.setReps?.length ? e.setReps : null
   if (reps && reps.some((r) => r !== reps[0])) return repsText(e)
   const n = reps?.length ?? e.sets

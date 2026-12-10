@@ -1,16 +1,23 @@
 import { Check, Plus, Trash2, X } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
-import { EFFORT_ANSWERS, effortAnswer, type Entry } from '@/entities/entry'
+import {
+  EFFORT_ANSWERS,
+  effortAnswer,
+  entrySets,
+  setsOfEntry,
+  type Entry,
+  type SetDone,
+} from '@/entities/entry'
 import { unitShort, type Exercise } from '@/entities/program'
-import { Button, Chip, Confirm, Input, Stepper } from '@/shared/ui'
+import { Button, Chip, Confirm, Input } from '@/shared/ui'
 import { useUpdateEntry, type EntryPatch } from '../model/use-update-entry'
 
 /** Боль, с которой начинается слайдер после «Да». */
 const FIRST_PAIN = 3
 
 /**
- * Правка записи дневника в том же духе, что карточка на «Сегодня»: вес,
- * подходы таблетками, сложность кнопками «Как далось?», боль — только если
+ * Правка записи дневника в том же духе, что карточка на «Сегодня»: подходы
+ * строками «вес · повторы», сложность кнопками «Как далось?», боль — только если
  * болело, заметка. Удаление — внизу, с подтверждением.
  */
 export function EntryEditForm({
@@ -29,13 +36,12 @@ export function EntryEditForm({
   const weighted = (exercise ? exercise.step > 0 : true) || entry.weight > 0
   const unit =
     exercise && exercise.unit !== 'reps' ? unitShort[exercise.unit] : undefined
-  const [weight, setWeight] = useState(entry.weight)
-  // Подходы всегда списком: «3 × 12» без отметок раскладываем в [12, 12, 12].
-  const [sets, setSets] = useState<number[]>(() =>
-    entry.setReps?.length
-      ? entry.setReps
-      : Array.from({ length: Math.max(1, entry.sets) }, () => entry.reps),
-  )
+  // Подходы всегда списком: «3 × 12 · 40 кг» раскладываем в три подхода 40 × 12.
+  const [sets, setSets] = useState<SetDone[]>(() => setsOfEntry(entry))
+  // Что набирают в поле веса: «47,» — ещё не число, держим строкой.
+  const [typing, setTyping] = useState<Record<number, string>>({})
+  const patchSet = (i: number, patch: Partial<SetDone>) =>
+    setSets((cur) => cur.map((s, j) => (j === i ? { ...s, ...patch } : s)))
   // Сложность меняется только по нажатию: число старой записи не округляем зря.
   const [effort, setEffort] = useState(entry.effort)
   const [hurt, setHurt] = useState((entry.pain ?? 0) > 0)
@@ -43,15 +49,14 @@ export function EntryEditForm({
   const [notes, setNotes] = useState(entry.notes)
   const [confirmDelete, setConfirmDelete] = useState(false)
 
-  const valid = sets.length > 0 && sets.every((r) => r > 0)
+  const valid = sets.length > 0 && sets.every((s) => s.reps > 0)
 
   function save() {
     if (!valid) return
     const patch: EntryPatch = {
-      weight: weighted ? weight : 0,
-      setReps: sets,
-      sets: sets.length,
-      reps: Math.round(sets.reduce((a, r) => a + r, 0) / sets.length),
+      ...entrySets(
+        sets.map((s) => ({ ...s, weight: weighted ? s.weight : 0 })),
+      ),
       effort,
       pain: hurt ? pain : 0,
       notes: notes.trim(),
@@ -61,52 +66,91 @@ export function EntryEditForm({
 
   return (
     <div className="fade-in flex flex-col gap-5 rounded-md bg-muted p-3">
-      {weighted && (
-        <Stepper
-          label="Вес"
-          unit="кг"
-          value={weight}
-          step={exercise?.step || 2.5}
-          onChange={setWeight}
-        />
-      )}
-
-      <Group label={unit ? `Подходы · ${unit}` : 'Подходы · повторы'}>
-        <div className="flex flex-wrap items-center gap-3 pt-1">
-          {sets.map((r, i) => (
-            <span key={i} className="relative">
+      <Group
+        label={
+          weighted
+            ? `Подходы · вес и ${unit ?? 'повторы'}`
+            : unit
+              ? `Подходы · ${unit}`
+              : 'Подходы · повторы'
+        }
+      >
+        <div className="flex flex-col gap-2 pt-1">
+          {sets.map((s, i) => (
+            <div key={i} className="flex items-center gap-2">
+              <span className="w-6 text-center font-mono text-sm font-bold text-muted-foreground">
+                {i + 1}
+              </span>
+              {weighted && (
+                <span className="relative flex-1">
+                  <Input
+                    inputMode="decimal"
+                    aria-label={`Подход ${i + 1}: вес, кг`}
+                    value={typing[i] ?? String(s.weight).replace('.', ',')}
+                    onChange={(e) => {
+                      const text = e.target.value.replace(/[^\d.,]/g, '')
+                      setTyping((t) => ({ ...t, [i]: text }))
+                      const n = Number(text.replace(',', '.'))
+                      if (Number.isFinite(n))
+                        patchSet(i, { weight: Math.min(2000, n) })
+                    }}
+                    onBlur={() =>
+                      setTyping((t) => {
+                        const rest = { ...t }
+                        delete rest[i]
+                        return rest
+                      })
+                    }
+                    className="h-11 rounded-full pr-10 pl-4 font-mono text-lg font-bold"
+                  />
+                  <span className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-sm text-muted-foreground">
+                    кг
+                  </span>
+                </span>
+              )}
               <Input
                 inputMode="numeric"
-                aria-label={`Подход ${i + 1}`}
-                value={r > 0 ? String(r) : ''}
-                onChange={(e) => {
-                  const n = Number(e.target.value.replace(/\D/g, '')) || 0
-                  setSets((cur) => cur.map((x, j) => (j === i ? n : x)))
-                }}
-                className="h-11 w-16 rounded-full px-0 text-center font-mono text-lg font-bold"
+                aria-label={`Подход ${i + 1}: ${unit ?? 'повторы'}`}
+                value={s.reps > 0 ? String(s.reps) : ''}
+                onChange={(e) =>
+                  patchSet(i, {
+                    reps: Number(e.target.value.replace(/\D/g, '')) || 0,
+                  })
+                }
+                className={
+                  weighted
+                    ? 'h-11 w-20 rounded-full px-0 text-center font-mono text-lg font-bold'
+                    : 'h-11 flex-1 rounded-full px-4 font-mono text-lg font-bold'
+                }
               />
-              {sets.length > 1 && (
-                <button
-                  type="button"
-                  aria-label={`Убрать подход ${i + 1}`}
-                  onClick={() =>
-                    setSets((cur) => cur.filter((_, j) => j !== i))
-                  }
-                  className="absolute -top-1.5 -right-1.5 grid size-5 cursor-pointer place-items-center rounded-full bg-ink text-ink-foreground"
-                >
-                  <X className="size-3" strokeWidth={3} />
-                </button>
-              )}
-            </span>
+              <button
+                type="button"
+                aria-label={`Убрать подход ${i + 1}`}
+                disabled={sets.length < 2}
+                onClick={() => {
+                  setTyping({})
+                  setSets((cur) => cur.filter((_, j) => j !== i))
+                }}
+                className="grid size-9 shrink-0 cursor-pointer place-items-center rounded-full text-muted-foreground hover:bg-background hover:text-ink disabled:invisible"
+              >
+                <X className="size-4" strokeWidth={3} />
+              </button>
+            </div>
           ))}
-          <button
-            type="button"
-            aria-label="Добавить подход"
-            onClick={() => setSets((cur) => [...cur, cur.at(-1) || entry.reps])}
-            className="grid size-11 cursor-pointer place-items-center rounded-full border-2 border-dashed border-input text-muted-foreground hover:border-ink hover:text-ink"
+          <Button
+            variant="ghost"
+            size="sm"
+            className="self-start"
+            onClick={() =>
+              setSets((cur) => [
+                ...cur,
+                cur.at(-1) ?? { weight: entry.weight, reps: entry.reps },
+              ])
+            }
           >
-            <Plus className="size-5" />
-          </button>
+            <Plus />
+            Подход
+          </Button>
         </div>
       </Group>
 

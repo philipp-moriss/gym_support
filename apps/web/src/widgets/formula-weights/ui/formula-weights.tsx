@@ -5,7 +5,12 @@ import {
   Calculator,
   Pause,
 } from 'lucide-react'
-import { adaptiveEntries, type Entry } from '@/entities/entry'
+import {
+  adaptiveEntries,
+  hasSetWeights,
+  setsWeightsText,
+  type Entry,
+} from '@/entities/entry'
 import {
   e1rm,
   hasBase,
@@ -94,7 +99,7 @@ export function FormulaWeights({
                   </span>
                   <span className="font-mono text-xs text-muted-foreground">
                     {last
-                      ? `Было ${num(last.weight)} кг · ${last.setReps?.length ? last.setReps.join('·') : `${last.sets}×${last.reps}`}`
+                      ? `Было ${hasSetWeights(last) ? setsWeightsText(last) : `${num(last.weight)} кг · ${last.setReps?.length ? last.setReps.join('·') : `${last.sets}×${last.reps}`}`}`
                       : 'Записей ещё нет'}
                     {trend &&
                       ` · e1RM ${num(trend.from)} → ${num(trend.to)} кг`}

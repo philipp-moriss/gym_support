@@ -1,4 +1,9 @@
-import { Inject, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Inject,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { MoreThanOrEqual, Repository } from 'typeorm';
 import {
@@ -14,14 +19,50 @@ import { Entry } from '../entities/entry.entity';
  * Отмечали каждый подход — число подходов и средние повторы считаем из них,
  * чтобы sets × reps × вес оставались осмысленными для итогов и экспорта.
  */
-function setsAndReps(dto: Pick<CreateEntryDto, 'sets' | 'reps' | 'setReps'>) {
+function setsAndReps(
+  dto: Pick<
+    CreateEntryDto,
+    'sets' | 'reps' | 'setReps' | 'weight' | 'setWeights'
+  >,
+) {
   const setReps = dto.setReps?.length ? dto.setReps : null;
-  if (!setReps) return { sets: dto.sets, reps: dto.reps, setReps: null };
+  if (!setReps) {
+    if (dto.setWeights?.length)
+      throw new BadRequestException('setWeights только вместе с setReps');
+    return {
+      sets: dto.sets,
+      reps: dto.reps,
+      setReps: null,
+      weight: dto.weight,
+      setWeights: null,
+    };
+  }
   const total = setReps.reduce((s, r) => s + r, 0);
   return {
     sets: setReps.length,
     reps: Math.round(total / setReps.length),
     setReps,
+    ...setWeightsOf(dto.weight, dto.setWeights, setReps.length),
+  };
+}
+
+/**
+ * Вес по подходам: weight — самый тяжёлый (рабочий) подход, на нём держатся
+ * подсказки прогресса и итоги. Одинаковый во всех подходах — просто weight.
+ */
+function setWeightsOf(
+  weight: number,
+  setWeights: number[] | null | undefined,
+  sets: number,
+) {
+  if (!setWeights?.length) return { weight, setWeights: null };
+  if (setWeights.length !== sets)
+    throw new BadRequestException('setWeights и setReps разной длины');
+  const rounded = setWeights.map((w) => Math.round(w * 100) / 100);
+  const top = Math.max(...rounded);
+  return {
+    weight: top,
+    setWeights: rounded.every((w) => w === top) ? null : rounded,
   };
 }
 
@@ -116,10 +157,22 @@ export class EntriesService implements JournalReader {
     const entry = await this.entries.findOneBy({ userId, id });
     if (!entry) throw new NotFoundException();
     const merged = { ...entry, ...dto };
+    // Новые подходы перекрывают старые; явный null — убрать разбивку.
+    const setReps = dto.setReps !== undefined ? dto.setReps : entry.setReps;
+    // Вес по подходам без новых значений: прежний, пока число подходов то же и
+    // общий вес не правили. Иначе разбивка устарела — убираем.
+    const keepWeights =
+      dto.weight === undefined &&
+      entry.setWeights?.length === (setReps?.length ?? 0);
     const next = this.toRow(userId, {
       ...merged,
-      // Новые подходы перекрывают старые; явный null — убрать разбивку.
-      setReps: dto.setReps !== undefined ? dto.setReps : entry.setReps,
+      setReps,
+      setWeights:
+        dto.setWeights !== undefined
+          ? dto.setWeights
+          : keepWeights
+            ? entry.setWeights
+            : null,
     });
     return view(await this.entries.save({ ...entry, ...next }));
   }
@@ -171,7 +224,6 @@ export class EntriesService implements JournalReader {
       exerciseId: dto.exerciseId || null,
       exercise: dto.exercise.trim(),
       ...setsAndReps(dto),
-      weight: dto.weight,
       pain: dto.pain ?? null,
       effort: dto.effort ?? null,
       notes: dto.notes?.trim() ?? '',

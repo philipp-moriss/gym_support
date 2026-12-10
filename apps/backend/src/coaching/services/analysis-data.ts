@@ -35,6 +35,12 @@ const weeksText = (weeks: ProgramWeekPlan[] | null) =>
     )
     .join(', ') ?? '';
 
+/** Подходы для агента: «12,12,9» или, если вес менялся, «40×12,40×12,35×9». */
+const perSet = (e: JournalEntryView) =>
+  e.setWeights?.length
+    ? e.setReps!.map((r, i) => `${e.setWeights![i]}×${r}`).join(',')
+    : e.setReps!.join(',');
+
 const notesBlock = (notes: string) =>
   `Заметки тренера о клиенте:\n${notes.trim() || '(нет)'}`;
 
@@ -47,7 +53,7 @@ export function journalLines(entries: JournalEntryView[]) {
         e.date,
         `нед ${e.week ?? '?'}`,
         `${e.exercise} (${e.exerciseId ?? '—'})`,
-        `${e.sets}×${e.reps}${e.setReps?.length ? ` [${e.setReps.join(',')}]` : ''}`,
+        `${e.sets}×${e.reps}${e.setReps?.length ? ` [${perSet(e)}]` : ''}`,
         e.weight ? `${e.weight} кг` : 'без веса',
         `боль ${e.pain ?? '—'}`,
         `сложность ${e.effort ?? '—'}`,

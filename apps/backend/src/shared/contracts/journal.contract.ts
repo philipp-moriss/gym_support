@@ -9,6 +9,7 @@ export interface JournalEntryView {
   reps: number;
   weight: number;
   setReps: number[] | null;
+  setWeights: number[] | null;
   pain: number | null;
   effort: number | null;
   notes: string;

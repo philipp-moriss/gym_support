@@ -1,7 +1,13 @@
 import clsx from 'clsx'
 import { ChevronRight, Repeat2, Sparkles } from 'lucide-react'
 import { useState } from 'react'
-import { PainDot, repsText, type Entry } from '@/entities/entry'
+import {
+  hasSetWeights,
+  PainDot,
+  repsText,
+  setsWeightsText,
+  type Entry,
+} from '@/entities/entry'
 import { setsReps, weightText, type Exercise } from '@/entities/program'
 import { formatDay } from '@/shared/lib'
 import { Button, Collapse } from '@/shared/ui'
@@ -86,10 +92,12 @@ export function CardHistory({
                         })}
                       </span>
                       <span className="flex-1 truncate text-right">
-                        {ex.step > 0 && `${weightText(e.weight)} · `}
-                        {e.setReps?.length
-                          ? repsText(e)
-                          : setsReps(ex, e.sets, e.reps)}
+                        {hasSetWeights(e) && ex.step > 0
+                          ? setsWeightsText(e)
+                          : (ex.step > 0 ? `${weightText(e.weight)} · ` : '') +
+                            (e.setReps?.length
+                              ? repsText(e)
+                              : setsReps(ex, e.sets, e.reps))}
                       </span>
                       <PainDot pain={e.pain} />
                     </li>

@@ -131,12 +131,40 @@ describe('double progression', () => {
   });
 });
 
+describe('weight per set', () => {
+  it('only sets at the working weight count toward progress', () => {
+    // Два подхода на верхе диапазона с 40 кг и облегчённый третий — не «все три».
+    const dropped = entry({
+      weight: 40,
+      setReps: [15, 15, 15],
+      setWeights: [40, 40, 30],
+    });
+    expect(progress(bench, [dropped], today).kind).not.toBe('up');
+    const all = entry({ weight: 40, setReps: [15, 15, 15] });
+    expect(progress(bench, [all], today).kind).toBe('up');
+  });
+});
+
 describe('e1RM (Epley with reps in reserve)', () => {
   it('counts reps left in reserve', () => {
     expect(e1rm(entry({ weight: 40, setReps: [12, 12, 12], effort: 8 }))).toBe(
       58.7,
     );
     expect(e1rm(entry({ weight: 40, setReps: [12], effort: null }))).toBe(56);
+  });
+
+  it('takes the best set when the weight changed between sets', () => {
+    // 40×12 → 58.7; 45×6 → 45 × (1 + 8/30) = 57; лучший — 40×12.
+    expect(
+      e1rm(
+        entry({
+          weight: 45,
+          setReps: [12, 6],
+          setWeights: [40, 45],
+          effort: 8,
+        }),
+      ),
+    ).toBe(58.7);
   });
 
   it('skips bodyweight and long sets', () => {

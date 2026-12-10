@@ -1,5 +1,11 @@
 import type { Borders, Fill, Font, Worksheet } from 'exceljs'
-import { sortEntries, volume, type Entry } from '@/entities/entry'
+import {
+  hasSetWeights,
+  setsWeightsText,
+  sortEntries,
+  volume,
+  type Entry,
+} from '@/entities/entry'
 import {
   hasBase,
   nextWorkout,
@@ -194,7 +200,10 @@ export async function buildWorkbook(entries: Entry[], exercises: Exercise[]) {
         ? volume(e)
         : { formula: `D${r}*E${r}*F${r}`, result: volume(e) },
       e.setReps?.length
-        ? [`Подходы: ${e.setReps.join(' · ')}`, e.notes]
+        ? [
+            `Подходы: ${hasSetWeights(e) ? setsWeightsText(e) : e.setReps.join(' · ')}`,
+            e.notes,
+          ]
             .filter(Boolean)
             .join('. ')
         : e.notes,

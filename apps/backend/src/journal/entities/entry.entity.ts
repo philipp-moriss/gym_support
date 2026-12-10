@@ -46,6 +46,13 @@ export class Entry extends BaseEntity {
   @Column({ type: 'jsonb', nullable: true })
   setReps: number[] | null;
 
+  /**
+   * Вес по подходам, если он менялся: [40, 40, 35]. Только вместе с setReps той же длины;
+   * weight тогда — самый тяжёлый (рабочий) подход. Одинаковый вес хранится как null.
+   */
+  @Column({ type: 'jsonb', nullable: true })
+  setWeights: number[] | null;
+
   /** Боль в спине 0–10. */
   @Column({ type: 'smallint', nullable: true })
   pain: number | null;

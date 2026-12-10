@@ -26,6 +26,13 @@ export function sanitizeDraft(raw: unknown): Draft | null {
             .map((r) => Math.round(clamp(r, 0, 10_000, 0))),
         }
       : {}),
+    ...(Array.isArray(d.setsDoneWeights)
+      ? {
+          setsDoneWeights: d.setsDoneWeights
+            .slice(0, 100)
+            .map((w) => Math.round(clamp(w, 0, 2000, 0) * 100) / 100),
+        }
+      : {}),
     ...(d.progress === 'up' || d.progress === 'keep'
       ? { progress: d.progress }
       : {}),

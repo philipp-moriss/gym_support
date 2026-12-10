@@ -16,6 +16,8 @@ export interface Draft {
   notes: string;
   /** Отмеченные подходы: повторы каждого, по порядку. */
   setsDone?: number[];
+  /** Вес отмеченных подходов, кг — той же длины, что setsDone. */
+  setsDoneWeights?: number[];
   /** Ответ на «есть прогресс»: взять больше или оставить как было. */
   progress?: 'up' | 'keep';
 }

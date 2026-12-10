@@ -11,7 +11,14 @@ import { api } from '@/shared/api'
 export type EntryPatch = Partial<
   Pick<
     EntryInput,
-    'weight' | 'sets' | 'reps' | 'setReps' | 'pain' | 'effort' | 'notes'
+    | 'weight'
+    | 'sets'
+    | 'reps'
+    | 'setReps'
+    | 'setWeights'
+    | 'pain'
+    | 'effort'
+    | 'notes'
   >
 >
 
