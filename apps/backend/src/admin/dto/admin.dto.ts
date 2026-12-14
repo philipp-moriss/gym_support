@@ -4,6 +4,7 @@ import {
   IsArray,
   IsNumber,
   IsBoolean,
+  IsIn,
   IsInt,
   IsOptional,
   IsString,
@@ -15,6 +16,7 @@ import {
   Min,
   ValidateIf,
 } from 'class-validator';
+import { Type } from 'class-transformer';
 
 export class AdminLoginDto {
   @ApiProperty() @IsString() @Length(1, 40) login: string;
@@ -141,3 +143,77 @@ export class CreateCatalogDto {
 }
 
 export class UpdateCatalogDto extends PartialType(CreateCatalogDto) {}
+
+export class BarcodeQueryDto {
+  @ApiPropertyOptional({
+    description: 'Цифры — по началу кода, иначе — по названию',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
+  q?: string;
+
+  @ApiPropertyOptional({ enum: ['off', 'user'] })
+  @IsOptional()
+  @IsIn(['off', 'user'])
+  source?: 'off' | 'user';
+
+  @ApiPropertyOptional({ default: 0 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  offset = 0;
+
+  @ApiPropertyOptional({ default: 50 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(200)
+  limit = 50;
+}
+
+/** Правка записи штрихкода: состав на 100 г, название, порция. */
+export class UpdateBarcodeDto {
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @Length(1, 120)
+  name?: string;
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  @Max(950)
+  kcal?: number;
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  @Max(100)
+  protein?: number;
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  @Max(100)
+  fat?: number;
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  @Max(100)
+  carbs?: number;
+
+  @ApiPropertyOptional({
+    nullable: true,
+    description: 'Вес порции/упаковки, г; null — убрать',
+  })
+  @IsOptional()
+  @ValidateIf((_, v) => v !== null)
+  @IsInt()
+  @Min(1)
+  @Max(5000)
+  portion?: number | null;
+}

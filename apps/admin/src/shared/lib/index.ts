@@ -8,4 +8,4 @@ export {
 } from './date'
 export { plural } from './num'
 export { attempt } from './attempt'
-export { usePagination } from './use-pagination'
+export { PAGE_SIZE, usePagination } from './use-pagination'

@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { BARCODES } from '../shared';
 import { NutritionController } from './controllers/nutrition.controller';
 import { BodyWeight } from './entities/body-weight.entity';
 import { FoodBarcode } from './entities/food-barcode.entity';
@@ -15,7 +16,7 @@ import {
   OpenFoodFactsClient,
 } from './services/open-food-facts';
 
-/** Питание: записи еды, свои продукты, дневная цель, встроенный справочник. */
+/** Питание: записи еды, свои продукты, дневная цель, встроенный справочник, штрихкоды. */
 @Module({
   imports: [
     TypeOrmModule.forFeature([
@@ -33,6 +34,8 @@ import {
     BarcodeService,
     BodyWeightService,
     { provide: OPEN_FOOD_FACTS, useClass: OpenFoodFactsClient },
+    { provide: BARCODES, useExisting: BarcodeService },
   ],
+  exports: [BARCODES],
 })
 export class NutritionModule {}

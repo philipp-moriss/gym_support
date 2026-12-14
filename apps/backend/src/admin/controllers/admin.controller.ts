@@ -7,9 +7,12 @@ import {
   Inject,
   Param,
   ParseUUIDPipe,
+  BadRequestException,
+  type PipeTransform,
   Patch,
   Post,
   Put,
+  Query,
   Req,
   UseGuards,
 } from '@nestjs/common';
@@ -18,19 +21,23 @@ import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
 import type { Request } from 'express';
 import {
   AdminOnly,
+  BARCODES,
   EXERCISE_CATALOG,
   PROMPTS,
   type AiSlot,
+  type Barcodes,
   type ExerciseCatalog,
   type Prompts,
 } from '../../shared';
 import {
   AdminLoginDto,
   AssignCoachDto,
+  BarcodeQueryDto,
   CreateAdminDto,
   CreateCatalogDto,
   CreateCoachDto,
   PromptDto,
+  UpdateBarcodeDto,
   UpdateCatalogDto,
   UpdateClientDto,
   UpdateCoachDto,
@@ -38,6 +45,15 @@ import {
 import { AdminRoute, type AdminUser } from '../guards/admin.guard';
 import { AdminPanelService } from '../services/admin-panel.service';
 import { AdminsService } from '../services/admins.service';
+
+/** Штрихкод в пути — 8–14 цифр. */
+class ParseCodePipe implements PipeTransform<string, string> {
+  transform(value: string) {
+    if (!/^\d{8,14}$/.test(value))
+      throw new BadRequestException('Штрихкод — от 8 до 14 цифр');
+    return value;
+  }
+}
 
 @ApiTags('admin')
 @Controller('admin/auth')
@@ -70,6 +86,7 @@ export class AdminController {
     private admins: AdminsService,
     @Inject(PROMPTS) private prompts: Prompts,
     @Inject(EXERCISE_CATALOG) private catalog: ExerciseCatalog,
+    @Inject(BARCODES) private barcodes: Barcodes,
   ) {}
 
   @Get('coaches')
@@ -158,6 +175,28 @@ export class AdminController {
     @Body() dto: UpdateCatalogDto,
   ) {
     return this.catalog.update(id, dto);
+  }
+
+  /** Общая база штрихкодов: поиск по коду или названию, фильтр по источнику. */
+  @Get('barcodes')
+  barcodeList(@Query() query: BarcodeQueryDto) {
+    return this.barcodes.list(query);
+  }
+
+  /** Исправить ошибку в составе, названии или порции. */
+  @Patch('barcodes/:code')
+  updateBarcode(
+    @Param('code', new ParseCodePipe()) code: string,
+    @Body() dto: UpdateBarcodeDto,
+  ) {
+    return this.barcodes.update(code, dto);
+  }
+
+  /** Удалить запись: следующий скан снова спросит Open Food Facts. */
+  @Delete('barcodes/:code')
+  @HttpCode(204)
+  removeBarcode(@Param('code', new ParseCodePipe()) code: string) {
+    return this.barcodes.remove(code);
   }
 
   @Get('ai/stats')

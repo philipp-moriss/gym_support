@@ -142,4 +142,72 @@ describe('barcodes (e2e)', () => {
       .expect(200);
     expect(kept.body.product).toMatchObject({ name: 'Батончик Х', kcal: 380 });
   });
+
+  it('admin lists, fixes and removes barcodes without seeing the author', async () => {
+    const login = await http()
+      .post('/api/admin/auth/login')
+      .send({
+        login: process.env.ADMIN_LOGIN ?? 'admin',
+        password: process.env.ADMIN_PASSWORD ?? 'dev-admin-password',
+      })
+      .expect(200);
+    const admin = {
+      Authorization: `Bearer ${login.body.accessToken as string}`,
+    };
+
+    // Поиск по началу кода; источник — для чипов.
+    const list = await http()
+      .get('/api/admin/barcodes')
+      .query({ q: UNKNOWN, limit: 10 })
+      .set(admin)
+      .expect(200);
+    expect(list.body.total).toBe(1);
+    expect(list.body.counts).toEqual({ all: 1, off: 0, user: 1 });
+    expect(list.body.items[0]).toMatchObject({
+      code: UNKNOWN,
+      name: 'Батончик Х',
+      source: 'user',
+    });
+    expect(list.body.items[0]).not.toHaveProperty('addedBy');
+    const byName = await http()
+      .get('/api/admin/barcodes')
+      .query({ q: 'кока', source: 'off' })
+      .set(admin)
+      .expect(200);
+    expect(byName.body.items.map((b: { code: string }) => b.code)).toContain(
+      COLA,
+    );
+
+    const fixed = await http()
+      .patch(`/api/admin/barcodes/${UNKNOWN}`)
+      .set(admin)
+      .send({ kcal: 390.04, portion: null })
+      .expect(200);
+    expect(fixed.body).toMatchObject({ kcal: 390, portion: null });
+    await http()
+      .patch(`/api/admin/barcodes/${UNKNOWN}`)
+      .set(admin)
+      .send({ protein: 120 })
+      .expect(400);
+
+    await http()
+      .delete(`/api/admin/barcodes/${UNKNOWN}`)
+      .set(admin)
+      .expect(204);
+    await http()
+      .delete(`/api/admin/barcodes/${UNKNOWN}`)
+      .set(admin)
+      .expect(404);
+    await http().delete('/api/admin/barcodes/12ab').set(admin).expect(400);
+
+    // Пользовательский токен к админке не подходит.
+    const user = await http()
+      .post('/api/auth/register')
+      .send({ template: 'empty', acceptPrivacy: true })
+      .expect(201);
+    await http()
+      .get('/api/admin/barcodes')
+      .set({ Authorization: `Bearer ${user.body.accessToken as string}` })
+      .expect(401);
+  });
 });
