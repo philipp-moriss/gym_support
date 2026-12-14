@@ -92,4 +92,8 @@ x-api-key: <AI_AGENT_API_KEY>
 
 Слот `food_photo` вызывается не через ultra-ai, а модулем `food-photo` напрямую в Google Gemini (`generateContent`, ключ `GEMINI_API_KEY`, модель `GEMINI_MODEL`, по умолчанию `gemini-3.5-flash`): платформе нужны картинки. Промпт уходит настоящим `systemInstruction`, фото — `inline_data` (JPEG до 1024 px, сжимает телефон), подсказка человека — отдельной текстовой частью. Ответ — JSON `{ title, items: [{ name, grams, kcal, protein, fat, carbs }], note }`, состав на 100 г. Сервер отбрасывает невозможные числа и пересчитывает ккал по БЖУ, если расходятся больше чем на четверть (`food-photo/services/food-photo-result.ts`). Фото не сохраняется; лимит — `AI_PHOTO_DAILY_LIMIT` (30) в сутки, отдельно от разборов текста.
 
+Слот `product_check` (`POST /api/food-photo/check`) — тот же путь: фото одного или нескольких продуктов и необязательная заметка человека (уходит текстом «Заметка или вопрос человека: …»). Ответ — JSON `{ title, products: [{ name, score: 1–5, verdict, pros: [], cons: [], per100: { kcal, protein, fat, carbs } | null }], best: <индекс> | null, answer, note }`; сервер ограничивает оценку 1–5, отбрасывает продукты без названия или оценки, невозможный состав заменяет на null, `best` оставляет, только если продуктов несколько (`food-photo/services/product-check-result.ts`). Лимит — общий с `food_photo`.
+
+Оба слота — только для аккаунтов с Pro (`accounts.pro`, включает админ), иначе 403.
+
 Тексты промптов по умолчанию лежат в `apps/backend/src/ai/prompts/`. Админ правит их на странице «Промпты» в `apps/admin`; кнопка «Вернуть по умолчанию» возвращает встроенный текст.

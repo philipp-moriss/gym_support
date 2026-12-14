@@ -6,7 +6,9 @@ export const meQuery = () =>
   queryOptions({
     queryKey: ['me'],
     queryFn: () => api.get<Me>('/auth/me'),
-    staleTime: Infinity,
+    // Из кэша — сразу, но не дольше минуты: Pro и имя меняет админ или
+    // тренер, и человек должен увидеть это, просто открыв приложение.
+    staleTime: 60_000,
   })
 
 export const useMe = () => useQuery(meQuery())

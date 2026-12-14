@@ -1,4 +1,5 @@
 import {
+  BadgeQuestionMark,
   ChefHat,
   ChevronLeft,
   ChevronRight,
@@ -20,6 +21,7 @@ import {
   useNutritionGoal,
   type MealKind,
 } from '@/entities/food'
+import { useMe } from '@/entities/session'
 import { FoodAdder, GoalWizard, WeighInPrompt } from '@/features/log-food'
 import { routes, useScopedRoutes } from '@/shared/config'
 import { addDays, formatDay, haptic, todayIso } from '@/shared/lib'
@@ -50,6 +52,8 @@ export function NutritionPage() {
   const date = raw && ISO_DAY.test(raw) && raw <= today ? raw : today
   const scoped = useScopedRoutes()
   const { readOnly } = scoped
+  // Анализы по фото — только с Pro (пока включает админ).
+  const pro = useMe().data?.pro === true
   const day = useFoodDay(date)
   // Прошлый день — для «как вчера» в пустых приёмах.
   const prev = useFoodDay(addDays(date, -1))
@@ -135,6 +139,15 @@ export function NutritionPage() {
         <div className="flex items-center justify-between gap-3">
           <span className="mono-label text-stage-muted">Питание</span>
           <div className="-mr-2 flex">
+            {!readOnly && pro && (
+              <Link
+                to={routes.foodCheck}
+                aria-label="Разбор продукта по фото"
+                className="grid size-10 place-items-center rounded-full text-bone-white transition-colors hover:bg-bone-white/10"
+              >
+                <BadgeQuestionMark className="size-5" />
+              </Link>
+            )}
             {!readOnly && (
               <Link
                 to={routes.foodMine}

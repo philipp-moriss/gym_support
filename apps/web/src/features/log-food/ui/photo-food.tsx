@@ -1,15 +1,16 @@
 import { Camera, Sparkles, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { bju, eaten, sumMacros, type MealKind } from '@/entities/food'
-import { haptic, plural } from '@/shared/lib'
-import { Button, Input } from '@/shared/ui'
-import { useAddFood } from '../model/mutations'
 import {
   compressPhoto,
-  useFoodPhoto,
-  type PhotoFood,
+  haptic,
+  photoPreview,
+  plural,
   type PhotoInput,
-} from '../model/photo'
+} from '@/shared/lib'
+import { Button, Input } from '@/shared/ui'
+import { useAddFood } from '../model/mutations'
+import { useFoodPhoto, type PhotoFood } from '../model/photo'
 import { MealPicker } from './meal-picker'
 
 /** Блюдо в карточке: граммы — строкой, пока их правят. */
@@ -42,7 +43,7 @@ export function PhotoFoodCard({
   const [hint, setHint] = useState('')
   const [meal, setMeal] = useState(initialMeal)
   // Превью — из уже сжатого JPEG: без object URL, который надо отзывать.
-  const preview = input ? `data:${input.mimeType};base64,${input.image}` : null
+  const preview = input ? photoPreview(input) : null
 
   const photoMutate = photo.mutate
   const run = useRef((i: PhotoInput, h?: string) =>

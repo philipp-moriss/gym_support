@@ -1,14 +1,18 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 
+export interface VisionInput {
+  instruction: string;
+  image: string;
+  mimeType: string;
+  hint?: string;
+  /** Как назвать текст человека для модели; по умолчанию «Подсказка человека» */
+  hintLabel?: string;
+}
+
 /** Распознавание еды на фото: инструкция, картинка, подсказка → JSON-объект. */
 export interface FoodVision {
-  analyze(input: {
-    instruction: string;
-    image: string;
-    mimeType: string;
-    hint?: string;
-  }): Promise<Record<string, unknown>>;
+  analyze(input: VisionInput): Promise<Record<string, unknown>>;
 }
 
 export const FOOD_VISION = Symbol('FOOD_VISION');
@@ -21,12 +25,7 @@ const API = 'https://generativelanguage.googleapis.com/v1beta/models';
 const TIMEOUT_MS = 60_000;
 
 /** Тело запроса generateContent: инструкция — system, фото и подсказка — user. */
-export function geminiRequest(input: {
-  instruction: string;
-  image: string;
-  mimeType: string;
-  hint?: string;
-}) {
+export function geminiRequest(input: VisionInput) {
   const hint = input.hint?.trim();
   return {
     systemInstruction: { parts: [{ text: input.instruction }] },
@@ -37,7 +36,7 @@ export function geminiRequest(input: {
           { inline_data: { mime_type: input.mimeType, data: input.image } },
           {
             text: hint
-              ? `Подсказка человека: ${hint}`
+              ? `${input.hintLabel ?? 'Подсказка человека'}: ${hint}`
               : 'Подсказки нет — оцени по фото.',
           },
         ],
@@ -82,7 +81,7 @@ export class GeminiClient implements FoodVision {
 
   constructor(private config: ConfigService) {}
 
-  async analyze(input: Parameters<FoodVision['analyze']>[0]) {
+  async analyze(input: VisionInput) {
     const key = this.config.get<string>('GEMINI_API_KEY')?.trim();
     if (!key) throw new VisionError('GEMINI_API_KEY is not set');
     const model =
@@ -105,7 +104,7 @@ export class GeminiClient implements FoodVision {
       );
     }
     const text = await res.text();
-    this.logger.log(`food_photo: ${res.status} in ${Date.now() - started} ms`);
+    this.logger.log(`gemini: ${res.status} in ${Date.now() - started} ms`);
     if (!res.ok)
       throw new VisionError(
         `Gemini responded ${res.status}: ${text.slice(0, 300)}`,

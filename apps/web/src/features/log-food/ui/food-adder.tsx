@@ -12,6 +12,7 @@ import {
   type MealKind,
   type OwnProduct,
 } from '@/entities/food'
+import { useMe } from '@/entities/session'
 import { cn, haptic } from '@/shared/lib'
 import { Card } from '@/shared/ui'
 import { barcodeOption, useBarcodeLookup } from '../model/barcode'
@@ -36,6 +37,8 @@ const SOURCE_LABEL = {
  */
 export function FoodAdder({ date }: { date: string }) {
   const { data: foods, isError } = useFoods()
+  // Еда по фото — только с Pro (пока включает админ).
+  const pro = useMe().data?.pro === true
   const addFood = useAddFood()
   const inputRef = useRef<HTMLInputElement>(null)
   const [query, setQuery] = useState('')
@@ -268,7 +271,7 @@ export function FoodAdder({ date }: { date: string }) {
               <X className="size-4" />
             </button>
           )}
-          {!query && (
+          {!query && pro && (
             <button
               type="button"
               aria-label="Еда по фото"

@@ -17,12 +17,14 @@ const accountView = ({
   login,
   name,
   disabled,
+  pro,
   createdAt,
 }: AccountRecord) => ({
   id,
   login,
   name,
   disabled,
+  pro,
   createdAt,
 });
 

@@ -1,4 +1,5 @@
 import { normalizeFoodPhoto } from '../services/food-photo-result';
+import { normalizeProductCheck } from '../services/product-check-result';
 import {
   geminiRequest,
   parseGeminiResponse,
@@ -112,5 +113,60 @@ describe('Gemini wire format', () => {
       parseGeminiResponse({ promptFeedback: { blockReason: 'SAFETY' } }),
     ).toThrow(VisionError);
     expect(() => parseGeminiResponse({ candidates: [] })).toThrow(VisionError);
+  });
+});
+
+describe('normalizeProductCheck', () => {
+  it('clamps scores, drops nameless, keeps best only among several', () => {
+    const r = normalizeProductCheck({
+      title: ' Кефир ',
+      products: [
+        { name: 'кефир 1%', score: '4', pros: ['белок'], per100: null },
+      ],
+      best: 0,
+      answer: 'Да',
+    });
+    expect(r).toEqual({
+      title: 'Кефир',
+      products: [
+        {
+          name: 'Кефир 1%',
+          score: 4,
+          verdict: '',
+          pros: ['белок'],
+          cons: [],
+          per100: null,
+        },
+      ],
+      best: null,
+      answer: 'Да',
+      note: '',
+    });
+    const many = normalizeProductCheck({
+      products: [
+        { name: 'A', score: 0 },
+        { score: 3 },
+        { name: 'B', score: 9 },
+      ],
+      best: 1,
+    });
+    expect(many.products.map((p) => p.score)).toEqual([1, 5]);
+    // Лучшим был отброшенный продукт — лучшего нет.
+    expect(many.best).toBeNull();
+    expect(normalizeProductCheck({ products: 'нет' }).products).toEqual([]);
+  });
+
+  it('recomputes kcal from macros when missing', () => {
+    const r = normalizeProductCheck({
+      products: [
+        { name: 'Творог', score: 5, per100: { protein: 18, fat: 5, carbs: 3 } },
+      ],
+    });
+    expect(r.products[0].per100).toEqual({
+      kcal: 129,
+      protein: 18,
+      fat: 5,
+      carbs: 3,
+    });
   });
 });

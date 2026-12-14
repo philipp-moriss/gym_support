@@ -30,6 +30,7 @@ const toRecord = ({
   name,
   disabled,
   aiDailyLimit,
+  pro,
   sessionsVersion,
   codeLookup,
   createdBy,
@@ -42,6 +43,7 @@ const toRecord = ({
   name,
   disabled,
   aiDailyLimit,
+  pro,
   sessionsVersion,
   codeDigits: codeLookup ? 8 : 6,
   createdBy,
@@ -250,6 +252,7 @@ export class AccountsService implements Accounts {
     if (patch.disabled !== undefined) account.disabled = patch.disabled;
     if (patch.aiDailyLimit !== undefined)
       account.aiDailyLimit = patch.aiDailyLimit;
+    if (patch.pro !== undefined) account.pro = patch.pro;
     return toRecord(await this.accounts.save(account));
   }
 

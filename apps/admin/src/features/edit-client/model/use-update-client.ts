@@ -4,6 +4,7 @@ import { api } from '@/shared/api'
 
 export interface ClientPatch {
   disabled?: boolean
+  pro?: boolean
   /** null — убрать имя, останется логин. */
   name?: string | null
 }

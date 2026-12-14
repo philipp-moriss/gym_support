@@ -4,7 +4,11 @@ import { useMemo, useState } from 'react'
 import { clientsQuery, type Client } from '@/entities/client'
 import { coachName, coachesQuery } from '@/entities/coach'
 import { CoachSelect } from '@/features/assign-coach'
-import { ClientNameEdit, ClientStatusToggle } from '@/features/edit-client'
+import {
+  ClientNameEdit,
+  ClientProToggle,
+  ClientStatusToggle,
+} from '@/features/edit-client'
 import { ResetCodeButton } from '@/features/reset-code'
 import { errorText } from '@/shared/api'
 import { formatDay, plural } from '@/shared/lib'
@@ -53,6 +57,11 @@ const columns: Column<Client>[] = [
     key: 'status',
     header: 'Статус',
     cell: (c) => <ClientStatusToggle client={c} />,
+  },
+  {
+    key: 'pro',
+    header: 'Pro',
+    cell: (c) => <ClientProToggle client={c} />,
   },
   {
     key: 'code',

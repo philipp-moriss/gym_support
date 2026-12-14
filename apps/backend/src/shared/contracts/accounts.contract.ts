@@ -15,6 +15,8 @@ export interface AccountRecord {
   disabled: boolean;
   /** Анализов ИИ в день (для тренера); null — значение по умолчанию. */
   aiDailyLimit: number | null;
+  /** Pro: анализы по фото. Пока включает админ, потом — подписка. */
+  pro: boolean;
   /** Растёт при смене кода: токены со старой версией перестают работать. */
   sessionsVersion: number;
   /** 8 — можно входить одним кодом, 6 — старый код, нужен логин. */
@@ -40,6 +42,7 @@ export interface AccountPatch {
   name?: string | null;
   disabled?: boolean;
   aiDailyLimit?: number | null;
+  pro?: boolean;
 }
 
 export const ACCOUNTS = Symbol('ACCOUNTS');

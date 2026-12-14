@@ -118,7 +118,7 @@ describe('client code reset (e2e)', () => {
       .post(`/api/admin/clients/${self.body.user.id}/code`)
       .set(bearer(coach.admin))
       .expect(200);
-    await http()
+    const login = await http()
       .post('/api/auth/login/code')
       .send({ code: byAdmin.body.code })
       .expect(200);
@@ -127,5 +127,24 @@ describe('client code reset (e2e)', () => {
       .post(`/api/admin/clients/${coach.id}/code`)
       .set(bearer(coach.admin))
       .expect(404);
+
+    // Pro включает админ; клиент видит его в /auth/me.
+    const me = () =>
+      http()
+        .get('/api/auth/me')
+        .set(bearer(login.body.accessToken as string));
+    expect((await me().expect(200)).body.pro).toBe(false);
+    const patched = await http()
+      .patch(`/api/admin/clients/${self.body.user.id}`)
+      .set(bearer(coach.admin))
+      .send({ pro: true })
+      .expect(200);
+    expect(patched.body.pro).toBe(true);
+    expect((await me().expect(200)).body.pro).toBe(true);
+    await http()
+      .patch(`/api/admin/clients/${self.body.user.id}`)
+      .set(bearer(coach.token))
+      .send({ pro: true })
+      .expect(401);
   });
 });

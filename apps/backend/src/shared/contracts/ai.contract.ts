@@ -5,6 +5,7 @@ export const AI_SLOTS = [
   'program_import',
   'journal_import',
   'food_photo',
+  'product_check',
 ] as const;
 export type AiSlot = (typeof AI_SLOTS)[number];
 

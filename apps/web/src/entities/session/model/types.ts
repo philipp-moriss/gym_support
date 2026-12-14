@@ -16,6 +16,8 @@ export interface Me {
    * согласие; undefined — ответ старого сервера или кэш до обновления.
    */
   privacyAccepted?: boolean
+  /** Pro: анализы по фото (еда, разбор продукта). Пока включает админ. */
+  pro?: boolean
   createdAt: string
 }
 

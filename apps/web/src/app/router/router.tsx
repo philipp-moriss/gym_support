@@ -11,6 +11,7 @@ import {
   NutritionAwardsPage,
   NutritionHistoryPage,
   NutritionPage,
+  ProductCheckPage,
   WeightPage,
 } from '@/pages/nutrition'
 import {
@@ -50,6 +51,7 @@ export const router = createBrowserRouter([
           { path: routes.foodHistory, element: <NutritionHistoryPage /> },
           { path: routes.foodAwards, element: <NutritionAwardsPage /> },
           { path: routes.foodMine, element: <MyFoodsPage /> },
+          { path: routes.foodCheck, element: <ProductCheckPage /> },
           // Старые адреса вкладок.
           {
             path: '/journal',

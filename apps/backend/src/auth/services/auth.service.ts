@@ -32,6 +32,7 @@ export const toMe = ({
   name,
   codeDigits,
   privacyAcceptedAt,
+  pro,
   createdAt,
 }: AccountRecord) => ({
   id,
@@ -41,6 +42,8 @@ export const toMe = ({
   codeDigits,
   /** false — показать политику и попросить согласие (старые и заведённые тренером). */
   privacyAccepted: privacyAcceptedAt != null,
+  /** Pro: анализы по фото — без него клиент их не показывает. */
+  pro,
   createdAt,
 });
 

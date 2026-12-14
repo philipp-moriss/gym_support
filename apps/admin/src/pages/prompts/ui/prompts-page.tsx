@@ -11,6 +11,7 @@ const ORDER = [
   'program_import',
   'journal_import',
   'food_photo',
+  'product_check',
 ]
 
 export function PromptsPage() {
@@ -40,8 +41,9 @@ export function PromptsPage() {
               программы».
             </p>
             <p>
-              «Еда по фото» — исключение: уходит в Google Gemini как system
-              instruction, фото и подсказка человека — отдельно.
+              «Еда по фото» и «Разбор продукта по фото» — исключение: уходят в
+              Google Gemini как system instruction, фото и подсказка человека —
+              отдельно.
             </p>
           </div>
         }

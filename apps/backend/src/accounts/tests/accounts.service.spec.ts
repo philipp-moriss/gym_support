@@ -69,6 +69,7 @@ const makeAccount = async (): Promise<Account> => ({
   name: null,
   disabled: false,
   aiDailyLimit: null,
+  pro: false,
   createdBy: null,
   privacyAcceptedAt: null,
   createdAt: new Date(),

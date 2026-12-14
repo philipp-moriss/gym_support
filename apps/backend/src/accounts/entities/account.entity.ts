@@ -43,6 +43,10 @@ export class Account extends BaseEntity {
   @Column({ type: 'int', nullable: true })
   aiDailyLimit: number | null;
 
+  /** Pro: анализы по фото (еда, разбор продукта). Пока включает админ. */
+  @Column({ type: 'boolean', default: false })
+  pro: boolean;
+
   /** Тренер, который завёл аккаунт; только он (и админ) может выдать новый код. */
   @ForeignKey('accounts', {
     name: 'FK_accounts_created_by',

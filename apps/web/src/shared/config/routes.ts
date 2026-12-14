@@ -16,6 +16,8 @@ export const routes = {
   foodAwards: '/food/awards',
   /** Свои блюда и продукты: только у клиента, тренеру не нужно. */
   foodMine: '/food/mine',
+  /** Разбор продукта по фото (Pro). */
+  foodCheck: '/food/check',
   /** «Питание» сразу с мастером цели (анкета параметров). */
   foodSetup: '/food?setup=1',
   foodDay: (date: string) => `/food?date=${date}`,

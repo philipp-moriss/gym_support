@@ -58,6 +58,10 @@ export class AssignCoachDto {
 
 export class UpdateClientDto {
   @ApiPropertyOptional() @IsOptional() @IsBoolean() disabled?: boolean;
+  @ApiPropertyOptional({ description: 'Pro: анализы по фото' })
+  @IsOptional()
+  @IsBoolean()
+  pro?: boolean;
   @ApiPropertyOptional({ nullable: true })
   @IsOptional()
   @ValidateIf((_, v) => v !== null)
