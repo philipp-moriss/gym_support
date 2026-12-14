@@ -1,7 +1,7 @@
 import { Camera, Check, TriangleAlert } from 'lucide-react'
 import { useRef, useState, type ReactNode } from 'react'
 import { cn, compressPhoto, haptic } from '@/shared/lib'
-import { Spinner } from '@/shared/ui'
+import { HapticOverlay, Spinner } from '@/shared/ui'
 import { useNutritionLabel, type NutritionLabel } from '../model/label'
 
 const lowerFirst = (t: string) => t.charAt(0).toLowerCase() + t.slice(1)
@@ -98,7 +98,7 @@ export function LabelPhoto({
               onClick={shoot}
               aria-label="Сфоткать таблицу КБЖУ"
               className={cn(
-                'inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border-2 px-3 text-sm font-bold transition-colors',
+                'relative inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border-2 px-3 text-sm font-bold transition-colors',
                 read
                   ? 'border-input hover:border-ink'
                   : 'border-ink bg-accent text-ink',
@@ -106,6 +106,7 @@ export function LabelPhoto({
             >
               <Camera className="size-4" />
               {read || problem ? 'Ещё раз' : 'Скан таблицы'}
+              <HapticOverlay />
             </button>
           )
         )}

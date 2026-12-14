@@ -148,9 +148,9 @@ function RepeatSheet({
 
       <Button
         variant="ink"
+        haptic="success"
         disabled={!chosen.length}
         onClick={() => {
-          haptic('success')
           for (const e of chosen)
             add({
               date,

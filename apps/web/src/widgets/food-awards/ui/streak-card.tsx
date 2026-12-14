@@ -9,7 +9,7 @@ import {
   weekdayShort,
 } from '@/shared/lib'
 import { Card } from '@/shared/ui'
-import { AppleBuddy, type BuddyMood } from './apple-buddy'
+import { AppleBuddy } from './apple-buddy'
 
 /**
  * Серия записей еды: крупное число, неделя кружками и талисман, который
@@ -45,8 +45,6 @@ export function StreakCard({
             : 'missed',
     } as const
   })
-  const mood: BuddyMood =
-    streak === 0 ? 'sleepy' : streak >= 7 ? 'proud' : 'happy'
   const record = streak > 0 && streak >= best && best > 1
 
   const message = readOnly
@@ -83,8 +81,9 @@ export function StreakCard({
           </span>
         </div>
         <AppleBuddy
-          mood={mood}
+          lit={streak > 0}
           flame={streak >= 3}
+          big={streak >= 7}
           className="-mt-1 -mr-2 size-32 shrink-0"
         />
       </div>

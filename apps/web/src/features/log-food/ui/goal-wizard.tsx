@@ -366,6 +366,7 @@ function ResultStep({
       )}
       <Button
         className="w-full"
+        haptic="success"
         disabled={!ok || save.isPending}
         onClick={() =>
           save.mutate(

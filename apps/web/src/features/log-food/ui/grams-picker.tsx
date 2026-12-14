@@ -44,7 +44,6 @@ export function GramsPicker({
   ]
   const add = () => {
     if (!ok) return
-    haptic()
     onAdd(grams, meal)
   }
 
@@ -127,7 +126,7 @@ export function GramsPicker({
 
       <MealPicker value={meal} onChange={setMeal} />
 
-      <Button variant="ink" disabled={!ok} onClick={add}>
+      <Button variant="ink" haptic="success" disabled={!ok} onClick={add}>
         Добавить
         {ok && (
           <span className="font-mono font-normal opacity-80 tabular-nums">

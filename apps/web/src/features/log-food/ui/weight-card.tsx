@@ -120,6 +120,7 @@ export function WeightCard({
       {!adding && !readOnly && (
         <Button
           variant="ink"
+          haptic
           className="w-full"
           onClick={() => setAdding(true)}
         >

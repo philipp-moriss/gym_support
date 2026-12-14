@@ -269,7 +269,6 @@ export function PhotoFoodCard({
 
   function addAll() {
     if (!valid.length) return
-    haptic()
     for (const r of valid)
       addFood.mutate({
         date,
@@ -566,7 +565,11 @@ export function PhotoFoodCard({
       {/* Главное действие — на месте нижнего меню: ничего не перекрывает. */}
       <BottomAction>
         {result ? (
-          <BottomActionButton disabled={!valid.length} onClick={addAll}>
+          <BottomActionButton
+            haptic="success"
+            disabled={!valid.length}
+            onClick={addAll}
+          >
             Добавить в дневник
             {valid.length > 0 && (
               <span className="font-mono font-normal opacity-70 tabular-nums">

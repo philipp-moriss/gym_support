@@ -1,5 +1,6 @@
 import type { ComponentProps } from 'react'
-import { cn } from '@/shared/lib'
+import { cn, haptic as vibrate } from '@/shared/lib'
+import { HapticOverlay } from './haptic-overlay'
 
 /**
  * Pill-кнопки как в FAS. Жёлтый — только контур, не заливка.
@@ -24,6 +25,11 @@ const sizes = {
 export type ButtonProps = ComponentProps<'button'> & {
   variant?: keyof typeof variants
   size?: keyof typeof sizes
+  /**
+   * Тактильный отклик — только для важных действий (записать еду, сохранить):
+   * вибрация на Android, системный «тик» на iPhone. `success` — длиннее.
+   */
+  haptic?: boolean | 'success'
 }
 
 export function Button({
@@ -31,18 +37,29 @@ export function Button({
   variant = 'default',
   size = 'default',
   type = 'button',
+  haptic,
+  onClick,
+  children,
   ...props
 }: ButtonProps) {
   return (
     <button
       type={type}
+      onClick={(e) => {
+        if (haptic) vibrate(haptic === 'success' ? 'success' : 'tap')
+        onClick?.(e)
+      }}
       className={cn(
         'inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full font-bold tracking-[0.04em] whitespace-nowrap outline-none transition-[transform,background-color,color,opacity] duration-200 hover:-translate-y-0.5 focus-visible:ring-[3px] focus-visible:ring-ring active:translate-y-0 active:scale-[0.96] disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4',
         variants[variant],
         sizes[size],
+        haptic && 'relative',
         className,
       )}
       {...props}
-    />
+    >
+      {children}
+      {haptic && <HapticOverlay disabled={props.disabled} />}
+    </button>
   )
 }

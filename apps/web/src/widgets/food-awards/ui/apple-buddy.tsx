@@ -1,19 +1,22 @@
 import { cn } from '@/shared/lib'
 
-/** Настроение по серии: спит без серии, улыбается, с недели — в короне. */
-export type BuddyMood = 'sleepy' | 'happy' | 'proud'
-
 /**
- * Бумажное яблоко — талисман «Питания»: плоские вырезки палитры с чернильным
- * контуром, без теней. Рядом с серией от трёх дней — огонёк из бумажек.
+ * Бумажное яблоко — знак серии «Питания»: плоская вырезка палитры
+ * с чернильным контуром, без лица и теней. Без серии — бледное,
+ * с серии от трёх дней рядом горит бумажный огонёк, с недели — побольше.
  */
 export function AppleBuddy({
-  mood,
+  lit,
   flame,
+  big,
   className,
 }: {
-  mood: BuddyMood
+  /** Серия идёт: яблоко в цвете */
+  lit: boolean
+  /** Огонёк рядом */
   flame: boolean
+  /** Неделя и больше: огонёк крупнее */
+  big?: boolean
   className?: string
 }) {
   const ink = 'var(--ink-black)'
@@ -21,13 +24,12 @@ export function AppleBuddy({
     <svg
       viewBox="0 0 140 140"
       aria-hidden
-      className={cn('buddy-bob overflow-visible', className)}
+      className={cn(lit && 'buddy-bob', 'overflow-visible', className)}
     >
-      {/* Тело: яблоко чуть наклонено, как вырезка из бумаги. */}
-      <g transform="rotate(-4 66 78)">
+      <g transform="rotate(-4 66 78)" opacity={lit ? 1 : 0.45}>
         <path
           d="M66 36 C50 26 22 30 18 62 C14 96 40 124 58 122 C62 121 64 119 66 119 C68 119 70 121 74 122 C92 124 118 96 114 62 C110 30 82 26 66 36 Z"
-          fill="var(--bubblegum-pink)"
+          fill={lit ? 'var(--firecracker-red)' : 'var(--muted)'}
           stroke={ink}
           strokeWidth="3.5"
           strokeLinejoin="round"
@@ -55,98 +57,31 @@ export function AppleBuddy({
           strokeWidth="3"
           strokeLinejoin="round"
         />
-
-        {/* Лицо. */}
-        {mood === 'sleepy' ? (
-          <g fill="none" stroke={ink} strokeWidth="3.5" strokeLinecap="round">
-            <path d="M46 76 Q52 80 58 76" />
-            <path d="M74 76 Q80 80 86 76" />
-            <path d="M62 94 Q66 92 70 94" />
-          </g>
-        ) : (
-          <g>
-            <circle cx="52" cy="74" r="5" fill={ink} />
-            <circle cx="80" cy="74" r="5" fill={ink} />
-            <circle cx="54" cy="72" r="1.6" fill="var(--bone-white)" />
-            <circle cx="82" cy="72" r="1.6" fill="var(--bone-white)" />
-            <path
-              d={
-                mood === 'proud'
-                  ? 'M54 88 Q66 102 78 88'
-                  : 'M57 89 Q66 97 75 89'
-              }
-              fill={mood === 'proud' ? ink : 'none'}
-              stroke={ink}
-              strokeWidth="3.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </g>
-        )}
-        {/* Румянец. */}
-        <ellipse
-          cx="42"
-          cy="86"
-          rx="6"
-          ry="3.5"
-          fill="var(--firecracker-red)"
-          opacity="0.35"
-        />
-        <ellipse
-          cx="90"
-          cy="86"
-          rx="6"
-          ry="3.5"
-          fill="var(--firecracker-red)"
-          opacity="0.35"
-        />
-
-        {/* Корона за неделю подряд. */}
-        {mood === 'proud' && (
-          <path
-            d="M44 34 L48 16 L58 28 L66 12 L74 28 L84 16 L88 34 Z"
-            fill="var(--hi-vis-yellow)"
-            stroke={ink}
-            strokeWidth="3"
-            strokeLinejoin="round"
-            transform="translate(-6 -8) rotate(-10 66 24)"
-          />
-        )}
       </g>
 
-      {/* Огонёк серии: три бумажных лепестка. */}
+      {/* Огонёк серии: бумажные лепестки. */}
       {flame && (
-        <g transform="translate(116 92) rotate(8)">
+        <g
+          transform={
+            big
+              ? 'translate(112 80) rotate(8) scale(1.35)'
+              : 'translate(116 92) rotate(8)'
+          }
+        >
           <g className="buddy-flame">
             <path
               d="M0 34 C-16 30 -18 10 -6 -6 C-4 6 2 8 4 0 C14 10 18 30 0 34 Z"
-              fill="var(--firecracker-red)"
+              fill="var(--hi-vis-yellow)"
               stroke={ink}
               strokeWidth="3"
               strokeLinejoin="round"
             />
             <path
               d="M0 32 C-8 28 -8 18 -2 10 C0 18 6 16 6 12 C10 20 8 30 0 32 Z"
-              fill="var(--hi-vis-yellow)"
+              fill="var(--firecracker-red)"
             />
           </g>
         </g>
-      )}
-
-      {/* «Zzz» из бумажек, пока серии нет. */}
-      {mood === 'sleepy' && (
-        <text
-          x="104"
-          y="40"
-          fontSize="20"
-          fontWeight="800"
-          fill="var(--bone-white)"
-          stroke={ink}
-          strokeWidth="1"
-          className="buddy-zzz"
-        >
-          z
-        </text>
       )}
     </svg>
   )

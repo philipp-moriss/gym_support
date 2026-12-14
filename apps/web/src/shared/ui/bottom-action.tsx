@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { cn, useHideNav } from '@/shared/lib'
+import { cn, haptic, useHideNav } from '@/shared/lib'
+import { HapticOverlay } from './haptic-overlay'
 
 /**
  * Панель главного действия вместо нижнего меню: та же чёрная «пилюля»,
@@ -26,6 +27,7 @@ export function BottomActionButton({
   children,
   disabled,
   busy,
+  haptic: tick,
   onClick,
 }: {
   children: ReactNode
@@ -33,18 +35,24 @@ export function BottomActionButton({
   /** Идёт работа: кнопка не нажимается, но и не гаснет */
   busy?: boolean
   onClick: () => void
+  /** Важное действие: вибрация / «тик» на iPhone; `success` — длиннее */
+  haptic?: boolean | 'success'
 }) {
   return (
     <button
       type="button"
       disabled={disabled}
-      onClick={onClick}
+      onClick={() => {
+        if (tick) haptic(tick === 'success' ? 'success' : 'tap')
+        onClick()
+      }}
       className={cn(
-        'flex h-12 min-w-0 flex-1 cursor-pointer [&>svg]:shrink-0 items-center justify-center gap-2 rounded-full bg-accent px-4 font-bold whitespace-nowrap text-accent-foreground transition-[transform,opacity] active:scale-[0.98] disabled:cursor-not-allowed',
+        'relative flex h-12 min-w-0 flex-1 cursor-pointer [&>svg]:shrink-0 items-center justify-center gap-2 rounded-full bg-accent px-4 font-bold whitespace-nowrap text-accent-foreground transition-[transform,opacity] active:scale-[0.98] disabled:cursor-not-allowed',
         !busy && 'disabled:opacity-60',
       )}
     >
       {children}
+      {tick && <HapticOverlay disabled={disabled} />}
     </button>
   )
 }

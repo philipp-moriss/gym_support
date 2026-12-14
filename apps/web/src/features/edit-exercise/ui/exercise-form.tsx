@@ -391,7 +391,7 @@ export function ExerciseForm({
           hint="Альтернатива показывается в карточке основного упражнения кнопкой «Заменить»."
         >
           <select
-            className="h-11 w-full rounded-md border-2 border-input bg-card px-3 text-[16px]"
+            className="h-11 w-full rounded-md border-2 border-input bg-card text-card-foreground px-3 text-[16px]"
             value={v.alternativeOf ?? ''}
             onChange={(e) => set({ alternativeOf: e.target.value || null })}
           >

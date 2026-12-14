@@ -53,7 +53,7 @@ export function MealTimesFields({
                 const min = toMinutes(e.target.value)
                 if (min != null) onChange({ ...value, [m.key]: min })
               }}
-              className="h-11 w-28 rounded-md border-2 border-input bg-card px-2 text-center font-mono text-lg font-bold tabular-nums outline-none focus-visible:border-ink focus-visible:ring-4 focus-visible:ring-ring/20"
+              className="h-11 w-28 rounded-md border-2 border-input bg-card text-card-foreground px-2 text-center font-mono text-lg font-bold tabular-nums outline-none focus-visible:border-ink focus-visible:ring-4 focus-visible:ring-ring/20"
             />
           </span>
         </label>

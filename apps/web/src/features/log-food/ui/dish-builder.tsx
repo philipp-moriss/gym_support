@@ -274,6 +274,7 @@ export function DishBuilder({
       <div className="flex gap-2">
         <Button
           variant="ink"
+          haptic
           className="flex-1"
           disabled={!ok || save.isPending}
           onClick={submit}

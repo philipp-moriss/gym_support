@@ -66,7 +66,7 @@ export function Stepper({
               if (e.key === 'Enter') e.currentTarget.blur()
               if (e.key === 'Escape') setTyping(null)
             }}
-            className="h-10 w-full min-w-0 flex-1 rounded-full bg-card text-center font-mono text-lg font-bold tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-ink"
+            className="h-10 w-full min-w-0 flex-1 rounded-full bg-card text-card-foreground text-center font-mono text-lg font-bold tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-ink"
           />
         ) : (
           <button

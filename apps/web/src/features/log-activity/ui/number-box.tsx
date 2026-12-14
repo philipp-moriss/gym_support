@@ -36,7 +36,7 @@ export function NumberBox({
             : raw.replace(/\D/g, '')
           onChange(clean)
         }}
-        className="h-14 w-full min-w-0 rounded-md border-2 border-input bg-card text-center font-mono text-2xl font-bold tabular-nums outline-none transition-[border-color,box-shadow] placeholder:text-muted-foreground/50 focus-visible:border-ink focus-visible:ring-4 focus-visible:ring-ring/20"
+        className="h-14 w-full min-w-0 rounded-md border-2 border-input bg-card text-card-foreground text-center font-mono text-2xl font-bold tabular-nums outline-none transition-[border-color,box-shadow] placeholder:text-muted-foreground/50 focus-visible:border-ink focus-visible:ring-4 focus-visible:ring-ring/20"
       />
       <span className="mono-label text-muted-foreground">{label}</span>
     </label>

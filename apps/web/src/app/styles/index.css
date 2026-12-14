@@ -8,6 +8,8 @@
  * Палитра продублирована в features/export-xlsx/model/palette.ts для выгрузки в Excel.
  */
 :root {
+  /* Палитра одна: тёмная тема iPhone не должна красить поля ввода. */
+  color-scheme: light;
   --dusk-violet: #8584bd;
   --lilac-shadow: #61609a;
   --hi-vis-yellow: #f4ed36;
@@ -220,9 +222,6 @@
   animation: buddy-bob 2.6s ease-in-out infinite;
   transform-origin: 50% 90%;
 }
-.buddy-zzz {
-  transform-box: fill-box;
-}
 @keyframes buddy-flame {
   50% {
     transform: scale(1.08, 0.92);
@@ -232,22 +231,6 @@
   animation: buddy-flame 0.9s ease-in-out infinite;
   transform-box: fill-box;
   transform-origin: 50% 100%;
-}
-@keyframes buddy-zzz {
-  from {
-    transform: translate(0, 0);
-    opacity: 0;
-  }
-  30% {
-    opacity: 1;
-  }
-  to {
-    transform: translate(8px, -14px);
-    opacity: 0;
-  }
-}
-.buddy-zzz {
-  animation: buddy-zzz 2.4s ease-out infinite;
 }
 
 /* Бумажка «подпрыгивает», когда её отметили. */
@@ -367,8 +350,7 @@
   .scan-line,
   .boop,
   .buddy-bob,
-  .buddy-flame,
-  .buddy-zzz {
+  .buddy-flame {
     transition: none;
     animation: none;
   }
