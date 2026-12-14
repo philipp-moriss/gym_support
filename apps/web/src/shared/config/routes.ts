@@ -18,6 +18,9 @@ export const routes = {
   foodMine: '/food/mine',
   /** Разбор продукта по фото (Pro). */
   foodCheck: '/food/check',
+  /** Еда по фото (Pro): разбор и добавление в дневник за день. */
+  foodPhoto: (date: string) => `/food/photo?date=${date}`,
+  foodPhotoPath: '/food/photo',
   /** «Питание» сразу с мастером цели (анкета параметров). */
   foodSetup: '/food?setup=1',
   foodDay: (date: string) => `/food?date=${date}`,

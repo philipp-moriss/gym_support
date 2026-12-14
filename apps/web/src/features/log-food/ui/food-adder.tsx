@@ -1,5 +1,6 @@
 import { Camera, ChefHat, Plus, ScanBarcode, Search, X } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useNavigate } from 'react-router'
 import {
   bju,
   eaten,
@@ -13,15 +14,16 @@ import {
   type OwnProduct,
 } from '@/entities/food'
 import { useMe } from '@/entities/session'
+import { routes } from '@/shared/config'
 import { cn, haptic } from '@/shared/lib'
 import { Card } from '@/shared/ui'
 import { barcodeOption, useBarcodeLookup } from '../model/barcode'
 import { useAddFood } from '../model/mutations'
+import { setPhotoDraft } from '../model/photo-draft'
 import { BarcodeScanner } from './barcode-scanner'
 import { DishBuilder } from './dish-builder'
 import { GramsPicker } from './grams-picker'
 import { OwnProductForm } from './own-product-form'
-import { PhotoFoodCard } from './photo-food'
 
 const SOURCE_LABEL = {
   recent: 'недавнее',
@@ -71,8 +73,7 @@ export function FoodAdder({ date }: { date: string }) {
     dish?: OwnProduct
     name?: string
   } | null>(null)
-  /** Фото еды на разборе. */
-  const [photo, setPhoto] = useState<File | null>(null)
+  const navigate = useNavigate()
   const photoInput = useRef<HTMLInputElement>(null)
   const takePhoto = () => {
     haptic()
@@ -112,7 +113,6 @@ export function FoodAdder({ date }: { date: string }) {
     setPicked(null)
     setCreating(false)
     setDishEdit(null)
-    setPhoto(null)
     setUnknownCode(null)
     lookup.reset()
     inputRef.current?.blur()
@@ -137,7 +137,8 @@ export function FoodAdder({ date }: { date: string }) {
     reset()
   }
 
-  // Телефон сам предложит камеру или галерею: фото уходит в карточку разбора.
+  // Телефон сам предложит камеру или галерею: фото уходит на экран разбора.
+  // Выбор файла — прямо отсюда: браузер открывает его только по касанию.
   const photoPicker = (
     <input
       ref={photoInput}
@@ -150,27 +151,11 @@ export function FoodAdder({ date }: { date: string }) {
         const file = e.target.files?.[0]
         e.target.value = ''
         if (!file) return
-        setOpen(false)
-        setPickedAt(Date.now())
-        setPhoto(file)
+        setPhotoDraft(file)
+        navigate(routes.foodPhoto(date))
       }}
     />
   )
-
-  if (photo)
-    return (
-      <Card className="rise">
-        {photoPicker}
-        <PhotoFoodCard
-          key={`${photo.name}:${photo.lastModified}:${photo.size}`}
-          date={date}
-          file={photo}
-          meal={pickedMeal}
-          onDone={reset}
-          onRetake={takePhoto}
-        />
-      </Card>
-    )
 
   if (dishEdit)
     return (

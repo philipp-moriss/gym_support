@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react'
+import { useEffect, useSyncExternalStore } from 'react'
 
 /**
  * Прятать ли нижнее меню: оно плавает над клавиатурой и закрывает списки,
@@ -6,7 +6,10 @@ import { useSyncExternalStore } from 'react'
  * как только фокус ушёл — например, клавиатуру закрыли.
  */
 let typing = false
+/** Сколько открытых экранов попросили убрать меню (у них своя панель внизу). */
+let screens = 0
 const listeners = new Set<() => void>()
+const notify = () => listeners.forEach((l) => l())
 
 const isTypingTarget = (el: Element | null) => {
   if (!el) return false
@@ -25,7 +28,7 @@ const syncTyping = () => {
     const next = isTypingTarget(document.activeElement)
     if (next === typing) return
     typing = next
-    listeners.forEach((l) => l())
+    notify()
   }, 0)
 }
 
@@ -44,4 +47,20 @@ function subscribe(listener: () => void) {
   }
 }
 
-export const useNavHidden = () => useSyncExternalStore(subscribe, () => typing)
+export const useNavHidden = () =>
+  useSyncExternalStore(subscribe, () => typing || screens > 0)
+
+/**
+ * Убрать нижнее меню, пока экран открыт: на его месте — своя панель
+ * с главным действием (например, «Разобрать» на экране еды по фото).
+ */
+export function useHideNav() {
+  useEffect(() => {
+    screens++
+    notify()
+    return () => {
+      screens--
+      notify()
+    }
+  }, [])
+}

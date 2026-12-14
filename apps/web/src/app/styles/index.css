@@ -197,6 +197,29 @@
   animation: rise 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
+/* Линия сканирования по фото, пока ИИ разбирает тарелку. */
+@keyframes scan {
+  from {
+    top: 0;
+  }
+  to {
+    top: calc(100% - 4px);
+  }
+}
+.scan-line {
+  animation: scan 1.4s ease-in-out infinite alternate;
+}
+
+/* Бумажка «подпрыгивает», когда её отметили. */
+@keyframes boop {
+  50% {
+    transform: scale(1.06) rotate(-1deg);
+  }
+}
+.boop {
+  animation: boop 260ms ease-out;
+}
+
 /* Конфетти из бумажек палитры при выполнении упражнения. */
 @keyframes confetti {
   0% {
@@ -300,7 +323,9 @@
   .rise,
   .confetti-bit,
   .shake,
-  .progress-fill {
+  .progress-fill,
+  .scan-line,
+  .boop {
     transition: none;
     animation: none;
   }
