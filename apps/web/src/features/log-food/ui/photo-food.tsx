@@ -1,24 +1,39 @@
 import {
   Camera,
+  Check,
+  ChevronDown,
   DropletOff,
   Droplets,
   Flame,
   House,
   CandyOff,
   PenLine,
+  ShoppingBasket,
   Sparkles,
   Store,
   X,
   type LucideIcon,
 } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
-import { eaten, sumMacros, type MealKind } from '@/entities/food'
+import { useQueryClient } from '@tanstack/react-query'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import {
+  eaten,
+  foodOptions,
+  foodsKey,
+  sumMacros,
+  useFoods,
+  type FoodOption,
+  type Foods,
+  type FoodSource,
+  type MealKind,
+} from '@/entities/food'
 import {
   cn,
   compressPhoto,
   haptic,
   photoPreview,
   plural,
+  storage,
   type PhotoInput,
 } from '@/shared/lib'
 import {
@@ -30,10 +45,51 @@ import {
 } from '@/shared/ui'
 import { useAddFood } from '../model/mutations'
 import { useFoodPhoto, type PhotoFood } from '../model/photo'
+import { matchPhotoFood } from '../model/photo-match'
 import { MealPicker } from './meal-picker'
+import { PhotoFoodPick } from './photo-food-pick'
 
-/** Блюдо в карточке: граммы — строкой, пока их правят. */
-type Row = PhotoFood & { gramsText: string }
+/**
+ * Блюдо в карточке: граммы — строкой, пока их правят; `ai` — что сказал ИИ
+ * (к нему можно вернуться); `mine` — откуда взят состав (null — оценка ИИ).
+ */
+type Row = PhotoFood & {
+  gramsText: string
+  ai: PhotoFood
+  mine: FoodSource | null
+}
+
+/**
+ * Строка из ответа ИИ. С «Искать в моих продуктах» похожее своё
+ * подставляется сразу; без — оценка ИИ как есть.
+ */
+function toRow(it: PhotoFood, options: FoodOption[] | null): Row {
+  const row: Row = { ...it, gramsText: String(it.grams), ai: it, mine: null }
+  const match = options && matchPhotoFood(it.name, options)
+  return match ? withOption(row, match.option) : row
+}
+
+/** Ключ: искать ли в своих продуктах — запоминаем выбор. */
+const MINE_KEY = 'gym.photoMine'
+
+/** Назад к оценке ИИ; граммы оставляем — их могли поправить. */
+const toAi = (r: Row): Row => ({
+  ...r,
+  ...r.ai,
+  gramsText: r.gramsText,
+  mine: null,
+})
+
+/** Взять название и состав из своего; граммы — как на фото. */
+const withOption = (r: Row, o: FoodOption): Row => ({
+  ...r,
+  name: o.name,
+  kcal: o.kcal,
+  protein: o.protein,
+  fat: o.fat,
+  carbs: o.carbs,
+  mine: o.source,
+})
 
 /**
  * Частые уточнения: отмечаются тапом и уходят вместе со своим текстом.
@@ -105,6 +161,18 @@ export function PhotoFoodCard({
   onRetake: () => void
 }) {
   const photo = useFoodPhoto()
+  // Свои и недавние продукты: с ними сверяем то, что нашёл ИИ.
+  const { data: foods } = useFoods()
+  const options = useMemo(() => (foods ? foodOptions(foods) : []), [foods])
+  const queryClient = useQueryClient()
+  /** Искать ли блюда с фото среди своих продуктов (запоминаем). */
+  const [mine, setMine] = useState(
+    () => storage.get<boolean>(MINE_KEY) ?? false,
+  )
+  // Для ответа разбора: колбэк живёт в ref и видит выбор на момент запуска.
+  const mineRef = useRef(mine)
+  /** Какая строка открыта на замену */
+  const [picking, setPicking] = useState<number | null>(null)
   const addFood = useAddFood()
   const [input, setInput] = useState<PhotoInput | null>(null)
   const [compressError, setCompressError] = useState(false)
@@ -128,7 +196,11 @@ export function PhotoFoodCard({
       { ...i, ...(h?.trim() && { hint: h.trim() }) },
       {
         onSuccess: (r) => {
-          setRows(r.items.map((it) => ({ ...it, gramsText: String(it.grams) })))
+          // Продукты — из кэша на момент ответа: экран их уже подгрузил.
+          const cached = queryClient.getQueryData<Foods>(foodsKey)
+          const opts = cached ? foodOptions(cached) : []
+          setRows(r.items.map((it) => toRow(it, mineRef.current ? opts : null)))
+          setPicking(null)
           window.scrollTo({ top: 0, behavior: 'smooth' })
         },
       },
@@ -260,6 +332,32 @@ export function PhotoFoodCard({
             aria-label="Частые уточнения"
             className="grid grid-cols-2 gap-2 sm:grid-cols-3"
           >
+            {/* Не уточнение для ИИ, а где искать: среди своих продуктов */}
+            <button
+              type="button"
+              aria-pressed={mine}
+              onClick={() => {
+                haptic()
+                mineRef.current = !mine
+                storage.set(MINE_KEY, !mine)
+                setMine(!mine)
+              }}
+              className={cn(
+                'col-span-2 flex min-h-12 cursor-pointer items-center gap-2 rounded-md border-2 px-3 py-2 text-left text-sm leading-tight font-bold transition-colors sm:col-span-3',
+                mine
+                  ? 'border-ink bg-accent text-ink'
+                  : 'border-input hover:bg-muted',
+              )}
+            >
+              <ShoppingBasket className="size-[18px] shrink-0" />
+              <span className="flex flex-1 flex-col">
+                Искать в моих продуктах
+                <span className="text-xs font-normal opacity-70">
+                  Ветчина, хлеб, сыр — с твоим составом
+                </span>
+              </span>
+              {mine && <Check className="size-5 shrink-0" strokeWidth={3} />}
+            </button>
             {HINTS.map(({ text, icon: Icon }) => {
               const on = chips.includes(text)
               return (
@@ -344,49 +442,68 @@ export function PhotoFoodCard({
                   return (
                     <li
                       key={i}
-                      className="rise flex items-center gap-2"
+                      className="rise flex flex-col gap-2"
                       style={{ animationDelay: `${200 + i * 90}ms` }}
                     >
-                      <span className="flex min-w-0 flex-1 flex-col">
-                        <input
-                          aria-label="Название"
-                          value={r.name}
-                          maxLength={120}
-                          onChange={(e) =>
-                            patchRow(i, { name: e.target.value })
-                          }
-                          className="w-full min-w-0 truncate border-b-2 border-dashed border-input bg-transparent font-bold outline-none focus:border-solid focus:border-ink"
-                        />
-                        <span className="font-mono text-xs text-muted-foreground tabular-nums">
-                          {Math.round(kcal)} ккал
+                      <div className="flex items-center gap-2">
+                        <span className="flex min-w-0 flex-1 flex-col items-start gap-0.5">
+                          {/* Тап — список: как оценил ИИ или из твоих продуктов */}
+                          <button
+                            type="button"
+                            aria-expanded={picking === i}
+                            aria-haspopup="listbox"
+                            onClick={() => {
+                              haptic()
+                              setPicking(picking === i ? null : i)
+                            }}
+                            className="flex max-w-full cursor-pointer items-center gap-1 text-left font-bold"
+                          >
+                            <span className="truncate">{r.name}</span>
+                            <ChevronDown
+                              className={cn(
+                                'size-4 shrink-0 transition-transform',
+                                picking === i && 'rotate-180',
+                              )}
+                              strokeWidth={3}
+                            />
+                          </button>
+                          <span className="font-mono text-xs whitespace-nowrap text-muted-foreground tabular-nums">
+                            {r.mine === null
+                              ? 'ИИ'
+                              : r.mine === 'base'
+                                ? 'справочник'
+                                : 'мой продукт'}{' '}
+                            · {Math.round(kcal)} ккал
+                          </span>
                         </span>
-                      </span>
-                      <label className="flex h-11 w-24 shrink-0 items-center rounded-full border-2 border-input px-3 focus-within:border-ink">
-                        <input
-                          inputMode="numeric"
-                          aria-label={`${r.name}: граммы`}
-                          value={r.gramsText}
-                          maxLength={4}
-                          onFocus={(e) => e.target.select()}
-                          onChange={(e) =>
-                            patchRow(i, {
-                              gramsText: e.target.value.replace(/\D/g, ''),
-                            })
-                          }
-                          className="w-full min-w-0 bg-transparent font-mono text-lg font-bold tabular-nums outline-none"
-                        />
-                        <span className="text-muted-foreground">г</span>
-                      </label>
-                      <button
-                        type="button"
-                        aria-label={`Убрать «${r.name}»`}
-                        onClick={() =>
-                          setRows((cur) => cur.filter((_, j) => j !== i))
-                        }
-                        className="grid size-9 shrink-0 cursor-pointer place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-ink"
-                      >
-                        <X className="size-4" strokeWidth={3} />
-                      </button>
+                        <label className="flex h-11 w-24 shrink-0 items-center rounded-full border-2 border-input px-3 focus-within:border-ink">
+                          <input
+                            inputMode="numeric"
+                            aria-label={`${r.name}: граммы`}
+                            value={r.gramsText}
+                            maxLength={4}
+                            onFocus={(e) => e.target.select()}
+                            onChange={(e) =>
+                              patchRow(i, {
+                                gramsText: e.target.value.replace(/\D/g, ''),
+                              })
+                            }
+                            className="w-full min-w-0 bg-transparent font-mono text-lg font-bold tabular-nums outline-none"
+                          />
+                          <span className="text-muted-foreground">г</span>
+                        </label>
+                        <button
+                          type="button"
+                          aria-label={`Убрать «${r.name}»`}
+                          onClick={() => {
+                            setRows((cur) => cur.filter((_, j) => j !== i))
+                            setPicking(null)
+                          }}
+                          className="grid size-9 shrink-0 cursor-pointer place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-ink"
+                        >
+                          <X className="size-4" strokeWidth={3} />
+                        </button>
+                      </div>
                     </li>
                   )
                 })}
@@ -399,11 +516,28 @@ export function PhotoFoodCard({
               </span>
             )}
             <p className="text-sm text-muted-foreground">
-              {result.note ? `${result.note} ` : ''}Оценка примерная — поправь
-              название и граммы, если знаешь точнее.
+              {result.note ? `${result.note} ` : ''}
+              Тапни блюдо — выберешь из своих продуктов.
             </p>
             <MealPicker value={meal} onChange={setMeal} />
           </Card>
+          {picking !== null && rows[picking] && (
+            <PhotoFoodPick
+              ai={rows[picking].ai}
+              current={rows[picking].name}
+              currentSource={rows[picking].mine}
+              options={options}
+              onClose={() => setPicking(null)}
+              onPick={(o) => {
+                patchRow(picking, withOption(rows[picking], o))
+                setPicking(null)
+              }}
+              onAi={() => {
+                patchRow(picking, toAi(rows[picking]))
+                setPicking(null)
+              }}
+            />
+          )}
 
           {/* Не то? — назад к фото и плиткам, без отдельной формы. */}
           <button

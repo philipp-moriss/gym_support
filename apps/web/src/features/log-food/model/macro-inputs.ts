@@ -42,6 +42,12 @@ export function useMacroInputs(initial?: Macros | null) {
     autoKcal: manualKcal == null,
     set: (key: 'protein' | 'fat' | 'carbs', value: string) =>
       setV((cur) => ({ ...cur, [key]: value })),
+    /** Заполнить всё разом (с этикетки); ккал — как со стартовыми. */
+    fill: (m: Macros) => {
+      setV({ protein: show(m.protein), fat: show(m.fat), carbs: show(m.carbs) })
+      const auto = kcalFromMacros(m.protein, m.fat, m.carbs)
+      setManualKcal(Math.abs(auto - m.kcal) <= 10 ? null : show(m.kcal))
+    },
     /** Пустое поле ккал — снова автоподсчёт. */
     setKcal: (value: string) => setManualKcal(value === '' ? null : value),
     resetKcal: () => setManualKcal(null),

@@ -32,6 +32,29 @@ export class FoodPhotoDto {
   hint?: string;
 }
 
+export class NutritionLabelDto {
+  @ApiProperty({
+    description:
+      'Фото таблицы пищевой ценности — base64 без префикса data:, сжатое клиентом.',
+  })
+  @IsString()
+  @MaxLength(4_000_000)
+  @IsBase64()
+  image: string;
+
+  @ApiProperty({ enum: PHOTO_TYPES })
+  @IsIn(PHOTO_TYPES)
+  mimeType: (typeof PHOTO_TYPES)[number];
+
+  @ApiPropertyOptional({
+    description: 'Название, если уже известно (из Open Food Facts или формы)',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  name?: string;
+}
+
 export class ProductCheckDto {
   @ApiProperty({
     description:

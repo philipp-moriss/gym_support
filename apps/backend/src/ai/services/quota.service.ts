@@ -10,10 +10,14 @@ const DAY_MS = 86_400_000;
 /** Разборы текста (программа, дневник) — общий лимит на человека в сутки. */
 const TEXT_SLOTS: AiSlot[] = ['program_import', 'journal_import'];
 /**
- * Фото (еда и разбор продукта) — отдельно и общим счётом: их делают каждый
+ * Фото (еда, разбор продукта, этикетка) — отдельно и общим счётом: их делают каждый
  * день, по нескольку раз, и стоят они одинаково.
  */
-const PHOTO_SLOTS: AiSlot[] = ['food_photo', 'product_check'];
+const PHOTO_SLOTS: AiSlot[] = [
+  'food_photo',
+  'product_check',
+  'nutrition_label',
+];
 
 @Injectable()
 export class QuotaService implements AiQuota {

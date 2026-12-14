@@ -14,9 +14,17 @@ import {
   type AiQuota,
   type Prompts,
 } from '../../shared';
-import type { FoodPhotoDto, ProductCheckDto } from '../dto/food-photo.dto';
+import type {
+  FoodPhotoDto,
+  NutritionLabelDto,
+  ProductCheckDto,
+} from '../dto/food-photo.dto';
 import { normalizeFoodPhoto, type FoodPhotoResult } from './food-photo-result';
 import { FOOD_VISION, type FoodVision } from './gemini.client';
+import {
+  normalizeNutritionLabel,
+  type NutritionLabelResult,
+} from './nutrition-label-result';
 import {
   normalizeProductCheck,
   type ProductCheckResult,
@@ -109,6 +117,42 @@ export class FoodPhotoService {
       ...run,
       status: 'ok',
       items: result.products.length,
+    });
+    return { ...result, left };
+  }
+
+  /**
+   * Таблица КБЖУ с этикетки на любом языке → состав на 100 г. Для своего
+   * продукта или штрихкода, которого нет в базе; лимит — общий с фото еды.
+   */
+  async label(
+    userId: string,
+    dto: NutritionLabelDto,
+  ): Promise<NutritionLabelResult & { left: number }> {
+    await this.assertPro(userId);
+    const { left } = await this.quota.assertFoodPhoto(userId);
+    const run = { userId, actorId: userId, slot: 'nutrition_label' as const };
+    let result: NutritionLabelResult;
+    try {
+      const reply = await this.vision.analyze({
+        instruction: await this.prompts.resolve('nutrition_label'),
+        image: dto.image,
+        mimeType: dto.mimeType,
+        hint: dto.name,
+        hintLabel: 'Название продукта',
+      });
+      result = normalizeNutritionLabel(reply);
+    } catch (e) {
+      const message = e instanceof Error ? e.message : String(e);
+      await this.quota.record({ ...run, status: 'failed', error: message });
+      if (e instanceof HttpException) throw e;
+      this.logger.warn(`nutrition_label failed: ${message}`);
+      throw new ServiceUnavailableException(FAILED);
+    }
+    await this.quota.record({
+      ...run,
+      status: 'ok',
+      items: result.per100 ? 1 : 0,
     });
     return { ...result, left };
   }

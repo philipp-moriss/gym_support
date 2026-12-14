@@ -1,6 +1,7 @@
 import type { AiSlot } from '../../shared';
 import { foodPhotoPrompt } from './food-photo.prompt';
 import { productCheckPrompt } from './product-check.prompt';
+import { nutritionLabelPrompt } from './nutrition-label.prompt';
 import { journalAnalysisPrompt } from './journal-analysis.prompt';
 import { journalImportPrompt } from './journal-import.prompt';
 import { programImportPrompt } from './program-import.prompt';
@@ -32,5 +33,9 @@ export const DEFAULT_PROMPTS: Record<AiSlot, { title: string; text: string }> =
     product_check: {
       title: 'Разбор продукта по фото (Gemini)',
       text: productCheckPrompt,
+    },
+    nutrition_label: {
+      title: 'КБЖУ с этикетки (Gemini)',
+      text: nutritionLabelPrompt,
     },
   };

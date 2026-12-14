@@ -38,7 +38,8 @@ export function useBarcodeLookup() {
 /** Состав с этикетки для неизвестного кода: пополняет общую базу. */
 export function useAddBarcode() {
   return useMutation({
-    mutationFn: (p: Macros & { code: string; name: string }) =>
-      api.post<{ product: BarcodeProduct }>('/nutrition/barcode', p),
+    mutationFn: (
+      p: Macros & { code: string; name: string; portion?: number },
+    ) => api.post<{ product: BarcodeProduct }>('/nutrition/barcode', p),
   })
 }

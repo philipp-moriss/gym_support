@@ -1,7 +1,11 @@
 import { Body, Controller, HttpCode, Post } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { CurrentUser, type AuthUser } from '../../shared';
-import { FoodPhotoDto, ProductCheckDto } from '../dto/food-photo.dto';
+import {
+  FoodPhotoDto,
+  NutritionLabelDto,
+  ProductCheckDto,
+} from '../dto/food-photo.dto';
 import { FoodPhotoService } from '../services/food-photo.service';
 
 @ApiTags('food-photo')
@@ -29,5 +33,16 @@ export class FoodPhotoController {
   @HttpCode(200)
   check(@CurrentUser() user: AuthUser, @Body() dto: ProductCheckDto) {
     return this.photos.check(user.id, dto);
+  }
+
+  /**
+   * Фото таблицы КБЖУ (любой язык) → `{ name, per100, basis, portion, read, note, left }`:
+   * состав пересчитан на 100 г. Для своего продукта или штрихкода, которого нет в базе; ничего не
+   * сохраняет — продукт сохраняет клиент после проверки. Лимит общий с фото еды.
+   */
+  @Post('label')
+  @HttpCode(200)
+  label(@CurrentUser() user: AuthUser, @Body() dto: NutritionLabelDto) {
+    return this.photos.label(user.id, dto);
   }
 }

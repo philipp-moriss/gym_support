@@ -1,5 +1,6 @@
 import { normalizeFoodPhoto } from '../services/food-photo-result';
 import { normalizeProductCheck } from '../services/product-check-result';
+import { normalizeNutritionLabel } from '../services/nutrition-label-result';
 import {
   geminiRequest,
   parseGeminiResponse,
@@ -168,5 +169,76 @@ describe('normalizeProductCheck', () => {
       fat: 5,
       carbs: 3,
     });
+  });
+});
+
+describe('normalizeNutritionLabel', () => {
+  it('converts per-serving numbers to per 100 g', () => {
+    const r = normalizeNutritionLabel({
+      name: 'бánh quy',
+      basis: 30,
+      basisUnit: 'g',
+      kcal: 150,
+      protein: 2.1,
+      fat: 7.5,
+      carbs: 18.6,
+      package: '300',
+      read: ['Chất đạm 2,1 g → белки 2,1 г', ''],
+    });
+    expect(r.per100).toEqual({ kcal: 500, protein: 7, fat: 25, carbs: 62 });
+    expect(r.basis).toBe(30);
+    // Цифры на порцию 30 г — она и есть «1 шт», а не пачка 300 г.
+    expect(r.portion).toBe(30);
+    expect(r.read).toEqual(['Chất đạm 2,1 g → белки 2,1 г']);
+    expect(r.name).toBe('Бánh quy');
+  });
+
+  it('takes the package as portion when there is no serving', () => {
+    const r = normalizeNutritionLabel({
+      basis: 100,
+      basisUnit: 'ml',
+      kcal: 1,
+      protein: 0,
+      fat: 0,
+      carbs: 0,
+      package: 330,
+    });
+    expect(r.portion).toBe(330);
+    expect(
+      normalizeNutritionLabel({ ...r, basis: 100, serving: 250, package: 330 })
+        .portion,
+    ).toBe(250);
+  });
+
+  it('replaces kcal that look like kJ with kcal by macros', () => {
+    // 4·3 + 9·3.5 + 4·4.7 = 62.3, а 263 — это кДж.
+    const r = normalizeNutritionLabel({
+      basis: 100,
+      kcal: 263,
+      protein: 3,
+      fat: 3.5,
+      carbs: 4.7,
+    });
+    expect(r.per100?.kcal).toBe(62);
+  });
+
+  it('returns null when the table was not readable', () => {
+    const r = normalizeNutritionLabel({
+      basis: null,
+      kcal: null,
+      protein: null,
+      fat: null,
+      carbs: null,
+      note: 'Таблица не попала в кадр',
+    });
+    expect(r.per100).toBeNull();
+    expect(r.note).toBe('Таблица не попала в кадр');
+  });
+
+  it('drops impossible numbers', () => {
+    expect(
+      normalizeNutritionLabel({ basis: 100, protein: 60, fat: 40, carbs: 30 })
+        .per100,
+    ).toBeNull();
   });
 });

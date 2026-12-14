@@ -38,7 +38,9 @@ export function GramsPicker({
     ...[20, 50, 100, 200]
       .filter((g) => g !== food.portion)
       .map((g) => ({ grams: g, label: `${g}` })),
-    ...(food.portion ? [{ grams: food.portion, label: 'порция' }] : []),
+    ...(food.portion
+      ? [{ grams: food.portion, label: `порция · ${food.portion} г` }]
+      : []),
   ]
   const add = () => {
     if (!ok) return

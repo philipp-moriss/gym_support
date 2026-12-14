@@ -1,4 +1,4 @@
-/** Анализ дневника и правки программы (тренер), разбор текста (программа, дневник), еда и разбор продукта по фото. */
+/** Анализ дневника и правки программы (тренер), разбор текста (программа, дневник), еда, разбор продукта и КБЖУ с этикетки по фото. */
 export type PromptSlot =
   | 'journal_analysis'
   | 'program_review'
@@ -6,6 +6,7 @@ export type PromptSlot =
   | 'journal_import'
   | 'food_photo'
   | 'product_check'
+  | 'nutrition_label'
 
 export interface PromptInfo {
   slot: PromptSlot

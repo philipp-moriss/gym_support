@@ -12,6 +12,7 @@ const ORDER = [
   'journal_import',
   'food_photo',
   'product_check',
+  'nutrition_label',
 ]
 
 export function PromptsPage() {
