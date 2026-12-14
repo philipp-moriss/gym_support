@@ -6,6 +6,9 @@ import {
 } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
+  ArrayMaxSize,
+  ArrayMinSize,
+  IsArray,
   IsIn,
   IsInt,
   IsNumber,
@@ -55,6 +58,39 @@ export class FoodProductDto {
   @Min(0)
   @Max(100)
   carbs: number;
+}
+
+export class DishIngredientDto extends FoodProductDto {
+  @ApiProperty({ description: 'Сколько положили, г' })
+  @IsInt()
+  @Min(1)
+  @Max(5000)
+  grams: number;
+}
+
+/** Блюдо из ингредиентов: состав на 100 г считает сервер. */
+export class DishDto {
+  @ApiProperty({ example: 'Борщ' })
+  @Length(1, 120)
+  name: string;
+
+  @ApiProperty({ type: [DishIngredientDto] })
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(50)
+  @ValidateNested({ each: true })
+  @Type(() => DishIngredientDto)
+  ingredients: DishIngredientDto[];
+
+  @ApiPropertyOptional({
+    nullable: true,
+    description: 'Вес готового блюда, г; нет — сумма ингредиентов',
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(50_000)
+  cookedGrams?: number | null;
 }
 
 export class CreateFoodEntryDto extends FoodProductDto {

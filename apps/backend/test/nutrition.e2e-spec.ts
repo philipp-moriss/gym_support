@@ -260,4 +260,113 @@ describe('nutrition (e2e)', () => {
       .send({ ...oats, grams: 0 })
       .expect(400);
   });
+
+  it('dishes from ingredients: computed per 100 g, edited, private', async () => {
+    const auth = await client();
+    const rice = {
+      name: 'Рис',
+      grams: 100,
+      kcal: 350,
+      protein: 7,
+      fat: 1,
+      carbs: 78,
+    };
+    const oil = {
+      name: 'Масло',
+      grams: 10,
+      kcal: 900,
+      protein: 0,
+      fat: 100,
+      carbs: 0,
+    };
+
+    const dish = await http()
+      .post('/api/nutrition/dishes')
+      .set(auth)
+      .send({ name: 'Плов', ingredients: [rice, oil], cookedGrams: 300 })
+      .expect(201);
+    expect(dish.body).toMatchObject({
+      name: 'Плов',
+      kcal: 146.7,
+      fat: 3.7,
+      cookedGrams: 300,
+      ingredients: [rice, oil],
+    });
+
+    const foods = await http()
+      .get('/api/nutrition/foods')
+      .set(auth)
+      .expect(200);
+    expect(foods.body.own).toEqual([
+      expect.objectContaining({ id: dish.body.id, name: 'Плов', kcal: 146.7 }),
+    ]);
+
+    // Без веса готового — на сумму ингредиентов.
+    const edited = await http()
+      .put(`/api/nutrition/dishes/${dish.body.id}`)
+      .set(auth)
+      .send({ name: 'Плов', ingredients: [rice, oil], cookedGrams: null })
+      .expect(200);
+    expect(edited.body).toMatchObject({ kcal: 400, cookedGrams: null });
+
+    // Невозможный вес готового, пустой состав, занятое имя.
+    await http()
+      .post('/api/nutrition/dishes')
+      .set(auth)
+      .send({ name: 'Каша', ingredients: [oil], cookedGrams: 5 })
+      .expect(400);
+    await http()
+      .post('/api/nutrition/dishes')
+      .set(auth)
+      .send({ name: 'Каша', ingredients: [] })
+      .expect(400);
+    await http()
+      .post('/api/nutrition/dishes')
+      .set(auth)
+      .send({ name: 'плов', ingredients: [rice] })
+      .expect(409);
+
+    // Обычный продукт блюдом не правится; чужое блюдо — тоже.
+    const plain = await http()
+      .post('/api/nutrition/foods')
+      .set(auth)
+      .send({ name: 'Хлеб', kcal: 250, protein: 8, fat: 2, carbs: 48 })
+      .expect(201);
+    expect(plain.body).toMatchObject({ ingredients: null, cookedGrams: null });
+    // Свой продукт правится; блюдо так не правится, занятое имя — 409.
+    await http()
+      .put(`/api/nutrition/foods/${plain.body.id}`)
+      .set(auth)
+      .send({ name: 'Хлеб ржаной', kcal: 210, protein: 6, fat: 1, carbs: 42 })
+      .expect(200)
+      .expect((r) =>
+        expect(r.body).toMatchObject({ name: 'Хлеб ржаной', kcal: 210 }),
+      );
+    await http()
+      .put(`/api/nutrition/foods/${plain.body.id}`)
+      .set(auth)
+      .send({ name: 'ПЛОВ', kcal: 210, protein: 6, fat: 1, carbs: 42 })
+      .expect(409);
+    await http()
+      .put(`/api/nutrition/foods/${dish.body.id}`)
+      .set(auth)
+      .send({ name: 'Плов', kcal: 100, protein: 1, fat: 1, carbs: 1 })
+      .expect(404);
+    await http()
+      .put(`/api/nutrition/dishes/${plain.body.id}`)
+      .set(auth)
+      .send({ name: 'Хлеб', ingredients: [rice] })
+      .expect(404);
+    const other = await client();
+    await http()
+      .put(`/api/nutrition/dishes/${dish.body.id}`)
+      .set(other)
+      .send({ name: 'Плов', ingredients: [rice] })
+      .expect(404);
+    // Удаление блюда — как своего продукта.
+    await http()
+      .delete(`/api/nutrition/foods/${dish.body.id}`)
+      .set(auth)
+      .expect(204);
+  });
 });

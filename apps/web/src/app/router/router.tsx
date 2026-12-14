@@ -7,6 +7,7 @@ import { JournalPage } from '@/pages/journal'
 import { LoginPage } from '@/pages/login'
 import { PrivacyPage } from '@/pages/privacy'
 import {
+  MyFoodsPage,
   NutritionAwardsPage,
   NutritionHistoryPage,
   NutritionPage,
@@ -48,6 +49,7 @@ export const router = createBrowserRouter([
           { path: routes.food, element: <NutritionPage /> },
           { path: routes.foodHistory, element: <NutritionHistoryPage /> },
           { path: routes.foodAwards, element: <NutritionAwardsPage /> },
+          { path: routes.foodMine, element: <MyFoodsPage /> },
           // Старые адреса вкладок.
           {
             path: '/journal',

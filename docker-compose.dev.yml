@@ -46,6 +46,8 @@ services:
       AI_AGENT_INVOKE_URL: ${AI_AGENT_INVOKE_URL:-}
       AI_AGENT_API_KEY: ${AI_AGENT_API_KEY:-}
       AI_AGENT_IMPORT_AGENT_ID: ${AI_AGENT_IMPORT_AGENT_ID:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-}
     depends_on:
       postgres:
         condition: service_healthy

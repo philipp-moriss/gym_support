@@ -4,6 +4,7 @@ export const AI_SLOTS = [
   'program_review',
   'program_import',
   'journal_import',
+  'food_photo',
 ] as const;
 export type AiSlot = (typeof AI_SLOTS)[number];
 
@@ -30,6 +31,8 @@ export interface PromptInfo {
 export const PROMPTS = Symbol('PROMPTS');
 
 export interface Prompts {
+  /** Действующий текст слота: изменённый в админке или встроенный. */
+  resolve(slot: AiSlot): Promise<string>;
   list(): Promise<PromptInfo[]>;
   update(slot: AiSlot, text: string): Promise<PromptInfo>;
   /** Вернуть встроенный текст. */
@@ -54,5 +57,7 @@ export interface AiQuota {
    * Исчерпан — 429 со сроком до освобождения; иначе — сколько останется.
    */
   assertTextImport(actorId: string): Promise<{ left: number }>;
+  /** Разбор фото еды: свой лимит (AI_PHOTO_DAILY_LIMIT) на человека в сутки. */
+  assertFoodPhoto(actorId: string): Promise<{ left: number }>;
   record(run: AiRunRecord): Promise<void>;
 }

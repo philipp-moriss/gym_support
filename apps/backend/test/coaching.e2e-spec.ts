@@ -284,6 +284,7 @@ describe('coaching flow (e2e)', () => {
       'program_review',
       'program_import',
       'journal_import',
+      'food_photo',
     ]);
   });
 });

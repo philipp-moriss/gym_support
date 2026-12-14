@@ -1,6 +1,10 @@
-/** Анализ дневника и правки программы (тренер), разбор текста (программа, дневник). */
+/** Анализ дневника и правки программы (тренер), разбор текста (программа, дневник), еда по фото. */
 export type PromptSlot =
-  'journal_analysis' | 'program_review' | 'program_import' | 'journal_import'
+  | 'journal_analysis'
+  | 'program_review'
+  | 'program_import'
+  | 'journal_import'
+  | 'food_photo'
 
 export interface PromptInfo {
   slot: PromptSlot

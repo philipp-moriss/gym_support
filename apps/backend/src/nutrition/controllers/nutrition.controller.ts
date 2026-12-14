@@ -19,6 +19,7 @@ import {
   DateParamDto,
   CreateFoodEntryDto,
   DayQueryDto,
+  DishDto,
   FoodProductDto,
   NutritionGoalDto,
   NutritionSettingsDto,
@@ -115,6 +116,31 @@ export class NutritionController {
   @Post('foods')
   addProduct(@CurrentUser() user: AuthUser, @Body() dto: FoodProductDto) {
     return this.nutrition.addProduct(user.id, dto);
+  }
+
+  /** Поправить свой продукт (не блюдо). Прошлые записи не меняются. */
+  @Put('foods/:id')
+  updateProduct(
+    @CurrentUser() user: AuthUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: FoodProductDto,
+  ) {
+    return this.nutrition.updateProduct(user.id, id, dto);
+  }
+
+  /** Блюдо из ингредиентов: сохраняется своим продуктом, состав на 100 г — от сервера. */
+  @Post('dishes')
+  addDish(@CurrentUser() user: AuthUser, @Body() dto: DishDto) {
+    return this.nutrition.addDish(user.id, dto);
+  }
+
+  @Put('dishes/:id')
+  updateDish(
+    @CurrentUser() user: AuthUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: DishDto,
+  ) {
+    return this.nutrition.updateDish(user.id, id, dto);
   }
 
   @Delete('foods/:id')

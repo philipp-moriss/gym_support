@@ -8,8 +8,10 @@ import {
   nutritionGoalKey,
   nutritionSettingsKey,
   pendingFood,
+  type DishIngredient,
   type FoodEntry,
   type FoodEntryInput,
+  type Foods,
   type Macros,
   type MealKind,
   type MealTimes,
@@ -164,5 +166,54 @@ export function useSetMealTimes() {
     onError: (_e, _v, ctx) =>
       queryClient.setQueryData(nutritionSettingsKey, ctx?.prev),
     onSuccess: (r) => queryClient.setQueryData(nutritionSettingsKey, r),
+  })
+}
+
+/** Блюдо из ингредиентов: состав на 100 г считает сервер. */
+export interface DishInput {
+  name: string
+  ingredients: DishIngredient[]
+  cookedGrams: number | null
+}
+
+/** Создать блюдо или, с `id`, поправить его. */
+export function useSaveDish() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, ...dish }: DishInput & { id?: string }) =>
+      id
+        ? api.put<OwnProduct>(`/nutrition/dishes/${id}`, dish)
+        : api.post<OwnProduct>('/nutrition/dishes', dish),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: foodsKey }),
+  })
+}
+
+/** Поправить свой продукт (не блюдо). Прошлые записи не меняются. */
+export function useUpdateProduct() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, ...p }: Macros & { id: string; name: string }) =>
+      api.put<OwnProduct>(`/nutrition/foods/${id}`, p),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: foodsKey }),
+  })
+}
+
+/** Удалить свой продукт или блюдо: из списка сразу, при ошибке — назад. */
+export function useDeleteOwnFood() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => api.delete(`/nutrition/foods/${id}`),
+    onMutate: async (id) => {
+      await queryClient.cancelQueries({ queryKey: foodsKey })
+      const prev = queryClient.getQueryData<Foods>(foodsKey)
+      if (prev)
+        queryClient.setQueryData<Foods>(foodsKey, {
+          ...prev,
+          own: prev.own.filter((p) => p.id !== id),
+        })
+      return { prev }
+    },
+    onError: (_e, _id, ctx) => queryClient.setQueryData(foodsKey, ctx?.prev),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: foodsKey }),
   })
 }

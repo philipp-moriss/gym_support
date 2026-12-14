@@ -1,8 +1,8 @@
 import { useState } from 'react'
-import type { FoodOption } from '@/entities/food'
+import type { FoodOption, OwnProduct } from '@/entities/food'
 import { Button, Field, Input } from '@/shared/ui'
 import { barcodeOption, useAddBarcode } from '../model/barcode'
-import { useAddProduct } from '../model/mutations'
+import { useAddProduct, useUpdateProduct } from '../model/mutations'
 import { useMacroInputs } from '../model/macro-inputs'
 import { MacroFields } from './macro-fields'
 
@@ -10,24 +10,27 @@ import { MacroFields } from './macro-fields'
  * «Добавить свой»: название и состав на 100 г с этикетки. Продукт
  * сохраняется в «свои» и дальше ищется как остальные. С `barcode` — продукт
  * по неизвестному штрихкоду: пополняет общую базу, следующий скан найдёт его
- * у всех.
+ * у всех. С `product` — правка своего продукта («Моё»).
  */
 export function OwnProductForm({
-  initialName,
+  initialName = '',
   barcode,
+  product,
   onSaved,
   onCancel,
 }: {
-  initialName: string
+  initialName?: string
   barcode?: string
+  product?: OwnProduct
   onSaved: (food: FoodOption) => void
   onCancel: () => void
 }) {
   const own = useAddProduct()
+  const update = useUpdateProduct()
   const byCode = useAddBarcode()
-  const add = barcode ? byCode : own
-  const [name, setName] = useState(initialName.trim())
-  const m = useMacroInputs()
+  const add = barcode ? byCode : product ? update : own
+  const [name, setName] = useState(product?.name ?? initialName.trim())
+  const m = useMacroInputs(product)
   const nums = m.values
   const ok =
     name.trim().length > 0 &&
@@ -45,11 +48,21 @@ export function OwnProductForm({
         { code: barcode, name: name.trim(), ...nums },
         { onSuccess: ({ product }) => onSaved(barcodeOption(product)) },
       )
+    const toOption = (p: OwnProduct): FoodOption => ({
+      ...p,
+      source: 'own',
+      grams: null,
+      portion: null,
+    })
+    if (product)
+      return update.mutate(
+        { id: product.id, name: name.trim(), ...nums },
+        { onSuccess: (p) => onSaved(toOption(p)) },
+      )
     own.mutate(
       { name: name.trim(), ...nums },
       {
-        onSuccess: (p) =>
-          onSaved({ ...p, source: 'own', grams: null, portion: null }),
+        onSuccess: (p) => onSaved(toOption(p)),
       },
     )
   }
@@ -58,7 +71,7 @@ export function OwnProductForm({
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
         <span className="text-lg font-bold">
-          {barcode ? 'Новый продукт' : 'Свой продукт'}
+          {barcode ? 'Новый продукт' : product ? 'Продукт' : 'Свой продукт'}
         </span>
         {barcode && (
           <span className="text-sm text-muted-foreground">
@@ -88,7 +101,7 @@ export function OwnProductForm({
           disabled={!ok || add.isPending}
           onClick={save}
         >
-          Дальше: граммы
+          {product ? 'Сохранить' : 'Дальше: граммы'}
         </Button>
         <Button variant="ghost" onClick={onCancel}>
           Отмена

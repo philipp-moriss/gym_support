@@ -1,3 +1,4 @@
+export { MyFoodsPage } from './ui/my-foods-page'
 export { NutritionAwardsPage } from './ui/nutrition-awards-page'
 export { NutritionHistoryPage } from './ui/nutrition-history-page'
 export { NutritionPage } from './ui/nutrition-page'

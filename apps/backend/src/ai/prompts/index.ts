@@ -1,4 +1,5 @@
 import type { AiSlot } from '../../shared';
+import { foodPhotoPrompt } from './food-photo.prompt';
 import { journalAnalysisPrompt } from './journal-analysis.prompt';
 import { journalImportPrompt } from './journal-import.prompt';
 import { programImportPrompt } from './program-import.prompt';
@@ -22,5 +23,9 @@ export const DEFAULT_PROMPTS: Record<AiSlot, { title: string; text: string }> =
     journal_import: {
       title: 'Дневник из текста',
       text: journalImportPrompt,
+    },
+    food_photo: {
+      title: 'Еда по фото (Gemini)',
+      text: foodPhotoPrompt,
     },
   };

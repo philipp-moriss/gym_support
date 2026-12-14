@@ -10,6 +10,7 @@ const ORDER = [
   'program_review',
   'program_import',
   'journal_import',
+  'food_photo',
 ]
 
 export function PromptsPage() {
@@ -37,6 +38,10 @@ export function PromptsPage() {
             <p>
               Анализ идёт в два шага: шаг 1 «Анализ дневника» → шаг 2 «Правки
               программы».
+            </p>
+            <p>
+              «Еда по фото» — исключение: уходит в Google Gemini как system
+              instruction, фото и подсказка человека — отдельно.
             </p>
           </div>
         }

@@ -1,15 +1,10 @@
-import { X } from 'lucide-react'
+import { Pencil, X } from 'lucide-react'
 import { useState } from 'react'
-import {
-  bju,
-  eaten,
-  MEALS,
-  type FoodOption,
-  type MealKind,
-} from '@/entities/food'
+import { bju, eaten, type FoodOption, type MealKind } from '@/entities/food'
 import { cn, haptic } from '@/shared/lib'
 import { Button } from '@/shared/ui'
 import { parseNum } from '../model/parse'
+import { MealPicker } from './meal-picker'
 
 /**
  * Сколько съел: граммы уже подставлены (как в прошлый раз или порция с
@@ -21,12 +16,15 @@ export function GramsPicker({
   meal: initialMeal,
   onAdd,
   onCancel,
+  onEditDish,
 }: {
   food: FoodOption
   /** Приём по умолчанию — текущий по времени. */
   meal: MealKind
   onAdd: (grams: number, meal: MealKind) => void
   onCancel: () => void
+  /** Своё блюдо — открыть конструктор и поправить состав */
+  onEditDish?: () => void
 }) {
   const [meal, setMeal] = useState(initialMeal)
   const [value, setValue] = useState(() =>
@@ -58,6 +56,16 @@ export function GramsPicker({
           <span className="font-mono text-xs text-muted-foreground tabular-nums">
             {Math.round(food.kcal)} ккал · Б/Ж/У {bju(food)} на 100 г
           </span>
+          {food.dish && onEditDish && (
+            <button
+              type="button"
+              onClick={onEditDish}
+              className="mt-1 flex cursor-pointer items-center gap-1 self-start text-sm font-bold underline-offset-4 hover:underline"
+            >
+              <Pencil className="size-3.5" />
+              Блюдо: {food.dish.ingredients!.length} ингр. — изменить
+            </button>
+          )}
         </div>
         <button
           type="button"
@@ -115,32 +123,7 @@ export function GramsPicker({
         </div>
       </div>
 
-      <div
-        role="radiogroup"
-        aria-label="Приём пищи"
-        className="grid grid-cols-3 rounded-full bg-muted p-1"
-      >
-        {MEALS.map((m) => (
-          <button
-            key={m.key}
-            type="button"
-            role="radio"
-            aria-checked={meal === m.key}
-            onClick={() => {
-              haptic()
-              setMeal(m.key)
-            }}
-            className={cn(
-              'h-8 cursor-pointer rounded-full text-sm font-bold transition-colors',
-              meal === m.key
-                ? 'bg-card text-card-foreground'
-                : 'text-muted-foreground',
-            )}
-          >
-            {m.label}
-          </button>
-        ))}
-      </div>
+      <MealPicker value={meal} onChange={setMeal} />
 
       <Button variant="ink" disabled={!ok} onClick={add}>
         Добавить

@@ -34,10 +34,20 @@ export type FoodEntryInput = Macros & {
   meal: MealKind
 }
 
-/** Свой продукт (на 100 г). */
+/** Ингредиент блюда: сколько граммов положили и состав на 100 г. */
+export interface DishIngredient extends Macros {
+  name: string
+  grams: number
+}
+
+/** Свой продукт (на 100 г). С ингредиентами — блюдо из конструктора. */
 export interface OwnProduct extends Macros {
   id: string
   name: string
+  /** Из чего блюдо; null — продукт с этикетки */
+  ingredients?: DishIngredient[] | null
+  /** Вес готового блюда, г; null — сумма ингредиентов */
+  cookedGrams?: number | null
 }
 
 export interface RecentFood extends Macros {
@@ -68,6 +78,8 @@ export interface FoodOption extends Macros {
   grams: number | null
   /** Вес одной штуки/порции, если известен. */
   portion: number | null
+  /** Своё блюдо из конструктора — его можно поправить */
+  dish?: OwnProduct
 }
 
 /** `/nutrition/stats`: итоги по дням за всё время, старые сверху. */

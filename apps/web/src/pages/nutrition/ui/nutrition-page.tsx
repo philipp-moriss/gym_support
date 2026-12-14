@@ -1,4 +1,10 @@
-import { ChevronLeft, ChevronRight, History, Trophy } from 'lucide-react'
+import {
+  ChefHat,
+  ChevronLeft,
+  ChevronRight,
+  History,
+  Trophy,
+} from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import {
@@ -129,6 +135,15 @@ export function NutritionPage() {
         <div className="flex items-center justify-between gap-3">
           <span className="mono-label text-stage-muted">Питание</span>
           <div className="-mr-2 flex">
+            {!readOnly && (
+              <Link
+                to={routes.foodMine}
+                aria-label="Мои блюда и продукты"
+                className="grid size-10 place-items-center rounded-full text-bone-white transition-colors hover:bg-bone-white/10"
+              >
+                <ChefHat className="size-5" />
+              </Link>
+            )}
             <Link
               to={scoped.foodAwards}
               aria-label="Дефицит и награды"

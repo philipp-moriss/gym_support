@@ -5,7 +5,7 @@ import { buildEnvelope, parseAgentResponse } from './envelope';
 import { PromptsService } from './prompts.service';
 
 /** Переменная с URL агента для слота; без неё — общий AI_AGENT_INVOKE_URL. */
-const SLOT_URL_ENV: Record<AiSlot, string> = {
+const SLOT_URL_ENV: Partial<Record<AiSlot, string>> = {
   journal_analysis: 'AI_AGENT_INVOKE_JOURNAL_URL',
   program_review: 'AI_AGENT_INVOKE_PROGRAM_URL',
   program_import: 'AI_AGENT_INVOKE_IMPORT_URL',
@@ -90,7 +90,8 @@ export class AgentClient implements AiAgent {
 
   /** Свой URL слота → общий URL со своим ID агента → общий URL. */
   private urlFor(slot: AiSlot) {
-    const own = this.config.get<string>(SLOT_URL_ENV[slot]);
+    const ownEnv = SLOT_URL_ENV[slot];
+    const own = ownEnv && this.config.get<string>(ownEnv);
     if (own) return own;
     const base = this.config.get<string>('AI_AGENT_INVOKE_URL');
     const agentEnv = SLOT_AGENT_ENV[slot];

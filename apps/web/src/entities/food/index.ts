@@ -24,6 +24,7 @@ export {
 } from './api/queries'
 export {
   bju,
+  dishPer100,
   DEFAULT_MEAL_TIMES,
   fmtMinutes,
   eaten,
@@ -41,6 +42,7 @@ export {
 export type {
   BaseFood,
   DayTotal,
+  DishIngredient,
   FoodEntry,
   FoodEntryInput,
   FoodOption,

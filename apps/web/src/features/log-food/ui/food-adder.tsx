@@ -1,4 +1,4 @@
-import { Plus, ScanBarcode, Search, X } from 'lucide-react'
+import { Camera, ChefHat, Plus, ScanBarcode, Search, X } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   bju,
@@ -10,14 +10,17 @@ import {
   useMealTimes,
   type FoodOption,
   type MealKind,
+  type OwnProduct,
 } from '@/entities/food'
 import { cn, haptic } from '@/shared/lib'
 import { Card } from '@/shared/ui'
 import { barcodeOption, useBarcodeLookup } from '../model/barcode'
 import { useAddFood } from '../model/mutations'
 import { BarcodeScanner } from './barcode-scanner'
+import { DishBuilder } from './dish-builder'
 import { GramsPicker } from './grams-picker'
 import { OwnProductForm } from './own-product-form'
+import { PhotoFoodCard } from './photo-food'
 
 const SOURCE_LABEL = {
   recent: 'недавнее',
@@ -60,6 +63,18 @@ export function FoodAdder({ date }: { date: string }) {
     return () => cancelAnimationFrame(id)
   }, [picked])
   const [creating, setCreating] = useState(false)
+  /** Конструктор блюда: новое (с названием из поиска) или правка своего. */
+  const [dishEdit, setDishEdit] = useState<{
+    dish?: OwnProduct
+    name?: string
+  } | null>(null)
+  /** Фото еды на разборе. */
+  const [photo, setPhoto] = useState<File | null>(null)
+  const photoInput = useRef<HTMLInputElement>(null)
+  const takePhoto = () => {
+    haptic()
+    photoInput.current?.click()
+  }
   const [scanning, setScanning] = useState(false)
   /** Штрихкод, которого нет нигде: вносим состав с этикетки. */
   const [unknownCode, setUnknownCode] = useState<{
@@ -93,6 +108,8 @@ export function FoodAdder({ date }: { date: string }) {
     setOpen(false)
     setPicked(null)
     setCreating(false)
+    setDishEdit(null)
+    setPhoto(null)
     setUnknownCode(null)
     lookup.reset()
     inputRef.current?.blur()
@@ -117,6 +134,56 @@ export function FoodAdder({ date }: { date: string }) {
     reset()
   }
 
+  // Телефон сам предложит камеру или галерею: фото уходит в карточку разбора.
+  const photoPicker = (
+    <input
+      ref={photoInput}
+      type="file"
+      accept="image/*"
+      className="hidden"
+      aria-hidden
+      tabIndex={-1}
+      onChange={(e) => {
+        const file = e.target.files?.[0]
+        e.target.value = ''
+        if (!file) return
+        setOpen(false)
+        setPickedAt(Date.now())
+        setPhoto(file)
+      }}
+    />
+  )
+
+  if (photo)
+    return (
+      <Card className="rise">
+        {photoPicker}
+        <PhotoFoodCard
+          key={`${photo.name}:${photo.lastModified}:${photo.size}`}
+          date={date}
+          file={photo}
+          meal={pickedMeal}
+          onDone={reset}
+          onRetake={takePhoto}
+        />
+      </Card>
+    )
+
+  if (dishEdit)
+    return (
+      <Card className="rise">
+        <DishBuilder
+          dish={dishEdit.dish}
+          initialName={dishEdit.name}
+          onSaved={(food) => {
+            setDishEdit(null)
+            setPicked(food)
+          }}
+          onCancel={() => setDishEdit(null)}
+        />
+      </Card>
+    )
+
   if (picked)
     return (
       <Card ref={pickedRef} className="rise scroll-mt-4">
@@ -125,6 +192,14 @@ export function FoodAdder({ date }: { date: string }) {
           meal={pickedMeal}
           onAdd={(g, meal) => add(picked, g, meal)}
           onCancel={() => setPicked(null)}
+          onEditDish={
+            picked.dish
+              ? () => {
+                  setDishEdit({ dish: picked.dish })
+                  setPicked(null)
+                }
+              : undefined
+          }
         />
       </Card>
     )
@@ -157,6 +232,7 @@ export function FoodAdder({ date }: { date: string }) {
 
   return (
     <div className="flex flex-col gap-2">
+      {photoPicker}
       {scanning && <BarcodeScanner onCode={onCode} onClose={closeScanner} />}
       <div className="flex items-center gap-2">
         <label className="flex h-13 min-w-0 flex-1 items-center gap-2 rounded-full bg-card px-4 text-card-foreground transition-[box-shadow] focus-within:ring-4 focus-within:ring-accent">
@@ -190,6 +266,17 @@ export function FoodAdder({ date }: { date: string }) {
               }}
             >
               <X className="size-4" />
+            </button>
+          )}
+          {!query && (
+            <button
+              type="button"
+              aria-label="Еда по фото"
+              className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-full transition-colors hover:bg-muted"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={takePhoto}
+            >
+              <Camera className="size-5" />
             </button>
           )}
           {!query && (
@@ -255,11 +342,25 @@ export function FoodAdder({ date }: { date: string }) {
               // Не даём полю потерять фокус раньше клика — иначе список схлопнется.
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => pick(o)}
-              className="flex cursor-pointer flex-col gap-0.5 border-b border-border px-4 py-3 text-left transition-colors last:border-b-0 hover:bg-muted active:bg-muted"
+              className={cn(
+                'flex cursor-pointer flex-col gap-0.5 border-b border-border px-4 py-3 text-left transition-colors last:border-b-0',
+                // Свои блюда — то, что повторяют чаще всего: видно сразу.
+                o.dish
+                  ? 'bg-matcha-cream/35 hover:bg-matcha-cream/60 active:bg-matcha-cream/60'
+                  : 'hover:bg-muted active:bg-muted',
+              )}
             >
               <span className="flex items-baseline justify-between gap-3">
-                <span className="min-w-0 font-bold">{o.name}</span>
-                {query.trim() && SOURCE_LABEL[o.source] && (
+                <span className="flex min-w-0 items-center gap-1.5 font-bold">
+                  {o.dish && (
+                    <ChefHat
+                      className="size-4 shrink-0"
+                      aria-label="Своё блюдо"
+                    />
+                  )}
+                  {o.name}
+                </span>
+                {query.trim() && !o.dish && SOURCE_LABEL[o.source] && (
                   <span className="mono-label shrink-0 text-muted-foreground">
                     {SOURCE_LABEL[o.source]}
                   </span>
@@ -288,6 +389,18 @@ export function FoodAdder({ date }: { date: string }) {
             {query.trim()
               ? `Добавить свой: «${query.trim()}»`
               : 'Добавить свой продукт'}
+          </button>
+          <button
+            type="button"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => {
+              haptic()
+              setDishEdit({ name: query })
+            }}
+            className="flex cursor-pointer items-center gap-2 border-t border-border px-4 py-3 text-left font-bold transition-colors hover:bg-muted"
+          >
+            <ChefHat className="size-4" />
+            Собрать блюдо из ингредиентов
           </button>
         </Card>
       )}

@@ -88,4 +88,8 @@ x-api-key: <AI_AGENT_API_KEY>
 
 Число отброшенных правок сохраняется в `dropped`.
 
+## Еда по фото — не ultra-ai
+
+Слот `food_photo` вызывается не через ultra-ai, а модулем `food-photo` напрямую в Google Gemini (`generateContent`, ключ `GEMINI_API_KEY`, модель `GEMINI_MODEL`, по умолчанию `gemini-3.5-flash`): платформе нужны картинки. Промпт уходит настоящим `systemInstruction`, фото — `inline_data` (JPEG до 1024 px, сжимает телефон), подсказка человека — отдельной текстовой частью. Ответ — JSON `{ title, items: [{ name, grams, kcal, protein, fat, carbs }], note }`, состав на 100 г. Сервер отбрасывает невозможные числа и пересчитывает ккал по БЖУ, если расходятся больше чем на четверть (`food-photo/services/food-photo-result.ts`). Фото не сохраняется; лимит — `AI_PHOTO_DAILY_LIMIT` (30) в сутки, отдельно от разборов текста.
+
 Тексты промптов по умолчанию лежат в `apps/backend/src/ai/prompts/`. Админ правит их на странице «Промпты» в `apps/admin`; кнопка «Вернуть по умолчанию» возвращает встроенный текст.

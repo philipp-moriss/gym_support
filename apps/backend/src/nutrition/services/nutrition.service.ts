@@ -8,6 +8,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import type {
   CreateFoodEntryDto,
+  DishDto,
   FoodProductDto,
   NutritionGoalDto,
   NutritionSettingsDto,
@@ -20,6 +21,7 @@ import {
   DEFAULT_MEAL_TIMES,
   NutritionSettings,
 } from '../entities/nutrition-settings.entity';
+import { dishPer100 } from './dish';
 import { FOOD_BASE } from './food-base';
 
 /** Сколько записей смотрим, чтобы собрать «недавние». */
@@ -28,6 +30,29 @@ const RECENT_LIMIT = 30;
 const HISTORY_DAYS = 60;
 
 const round1 = (n: number) => Math.round(n * 10) / 10;
+
+/** Поля продукта-блюда: ингредиенты как прислали, состав на 100 г — из них. */
+function dishRow(dto: DishDto) {
+  const ingredients = dto.ingredients.map((i) => ({
+    name: i.name.trim(),
+    grams: i.grams,
+    kcal: round1(i.kcal),
+    protein: round1(i.protein),
+    fat: round1(i.fat),
+    carbs: round1(i.carbs),
+  }));
+  const cookedGrams = dto.cookedGrams ?? null;
+  const per100 = dishPer100(ingredients, cookedGrams);
+  // Вес готового сильно меньше сырого — на 100 г выходит невозможное.
+  if (
+    per100.kcal > 950 ||
+    [per100.protein, per100.fat, per100.carbs].some((n) => n > 100)
+  )
+    throw new BadRequestException(
+      'Слишком мало веса готового блюда для таких ингредиентов — проверь граммы',
+    );
+  return { ...per100, ingredients, cookedGrams };
+}
 
 const entryView = ({ userId: _u, updatedAt: _up, ...rest }: FoodEntry) => rest;
 const productView = ({
@@ -206,14 +231,7 @@ export class NutritionService {
 
   async addProduct(userId: string, dto: FoodProductDto) {
     const name = dto.name.trim();
-    const exists = await this.products
-      .createQueryBuilder('p')
-      .where('p.userId = :userId AND lower(p.name) = lower(:name)', {
-        userId,
-        name,
-      })
-      .getExists();
-    if (exists) throw new ConflictException('Такой продукт уже есть');
+    await this.assertFreeName(userId, name);
     const row = this.products.create({
       userId,
       name,
@@ -223,6 +241,60 @@ export class NutritionService {
       carbs: round1(dto.carbs),
     });
     return productView(await this.products.save(row));
+  }
+
+  /** Поправить свой продукт с этикетки; блюдо правится через `updateDish`. */
+  async updateProduct(userId: string, id: string, dto: FoodProductDto) {
+    const row = await this.products.findOneBy({ userId, id });
+    if (!row || row.ingredients) throw new NotFoundException();
+    const name = dto.name.trim();
+    await this.assertFreeName(userId, name, id);
+    return productView(
+      await this.products.save({
+        ...row,
+        name,
+        kcal: round1(dto.kcal),
+        protein: round1(dto.protein),
+        fat: round1(dto.fat),
+        carbs: round1(dto.carbs),
+      }),
+    );
+  }
+
+  /** Блюдо из конструктора: свой продукт с ингредиентами, состав — из них. */
+  async addDish(userId: string, dto: DishDto) {
+    const name = dto.name.trim();
+    await this.assertFreeName(userId, name);
+    const row = this.products.create({ userId, ...dishRow(dto), name });
+    return productView(await this.products.save(row));
+  }
+
+  /** Поправить блюдо: состав пересчитывается, прошлые записи не меняются. */
+  async updateDish(userId: string, id: string, dto: DishDto) {
+    const row = await this.products.findOneBy({ userId, id });
+    if (!row?.ingredients) throw new NotFoundException();
+    const name = dto.name.trim();
+    await this.assertFreeName(userId, name, id);
+    return productView(
+      await this.products.save({ ...row, ...dishRow(dto), name }),
+    );
+  }
+
+  /** Имя своего продукта уникально без учёта регистра. */
+  private async assertFreeName(
+    userId: string,
+    name: string,
+    exceptId?: string,
+  ) {
+    const q = this.products
+      .createQueryBuilder('p')
+      .where('p.userId = :userId AND lower(p.name) = lower(:name)', {
+        userId,
+        name,
+      });
+    if (exceptId) q.andWhere('p.id <> :exceptId', { exceptId });
+    if (await q.getExists())
+      throw new ConflictException('Такой продукт уже есть');
   }
 
   async removeProduct(userId: string, id: string) {

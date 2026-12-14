@@ -103,15 +103,37 @@ export function foodOptions(foods: Foods): FoodOption[] {
     out.push(o)
   }
   const portionOf = new Map(foods.base.map((b) => [norm(b.name), b.portion]))
-  for (const r of foods.recent)
+  // Недавнее, совпавшее по названию со своим блюдом, — тоже блюдо.
+  const dishOf = new Map(
+    foods.own
+      .filter((p) => p.ingredients?.length)
+      .map((p) => [norm(p.name), p]),
+  )
+  for (const r of foods.recent) {
+    const dish = dishOf.get(norm(r.name))
     push({
       ...r,
       source: 'recent',
       grams: r.grams,
       portion: portionOf.get(norm(r.name)) ?? null,
+      // Состав — нынешний: блюдо могли поправить после записи.
+      ...(dish && {
+        dish,
+        kcal: dish.kcal,
+        protein: dish.protein,
+        fat: dish.fat,
+        carbs: dish.carbs,
+      }),
     })
+  }
   for (const p of foods.own)
-    push({ ...p, source: 'own', grams: null, portion: null })
+    push({
+      ...p,
+      source: 'own',
+      grams: null,
+      portion: null,
+      ...(p.ingredients?.length && { dish: p }),
+    })
   for (const b of foods.base)
     push({ ...b, source: 'base', grams: b.portion, portion: b.portion })
   return out
@@ -137,4 +159,25 @@ export function searchFoods(options: FoodOption[], query: string, limit = 12) {
     .sort((a, b) => a.rank - b.rank)
     .slice(0, limit)
     .map((s) => s.o)
+}
+
+/**
+ * Состав блюда на 100 г — как считает сервер: сумма ингредиентов на вес
+ * готового блюда (нет веса — на сумму граммов).
+ */
+export function dishPer100(
+  ingredients: (Macros & { grams: number })[],
+  cookedGrams: number | null,
+): Macros {
+  const raw = ingredients.reduce((s, i) => s + i.grams, 0)
+  const weight = cookedGrams ?? raw
+  if (!weight) return ZERO
+  const total = sumMacros(ingredients.map((i) => eaten(i, i.grams)))
+  const per = (n: number) => Math.round((n / weight) * 1000) / 10
+  return {
+    kcal: per(total.kcal),
+    protein: per(total.protein),
+    fat: per(total.fat),
+    carbs: per(total.carbs),
+  }
 }

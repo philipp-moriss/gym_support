@@ -1,5 +1,6 @@
 export { FoodAdder } from './ui/food-adder'
 export { FoodRow } from './ui/food-row'
+export { MyFoods } from './ui/my-foods'
 export { GoalWizard } from './ui/goal-wizard'
 export { RepeatMeal } from './ui/repeat-meal'
 export { PendingFoodBadge } from './ui/pending-food-badge'
