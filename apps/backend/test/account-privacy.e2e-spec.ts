@@ -36,9 +36,37 @@ describe('account privacy (e2e)', () => {
       .send({ template: 'empty', acceptPrivacy: true })
       .expect(201);
     expect(reg.body.user.privacyAccepted).toBe(true);
+    expect(reg.body.user.name).toBeNull();
+    // Имя или псевдоним можно дать сразу при регистрации.
+    const withName = await http
+      .post('/api/auth/register')
+      .send({ template: 'empty', acceptPrivacy: true, name: ' Качок ' })
+      .expect(201);
+    expect(withName.body.user.name).toBe('Качок');
     const auth = { Authorization: `Bearer ${reg.body.accessToken}` };
     const accepted = await http.post('/api/auth/privacy').set(auth).expect(200);
     expect(accepted.body.privacyAccepted).toBe(true);
+
+    // Своё имя: поставить, проверить длину, убрать пустым.
+    const named = await http
+      .patch('/api/auth/me')
+      .set(auth)
+      .send({ name: '  Филипп ' })
+      .expect(200);
+    expect(named.body.name).toBe('Филипп');
+    await http
+      .patch('/api/auth/me')
+      .set(auth)
+      .send({ name: 'x'.repeat(81) })
+      .expect(400);
+    await http.patch('/api/auth/me').set(auth).send({}).expect(400);
+    const cleared = await http
+      .patch('/api/auth/me')
+      .set(auth)
+      .send({ name: '' })
+      .expect(200);
+    expect(cleared.body.name).toBeNull();
+    await http.patch('/api/auth/me').send({ name: 'Чужой' }).expect(401);
 
     await http
       .post('/api/nutrition/entries')

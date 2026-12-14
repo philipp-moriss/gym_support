@@ -4,12 +4,14 @@ import { Link, useNavigate } from 'react-router'
 import { useMe } from '@/entities/session'
 import { ChangeCodeFlow } from '@/features/change-code'
 import { DeleteAccountFlow } from '@/features/delete-account'
+import { NameEdit } from '@/features/rename-account'
 import { useLogout } from '@/features/logout'
 import { routes } from '@/shared/config'
+import { cn } from '@/shared/lib'
 import { Button, Card } from '@/shared/ui'
 
 /**
- * Кто вошёл, смена кода и выход. Устройство помнит аккаунт: вход обратно —
+ * Кто вошёл, своё имя, смена кода и выход. Устройство помнит аккаунт: вход обратно —
  * сразу экран кода.
  */
 export function AccountCard() {
@@ -26,12 +28,18 @@ export function AccountCard() {
       </span>
       <div className="flex min-w-40 flex-1 flex-col">
         <span className="mono-label text-muted-foreground">Аккаунт</span>
+        {/* С именем — оно крупно, логин мелко; без имени — наоборот. */}
+        {me.name && <NameEdit me={me} />}
         <span
-          className="truncate font-mono text-lg font-bold"
+          className={cn(
+            'truncate font-mono',
+            me.name ? 'text-sm text-muted-foreground' : 'text-lg font-bold',
+          )}
           data-testid="account-login"
         >
           {me.login}
         </span>
+        {!me.name && <NameEdit me={me} />}
         {me.codeDigits === 6 && (
           <span className="text-sm text-muted-foreground">
             Входишь по логину и коду. Смени код — и будешь входить одним кодом

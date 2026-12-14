@@ -7,10 +7,17 @@ import { api, session } from '@/shared/api'
 export function useRegister() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (template: ProgramTemplate) =>
+    mutationFn: ({
+      template,
+      name,
+    }: {
+      template: ProgramTemplate
+      name: string
+    }) =>
       api.post<AuthResult & { code: string }>('/auth/register', {
         template,
         acceptPrivacy: true,
+        ...(name.trim() && { name: name.trim() }),
       }),
     onSuccess: (res) => {
       queryClient.clear()

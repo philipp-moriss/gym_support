@@ -6,10 +6,23 @@ import {
   IsString,
   Length,
   Matches,
+  MaxLength,
+  ValidateIf,
 } from 'class-validator';
 import { PROGRAM_TEMPLATES, type ProgramTemplate } from '../../shared';
 
 export class RegisterDto {
+  @ApiProperty({
+    required: false,
+    nullable: true,
+    example: 'Филипп',
+    description: 'Имя или псевдоним, необязательно; без него — логин.',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  name?: string | null;
+
   @ApiProperty({ enum: PROGRAM_TEMPLATES, required: false, default: 'back' })
   @IsOptional()
   @IsIn(PROGRAM_TEMPLATES)
@@ -56,4 +69,16 @@ export class DeleteAccountDto {
   @ApiProperty({ example: '04291735', description: 'Текущий код входа' })
   @Matches(/^(\d{6}|\d{8})$/)
   code: string;
+}
+
+export class UpdateMeDto {
+  @ApiProperty({
+    nullable: true,
+    example: 'Филипп',
+    description: 'Своё имя; пустое или null — убрать, останется логин.',
+  })
+  @ValidateIf((_, v) => v !== null)
+  @IsString()
+  @MaxLength(80)
+  name: string | null;
 }

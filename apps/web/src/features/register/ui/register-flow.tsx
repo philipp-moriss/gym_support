@@ -4,7 +4,7 @@ import { PROGRAM_TEMPLATES, type ProgramTemplate } from '@/entities/program'
 import { CredentialsCard } from '@/entities/session'
 import { routes } from '@/shared/config'
 import { cn } from '@/shared/lib'
-import { Button } from '@/shared/ui'
+import { Button, Input } from '@/shared/ui'
 import { useRegister } from '../model/use-register'
 
 const ICONS: Record<ProgramTemplate, typeof Dumbbell> = {
@@ -27,6 +27,7 @@ export function RegisterFlow({
   const register = useRegister()
   const [saved, setSaved] = useState(false)
   const [agreed, setAgreed] = useState(false)
+  const [name, setName] = useState('')
 
   if (register.data) {
     const { user, code } = register.data
@@ -68,7 +69,23 @@ export function RegisterFlow({
           одним кодом.
         </p>
       </div>
+      <label className="flex flex-col gap-2">
+        <span className="mono-label text-stage-muted">
+          Как тебя звать — необязательно
+        </span>
+        <Input
+          placeholder="Имя или псевдоним"
+          autoComplete="nickname"
+          value={name}
+          maxLength={80}
+          onChange={(e) => setName(e.target.value)}
+        />
+        <span className="text-xs text-stage-muted">
+          Увидит тренер, если привяжешься. Можно поменять в профиле.
+        </span>
+      </label>
       <div className="flex flex-col gap-2">
+        <span className="mono-label text-stage-muted">Программа</span>
         {templates.map((t) => (
           <button
             key={t.id}
@@ -126,7 +143,7 @@ export function RegisterFlow({
       )}
       <div className="flex flex-wrap gap-2">
         <Button
-          onClick={() => register.mutate(template)}
+          onClick={() => register.mutate({ template, name })}
           disabled={!agreed || register.isPending}
         >
           {register.isPending ? 'Создаю…' : 'Создать аккаунт'}

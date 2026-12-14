@@ -66,9 +66,14 @@ export class AuthService {
     private jwt: JwtService,
   ) {}
 
-  async register(template: ProgramTemplate = 'back', userAgent?: string) {
+  async register(
+    template: ProgramTemplate = 'back',
+    userAgent?: string,
+    name?: string | null,
+  ) {
     const { account, code } = await this.accounts.create({
       privacyAccepted: true,
+      name: name?.trim() || null,
     });
     await this.program.seed(account.id, template);
     return { ...(await this.issue(account, userAgent)), code };
@@ -136,6 +141,11 @@ export class AuthService {
     if (check.ok) return;
     if (check.reason === 'locked') throw tooManyAttempts(check.retryAfterSec);
     throw new ForbiddenException('Invalid code');
+  }
+
+  /** Своё имя; пустое — убрать (останется логин). */
+  async rename(current: AuthUser, name: string | null) {
+    return toMe(await this.accounts.update(current.id, { name }));
   }
 
   async me(current: AuthUser) {

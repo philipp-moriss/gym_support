@@ -5,6 +5,7 @@ import {
   Get,
   Headers,
   HttpCode,
+  Patch,
   Post,
   UseGuards,
 } from '@nestjs/common';
@@ -18,6 +19,7 @@ import {
   DeleteAccountDto,
   RefreshDto,
   RegisterDto,
+  UpdateMeDto,
 } from '../dto/auth.dto';
 import { AuthService } from '../services/auth.service';
 
@@ -35,7 +37,7 @@ export class AuthController {
     @Body() dto: RegisterDto,
     @Headers('user-agent') userAgent?: string,
   ) {
-    return this.auth.register(dto.template, userAgent);
+    return this.auth.register(dto.template, userAgent, dto.name);
   }
 
   /**
@@ -118,5 +120,12 @@ export class AuthController {
   @Get('me')
   me(@CurrentUser() user: AuthUser) {
     return this.auth.me(user);
+  }
+
+  /** Своё имя (клиент и тренер). Тренер его видит в списке клиентов. */
+  @ApiBearerAuth()
+  @Patch('me')
+  updateMe(@CurrentUser() user: AuthUser, @Body() dto: UpdateMeDto) {
+    return this.auth.rename(user, dto.name);
   }
 }
