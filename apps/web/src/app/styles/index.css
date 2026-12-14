@@ -210,6 +210,46 @@
   animation: scan 1.4s ease-in-out infinite alternate;
 }
 
+/* Талисман серии: покачивается, огонёк дрожит, «z» уплывает. */
+@keyframes buddy-bob {
+  50% {
+    transform: translateY(-4px) rotate(2deg);
+  }
+}
+.buddy-bob {
+  animation: buddy-bob 2.6s ease-in-out infinite;
+  transform-origin: 50% 90%;
+}
+.buddy-zzz {
+  transform-box: fill-box;
+}
+@keyframes buddy-flame {
+  50% {
+    transform: scale(1.08, 0.92);
+  }
+}
+.buddy-flame {
+  animation: buddy-flame 0.9s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+@keyframes buddy-zzz {
+  from {
+    transform: translate(0, 0);
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  to {
+    transform: translate(8px, -14px);
+    opacity: 0;
+  }
+}
+.buddy-zzz {
+  animation: buddy-zzz 2.4s ease-out infinite;
+}
+
 /* Бумажка «подпрыгивает», когда её отметили. */
 @keyframes boop {
   50% {
@@ -325,7 +365,10 @@
   .shake,
   .progress-fill,
   .scan-line,
-  .boop {
+  .boop,
+  .buddy-bob,
+  .buddy-flame,
+  .buddy-zzz {
     transition: none;
     animation: none;
   }

@@ -1,5 +1,5 @@
 import { ChevronLeft } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
 import {
   ACTIVITIES,
   AIMS,
@@ -7,7 +7,6 @@ import {
   type NutritionGoal,
   type NutritionProfile,
   type MealTimes,
-  type Sex,
   useMealTimes,
   useWeights,
 } from '@/entities/food'
@@ -20,16 +19,10 @@ import { useActivitySuggestion } from '../model/suggest-activity'
 import { MacroFields } from './macro-fields'
 import { mealTimesOk } from '../model/meal-times'
 import { MealTimesFields } from './meal-times-fields'
+import { MissingParams } from './missing-params'
+import { Choice, Label } from './wizard-parts'
+import { draftFrom, toProfile, type Draft } from '../model/profile-draft'
 import { NumberField } from './number-field'
-
-type Draft = {
-  sex: Sex | null
-  age: string
-  heightCm: string
-  weightKg: string
-  activity: NutritionProfile['activity'] | null
-  aim: NutritionProfile['aim'] | null
-}
 
 const STEPS = [
   'Пол и возраст',
@@ -42,41 +35,6 @@ const STEPS = [
 const MEALS_STEP = 4
 const LAST = STEPS.length - 1
 
-/** Вес — последнее взвешивание, если есть: оно свежее анкеты. */
-const draftFrom = (
-  p: NutritionProfile | null | undefined,
-  lastKg?: number,
-): Draft => ({
-  sex: p?.sex ?? null,
-  age: p ? String(p.age) : '',
-  heightCm: p ? String(p.heightCm) : '',
-  weightKg:
-    (lastKg ?? p?.weightKg) !== undefined
-      ? String(lastKg ?? p!.weightKg).replace('.', ',')
-      : '',
-  activity: p?.activity ?? null,
-  aim: p?.aim ?? null,
-})
-
-/** Анкета целиком или `null`, если чего-то не хватает / вне границ. */
-function toProfile(d: Draft): NutritionProfile | null {
-  const age = Math.round(parseNum(d.age))
-  const heightCm = Math.round(parseNum(d.heightCm))
-  const weightKg = Math.round(parseNum(d.weightKg) * 10) / 10
-  if (!d.sex || !d.activity || !d.aim) return null
-  if (!(age >= 14 && age <= 100)) return null
-  if (!(heightCm >= 120 && heightCm <= 230)) return null
-  if (!(weightKg >= 30 && weightKg <= 300)) return null
-  return {
-    sex: d.sex,
-    age,
-    heightCm,
-    weightKg,
-    activity: d.activity,
-    aim: d.aim,
-  }
-}
-
 /**
  * Настройка питания по шагам: пол и возраст → рост и вес → активность →
  * цель → норма калорий и БЖУ (её можно поправить). «Своя цель» пропускает
@@ -84,15 +42,22 @@ function toProfile(d: Draft): NutritionProfile | null {
  */
 export function GoalWizard({
   goal,
+  keepNorm,
   onDone,
   onCancel,
 }: {
   goal: NutritionGoal | null
+  /**
+   * Норма задана вручную, анкета нужна только для расхода (дефицит, жир):
+   * сохраняем параметры, а норму БЖУ не трогаем.
+   */
+  keepNorm?: boolean
   onDone: () => void
   onCancel?: () => void
 }) {
   const [step, setStep] = useState(0)
   const { data: weights } = useWeights()
+  const missingOnly = !!keepNorm && !!goal
   const [d, setD] = useState<Draft>(() =>
     draftFrom(goal?.profile, weights?.at(-1)?.kg),
   )
@@ -127,6 +92,10 @@ export function GoalWizard({
     if (step === MEALS_STEP && times) saveTimes.mutate(times)
     go(step + 1)
   }
+
+  // Своя норма уже есть: спрашиваем только то, чего не знаем, одним экраном.
+  if (missingOnly)
+    return <MissingParams goal={goal} onDone={onDone} onCancel={onCancel} />
 
   return (
     <div className="flex flex-col gap-6">
@@ -414,39 +383,5 @@ function ResultStep({
         {calc ? 'Начать считать' : 'Сохранить'}
       </Button>
     </div>
-  )
-}
-
-function Label({ children }: { children: ReactNode }) {
-  return <span className="mono-label text-muted-foreground">{children}</span>
-}
-
-/** Большая карточка-выбор: на сцене — кремовая, выбранная — с жёлтым контуром. */
-function Choice({
-  active,
-  onClick,
-  children,
-}: {
-  active: boolean
-  onClick: () => void
-  children: ReactNode
-}) {
-  return (
-    <button
-      type="button"
-      aria-pressed={active}
-      onClick={() => {
-        haptic()
-        onClick()
-      }}
-      className={cn(
-        'flex cursor-pointer flex-col gap-0.5 rounded-md border-2 bg-card p-4 text-left text-card-foreground transition-[border-color,transform] active:scale-[0.98]',
-        active
-          ? 'border-ink ring-4 ring-accent'
-          : 'border-input hover:border-ink',
-      )}
-    >
-      {children}
-    </button>
   )
 }

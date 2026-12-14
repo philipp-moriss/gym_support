@@ -14,6 +14,7 @@ import { cn, fromIso, num, plural, weekdayShort, weekday } from '@/shared/lib'
 import { WeightCard } from '@/features/log-food'
 import { Card, PageHeader } from '@/shared/ui'
 import { foodBadges, foodStats } from '../model/food-stats'
+import { StreakCard } from './streak-card'
 
 const days = (n: number) => `${num(n)} ${plural(n, ['день', 'дня', 'дней'])}`
 /** «0,8 кг» — с десятыми, без минуса: знак говорит заголовок. */
@@ -47,6 +48,7 @@ export function FoodAwards({
     [raw, goal, weights],
   )
   const list = foodBadges(s, d)
+  const dates = useMemo(() => new Set(raw.days.map((x) => x.date)), [raw])
   const unlocked = list.filter((b) => b.unlocked).length
 
   return (
@@ -57,24 +59,45 @@ export function FoodAwards({
         back={back}
       />
 
+      <StreakCard
+        dates={dates}
+        streak={s.streak}
+        best={s.bestStreak}
+        readOnly={readOnly}
+      />
+
       {d ? (
         <DeficitHero d={d} />
       ) : (
         <Card className="rise gap-3">
           <span className="text-lg font-bold">Посчитаем дефицит и жир</span>
-          <p className="text-[15px] text-muted-foreground">
-            Для этого нужен расход в день — он считается по полу, возрасту,
-            росту, весу и активности.{' '}
-            {setupTo
-              ? 'Заполни параметры — это минута.'
-              : 'Клиент ещё не заполнил параметры.'}
-          </p>
+          {goal && !goal.profile ? (
+            // Норма введена вручную: она есть, не хватает только расхода.
+            <p className="text-[15px] text-muted-foreground">
+              Норма {setupTo ? 'у тебя' : 'у клиента'} своя — {num(goal.kcal)}{' '}
+              ккал. Для дефицита нужен ещё расход в день: он считается по полу,
+              возрасту, росту, весу и активности.{' '}
+              {setupTo
+                ? 'Укажи их — норму не тронем.'
+                : 'Клиент их пока не указал.'}
+            </p>
+          ) : (
+            <p className="text-[15px] text-muted-foreground">
+              Для этого нужен расход в день — он считается по полу, возрасту,
+              росту, весу и активности.{' '}
+              {setupTo
+                ? 'Заполни параметры — это минута.'
+                : 'Клиент ещё не заполнил параметры.'}
+            </p>
+          )}
           {setupTo && (
             <Link
               to={setupTo}
               className="inline-flex h-11 items-center self-start rounded-full bg-ink px-[17px] font-bold text-ink-foreground"
             >
-              Заполнить параметры
+              {goal && !goal.profile
+                ? 'Указать параметры'
+                : 'Заполнить параметры'}
             </Link>
           )}
         </Card>
@@ -82,13 +105,16 @@ export function FoodAwards({
 
       <WeightCard weights={weights} deficit={d} readOnly={readOnly} />
 
-      <div className="grid grid-cols-3 gap-2">
+      {/* Серия записей — в карточке выше; здесь серия в сторону цели. */}
+      <div className={cn('grid gap-2', d ? 'grid-cols-3' : 'grid-cols-2')}>
         <Stat label="Дней с едой" value={num(s.days)} />
-        <Stat
-          label="Лучшая серия"
-          value={d ? num(d.bestStreak) : num(s.bestStreak)}
-          hint={d ? 'в сторону цели' : 'записей подряд'}
-        />
+        {d && (
+          <Stat
+            label="Лучшая серия"
+            value={num(d.bestStreak)}
+            hint="в сторону цели"
+          />
+        )}
         <Stat
           label={d?.mode === 'surplus' ? 'Профицит' : 'Дефицит'}
           value={d ? num(Math.max(0, Math.round(d.total))) : '—'}
@@ -165,7 +191,8 @@ function DeficitHero({ d }: { d: DeficitStats }) {
           <span className="text-[15px]">
             {cut ? 'Ушло жира' : 'Набрано'} за всё время:{' '}
             <b className="font-mono text-lg tabular-nums">
-              ≈ {cut ? '−' : '+'}
+              {/* Ноль — без знака: «−0 кг» читается странно. */}≈{' '}
+              {fat > 0 && (cut ? '−' : '+')}
               {kg(fat)}
             </b>
           </span>

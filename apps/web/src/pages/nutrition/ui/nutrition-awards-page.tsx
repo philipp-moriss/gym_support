@@ -17,7 +17,13 @@ export function NutritionAwardsPage() {
       stats={stats.data}
       goal={goal.data ?? null}
       weights={weights.data ?? []}
-      setupTo={scoped.readOnly ? null : routes.foodSetup}
+      setupTo={
+        scoped.readOnly
+          ? null
+          : goal.data && !goal.data.profile
+            ? routes.foodSetupProfile
+            : routes.foodSetup
+      }
       readOnly={scoped.readOnly}
       back={{ to: scoped.food, label: 'Питание' }}
     />

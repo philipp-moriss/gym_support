@@ -5,7 +5,7 @@ import {
   type BodyWeight,
   type DeficitStats,
 } from '@/entities/food'
-import { fromIso } from '@/shared/lib'
+import { fromIso, todayIso } from '@/shared/lib'
 import { Button, Card, LineChart } from '@/shared/ui'
 import { useDeleteWeight } from '../model/weight'
 import { WeightForm } from './weight-form'
@@ -45,30 +45,42 @@ export function WeightCard({
           KCAL_PER_KG_FAT) *
         (d.mode === 'surplus' ? 1 : -1)
       : null
+  const before = weights.at(-2)
+  const step = last && before ? last.kg - before.kg : null
   const signed = (n: number) =>
     `${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(n).toLocaleString('ru-RU', { maximumFractionDigits: 1 })} кг`
 
   return (
     <Card className="gap-3">
-      <div className="flex items-center gap-3">
-        <span className="grid size-9 shrink-0 place-items-center rounded-full bg-sky text-ink">
-          <Scale className="size-[18px]" />
-        </span>
-        <div className="flex min-w-0 flex-1 flex-col">
-          <span className="font-bold">Вес</span>
-          <span className="font-mono text-sm text-muted-foreground tabular-nums">
-            {last
-              ? `${last.kg.toLocaleString('ru-RU')} кг · ${shortDate(last.date)}`
-              : readOnly
-                ? 'взвешиваний нет'
-                : 'ещё не записывал'}
-          </span>
+      <div className="flex items-start gap-3">
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <span className="mono-label text-muted-foreground">Вес</span>
+          {last ? (
+            <span className="display text-5xl tabular-nums">
+              {last.kg.toLocaleString('ru-RU')}
+              <span className="mono-label ml-1.5 text-muted-foreground">
+                кг
+              </span>
+            </span>
+          ) : (
+            <span className="text-lg font-bold">
+              {readOnly ? 'Взвешиваний нет' : 'Ещё не взвешивался'}
+            </span>
+          )}
+          {last && (
+            <span className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+              {shortDate(last.date)}
+              {step !== null && Math.abs(step) >= 0.05 && (
+                <span className="mono-label rounded-full bg-muted px-2 py-0.5 text-card-foreground tabular-nums">
+                  {signed(step)} с прошлого раза
+                </span>
+              )}
+            </span>
+          )}
         </div>
-        {!adding && !readOnly && (
-          <Button variant="outline" size="sm" onClick={() => setAdding(true)}>
-            Записать
-          </Button>
-        )}
+        <span className="grid size-14 shrink-0 -rotate-6 place-items-center rounded-full border-2 border-ink bg-sky text-ink">
+          <Scale className="size-7" />
+        </span>
       </div>
 
       {adding && (
@@ -104,6 +116,17 @@ export function WeightCard({
           Взвешивайся раз в неделю, утром натощак — увидишь тренд
           {d ? ' и сверку с расчётом дефицита' : ''}.
         </p>
+      )}
+
+      {!adding && !readOnly && (
+        <Button
+          variant="ink"
+          className="w-full"
+          onClick={() => setAdding(true)}
+        >
+          <Scale className="size-4" />
+          {last?.date === todayIso() ? 'Поправить сегодняшний' : 'Записать вес'}
+        </Button>
       )}
 
       {history && weights.length > 0 && (

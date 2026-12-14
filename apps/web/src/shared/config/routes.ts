@@ -23,6 +23,8 @@ export const routes = {
   foodPhotoPath: '/food/photo',
   /** «Питание» сразу с мастером цели (анкета параметров). */
   foodSetup: '/food?setup=1',
+  /** Только анкета для расхода: своя норма БЖУ остаётся как есть. */
+  foodSetupProfile: '/food?setup=profile',
   foodDay: (date: string) => `/food?date=${date}`,
   login: '/login',
   /** Политика конфиденциальности: открыта без входа. */

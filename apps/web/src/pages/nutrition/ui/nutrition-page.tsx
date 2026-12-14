@@ -78,8 +78,10 @@ export function NutritionPage() {
         : null,
     [foodStats.data, goal, weights.data],
   )
-  // `?setup=1` — пришли заполнить параметры (например, из «Дефицита»).
-  const [editingGoal, setEditing] = useState(() => params.get('setup') === '1')
+  // `?setup=1` — пришли заполнить параметры (например, из «Дефицита»);
+  // `?setup=profile` — только анкета, своя норма БЖУ остаётся.
+  const [editingGoal, setEditing] = useState(() => params.has('setup'))
+  const [keepNorm] = useState(() => params.get('setup') === 'profile')
   const setEditingGoal = (on: boolean) => {
     setEditing(on)
     if (!on && params.has('setup')) setParams({}, { replace: true })
@@ -119,6 +121,7 @@ export function NutritionPage() {
     return (
       <GoalWizard
         goal={goal ?? null}
+        keepNorm={keepNorm && !!goal && !goal.profile}
         onDone={() => setEditingGoal(false)}
         onCancel={goal ? () => setEditingGoal(false) : undefined}
       />
