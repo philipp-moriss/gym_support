@@ -42,9 +42,8 @@ export function ProductCheckCard() {
     setCompressError(false)
     check.reset()
     try {
-      const i = await compressPhoto(file)
-      setInput(i)
-      run(i)
+      // Разбор — по кнопке: сначала можно дописать заметку к этому фото.
+      setInput(await compressPhoto(file))
     } catch {
       setInput(null)
       setCompressError(true)
@@ -87,7 +86,7 @@ export function ProductCheckCard() {
               <span className="line-clamp-2 text-lg leading-tight font-bold">
                 {check.isPending
                   ? 'Читаю этикетку…'
-                  : result?.title || 'Фото продукта'}
+                  : result?.title || 'Фото готово'}
               </span>
             </div>
           </div>
@@ -118,14 +117,14 @@ export function ProductCheckCard() {
         </label>
 
         <div className="flex flex-wrap gap-2">
-          {input && result && (
+          {input && (
             <Button
               variant="ink"
-              disabled={check.isPending || result.left <= 0}
+              disabled={check.isPending || (result?.left ?? 1) <= 0}
               onClick={() => run(input)}
             >
               <Sparkles />
-              Спросить ещё
+              {result ? 'Спросить ещё' : 'Разобрать'}
             </Button>
           )}
           <Button
