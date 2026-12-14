@@ -1,7 +1,13 @@
 import { KeyRound } from 'lucide-react'
 import { useState } from 'react'
 import { errorText } from '@/shared/api'
-import { Button, Dialog, ErrorText, OneTimeCode } from '@/shared/ui'
+import {
+  Button,
+  Dialog,
+  ErrorText,
+  OneTimeCode,
+  menuItemClass,
+} from '@/shared/ui'
 import { useResetCode, type CodeOwner } from '../model/use-reset-code'
 
 /**
@@ -11,8 +17,11 @@ import { useResetCode, type CodeOwner } from '../model/use-reset-code'
 export function ResetCodeButton({
   kind,
   account,
+  menu,
 }: {
   kind: CodeOwner
+  /** Пунктом меню «⋯» в строке. */
+  menu?: boolean
   account: { id: string; login: string; name: string | null }
 }) {
   const [open, setOpen] = useState(false)
@@ -26,9 +35,9 @@ export function ResetCodeButton({
   return (
     <>
       <Button
-        variant="outline"
+        variant={menu ? 'ghost' : 'outline'}
         size="sm"
-        className="h-8 px-3"
+        className={menu ? menuItemClass : 'h-8 px-3'}
         onClick={() => setOpen(true)}
       >
         <KeyRound />

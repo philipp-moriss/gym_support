@@ -141,3 +141,10 @@
     animation: none;
   }
 }
+
+/* Строка списка (shared/ui/row-list): на md+ колонки из --cols. */
+@media (width >= 48rem) {
+  .row-item {
+    grid-template-columns: var(--cols);
+  }
+}
