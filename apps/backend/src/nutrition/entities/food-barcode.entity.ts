@@ -2,6 +2,7 @@ import {
   Column,
   CreateDateColumn,
   Entity,
+  ForeignKey,
   PrimaryColumn,
   UpdateDateColumn,
 } from 'typeorm';
@@ -49,7 +50,14 @@ export class FoodBarcode {
   @Column({ type: 'varchar', length: 8 })
   source: 'off' | 'user';
 
-  /** Кто внёс (source user). Аккаунт могут удалить — без внешнего ключа. */
+  /**
+   * Кто внёс (source user). Удалили аккаунт — продукт остаётся в общей базе,
+   * а автор стирается (SET NULL): состав не личные данные, автор — да.
+   */
+  @ForeignKey('accounts', {
+    name: 'FK_food_barcodes_added_by',
+    onDelete: 'SET NULL',
+  })
   @Column({ type: 'uuid', nullable: true })
   addedBy: string | null;
 

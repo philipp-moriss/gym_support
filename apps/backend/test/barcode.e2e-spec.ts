@@ -2,6 +2,7 @@ import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import type { App } from 'supertest/types';
+import { DataSource } from 'typeorm';
 import { AppModule } from '../src/app.module';
 import {
   OPEN_FOOD_FACTS,
@@ -114,5 +115,31 @@ describe('barcodes (e2e)', () => {
     expect(overwrite.body.product.name).toBe('Кока-Кола');
 
     await http().get('/api/nutrition/barcode/12ab').set(auth).expect(400);
+
+    // Удалили аккаунт — продукт остался в общей базе, но без автора.
+    const ds = app.get(DataSource);
+    const author = async () => {
+      const rows = await ds.query<{ addedBy: string | null }[]>(
+        `SELECT "addedBy" FROM food_barcodes WHERE code = $1`,
+        [UNKNOWN],
+      );
+      return rows[0]?.addedBy;
+    };
+    expect(await author()).toBeTruthy();
+    await http()
+      .delete('/api/auth/account')
+      .set(auth)
+      .send({ code: res.body.code as string })
+      .expect(204);
+    expect(await author()).toBeNull();
+    const other = await http()
+      .post('/api/auth/register')
+      .send({ template: 'empty', acceptPrivacy: true })
+      .expect(201);
+    const kept = await http()
+      .get(`/api/nutrition/barcode/${UNKNOWN}`)
+      .set({ Authorization: `Bearer ${other.body.accessToken as string}` })
+      .expect(200);
+    expect(kept.body.product).toMatchObject({ name: 'Батончик Х', kcal: 380 });
   });
 });
