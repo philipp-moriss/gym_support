@@ -113,6 +113,16 @@ export class UpdateFoodEntryDto extends PartialType(
   PickType(CreateFoodEntryDto, ['grams', 'date', 'meal'] as const),
 ) {}
 
+export class WeekReviewDto {
+  @ApiProperty({
+    example: '2026-12-13',
+    description:
+      'Последний день недели (обычно вчера); разбор — 7 дней по него',
+  })
+  @Matches(ISO_DATE)
+  to: string;
+}
+
 export class DayQueryDto {
   @ApiProperty({ example: '2026-11-28' }) @Matches(ISO_DATE) date: string;
 }

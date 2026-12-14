@@ -11,6 +11,7 @@ import type {
   FoodStats,
   NutritionGoal,
   NutritionSettings,
+  WeekReviewState,
 } from '../model/types'
 
 export const nutritionKey = ['nutrition'] as const
@@ -22,6 +23,15 @@ export const foodStatsKey = [...nutritionKey, 'stats'] as const
 export const weightsKey = [...nutritionKey, 'weights'] as const
 export const nutritionGoalKey = [...nutritionKey, 'goal'] as const
 export const nutritionSettingsKey = [...nutritionKey, 'settings'] as const
+export const weekReviewKey = [...nutritionKey, 'review'] as const
+
+/** Последний ИИ-разбор недели (Pro); тренер видит разбор клиента. */
+export const weekReviewQuery = () =>
+  queryOptions({
+    queryKey: weekReviewKey,
+    queryFn: () => api.get<WeekReviewState>('/nutrition/review'),
+  })
+export const useWeekReview = () => useQuery(weekReviewQuery())
 
 export const foodDayQuery = (date: string) =>
   queryOptions({

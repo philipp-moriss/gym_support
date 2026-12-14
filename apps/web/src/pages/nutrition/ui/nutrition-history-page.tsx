@@ -1,15 +1,19 @@
 import { ChevronRight } from 'lucide-react'
 import { Link } from 'react-router'
 import { bju, useFoodDays, useNutritionGoal } from '@/entities/food'
+import { useMe } from '@/entities/session'
+import { WeekReviewCard } from '@/features/review-food-week'
 import { useScopedRoutes } from '@/shared/config'
 import { cn, formatDay } from '@/shared/lib'
 import { Card, PageHeader, PageState } from '@/shared/ui'
 
-/** История питания: итоги по дням, тап — открыть день. */
+/** История питания: ИИ-разбор недели (Pro), итоги по дням, тап — открыть день. */
 export function NutritionHistoryPage() {
   const { data, isPending, isError } = useFoodDays()
   const { data: goal } = useNutritionGoal()
   const scoped = useScopedRoutes()
+  // Тренер смотрит клиента: pro у тренера не важен — видит готовый разбор.
+  const pro = useMe().data?.pro === true
 
   return (
     <div className="flex flex-col gap-6">
@@ -18,6 +22,9 @@ export function NutritionHistoryPage() {
         label="последние 60 дней"
         title="История"
       />
+      {data && data.length > 0 && (
+        <WeekReviewCard pro={pro} readOnly={scoped.readOnly} />
+      )}
       {isPending && <PageState />}
       {isError && (
         <p className="text-stage-muted">Не удалось загрузить историю.</p>

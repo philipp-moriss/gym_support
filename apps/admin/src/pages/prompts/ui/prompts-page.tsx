@@ -13,6 +13,7 @@ const ORDER = [
   'food_photo',
   'product_check',
   'nutrition_label',
+  'nutrition_week',
 ]
 
 export function PromptsPage() {

@@ -287,6 +287,7 @@ describe('coaching flow (e2e)', () => {
       'food_photo',
       'product_check',
       'nutrition_label',
+      'nutrition_week',
     ]);
   });
 });

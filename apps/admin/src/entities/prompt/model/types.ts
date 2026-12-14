@@ -7,6 +7,7 @@ export type PromptSlot =
   | 'food_photo'
   | 'product_check'
   | 'nutrition_label'
+  | 'nutrition_week'
 
 export interface PromptInfo {
   slot: PromptSlot

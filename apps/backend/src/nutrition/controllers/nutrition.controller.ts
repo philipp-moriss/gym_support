@@ -19,6 +19,7 @@ import {
   DateParamDto,
   CreateFoodEntryDto,
   DayQueryDto,
+  WeekReviewDto,
   DishDto,
   FoodProductDto,
   NutritionGoalDto,
@@ -28,6 +29,7 @@ import {
 import { BarcodeService } from '../services/barcode.service';
 import { BodyWeightService } from '../services/body-weight.service';
 import { NutritionService } from '../services/nutrition.service';
+import { NutritionReviewService } from '../services/review.service';
 
 /** Питание: что съел за день, свои продукты, цель. Тренер может читать. */
 @ApiTags('nutrition')
@@ -38,6 +40,7 @@ export class NutritionController {
     private nutrition: NutritionService,
     private barcodes: BarcodeService,
     private weights: BodyWeightService,
+    private reviews: NutritionReviewService,
   ) {}
 
   /** Записи за день (`?date=YYYY-MM-DD`) в порядке, как ел. */
@@ -192,5 +195,26 @@ export class NutritionController {
     @Body() dto: NutritionSettingsDto,
   ) {
     return this.nutrition.setSettings(user.id, dto);
+  }
+
+  /**
+   * Последний ИИ-разбор недели: `{ review | null, stale }`; `stale` — записи
+   * той недели менялись после разбора. Тренер может читать.
+   */
+  @CoachAccess('read')
+  @Get('review')
+  review(@CurrentUser() user: AuthUser) {
+    return this.reviews.latest(user.id);
+  }
+
+  /**
+   * Разобрать 7 дней по `to` включительно (Pro): что хорошо, что улучшить,
+   * какие дни выбились. Нужны записи хотя бы за 4 дня; лимит —
+   * AI_NUTRITION_REVIEW_DAILY_LIMIT (2) в сутки. Тренеру закрыто.
+   */
+  @Post('review')
+  @HttpCode(200)
+  runReview(@CurrentUser() user: AuthUser, @Body() dto: WeekReviewDto) {
+    return this.reviews.run(user.id, dto.to);
   }
 }

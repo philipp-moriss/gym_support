@@ -23,6 +23,7 @@ const PHOTO_SLOTS: AiSlot[] = [
 export class QuotaService implements AiQuota {
   private readonly limit: number;
   private readonly photoLimit: number;
+  private readonly reviewLimit: number;
 
   constructor(
     @InjectRepository(AiRun) private runs: Repository<AiRun>,
@@ -30,6 +31,8 @@ export class QuotaService implements AiQuota {
   ) {
     this.limit = Number(config.get('AI_IMPORT_DAILY_LIMIT', 10));
     this.photoLimit = Number(config.get('AI_PHOTO_DAILY_LIMIT', 30));
+    // Разбор недели: обычно раз в день; второй — на случай сбоя агента.
+    this.reviewLimit = Number(config.get('AI_NUTRITION_REVIEW_DAILY_LIMIT', 2));
   }
 
   assertTextImport(actorId: string) {
@@ -42,6 +45,15 @@ export class QuotaService implements AiQuota {
       PHOTO_SLOTS,
       this.photoLimit,
       'Фото на сегодня закончились',
+    );
+  }
+
+  assertNutritionReview(actorId: string) {
+    return this.assertDaily(
+      actorId,
+      ['nutrition_week'],
+      this.reviewLimit,
+      'Разбор недели на сегодня уже был — загляни завтра',
     );
   }
 

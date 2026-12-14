@@ -7,6 +7,7 @@ export const AI_SLOTS = [
   'food_photo',
   'product_check',
   'nutrition_label',
+  'nutrition_week',
 ] as const;
 export type AiSlot = (typeof AI_SLOTS)[number];
 
@@ -61,5 +62,7 @@ export interface AiQuota {
   assertTextImport(actorId: string): Promise<{ left: number }>;
   /** Разбор фото еды: свой лимит (AI_PHOTO_DAILY_LIMIT) на человека в сутки. */
   assertFoodPhoto(actorId: string): Promise<{ left: number }>;
+  /** Разбор недели питания: свой лимит (AI_NUTRITION_REVIEW_DAILY_LIMIT) в сутки. */
+  assertNutritionReview(actorId: string): Promise<{ left: number }>;
   record(run: AiRunRecord): Promise<void>;
 }

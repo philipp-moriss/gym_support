@@ -10,6 +10,7 @@ const SLOT_URL_ENV: Partial<Record<AiSlot, string>> = {
   program_review: 'AI_AGENT_INVOKE_PROGRAM_URL',
   program_import: 'AI_AGENT_INVOKE_IMPORT_URL',
   journal_import: 'AI_AGENT_INVOKE_IMPORT_URL',
+  nutrition_week: 'AI_AGENT_INVOKE_NUTRITION_URL',
 };
 
 /**
@@ -19,6 +20,7 @@ const SLOT_URL_ENV: Partial<Record<AiSlot, string>> = {
 const SLOT_AGENT_ENV: Partial<Record<AiSlot, string>> = {
   program_import: 'AI_AGENT_IMPORT_AGENT_ID',
   journal_import: 'AI_AGENT_IMPORT_AGENT_ID',
+  nutrition_week: 'AI_AGENT_NUTRITION_AGENT_ID',
 };
 
 /** `…/ai-chat/agent/<id>/invoke` с другим агентом; не тот формат — `null`. */

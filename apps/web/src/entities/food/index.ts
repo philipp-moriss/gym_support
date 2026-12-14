@@ -21,6 +21,9 @@ export {
   nutritionSettingsKey,
   nutritionSettingsQuery,
   useMealTimes,
+  useWeekReview,
+  weekReviewKey,
+  weekReviewQuery,
 } from './api/queries'
 export {
   bju,
@@ -56,6 +59,9 @@ export type {
   NutritionGoal,
   NutritionSettings,
   NutritionProfile,
+  WeekReview,
+  WeekReviewResult,
+  WeekReviewState,
   Activity,
   Aim,
   Sex,

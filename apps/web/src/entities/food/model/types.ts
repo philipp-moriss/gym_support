@@ -116,3 +116,33 @@ export interface BodyWeight {
   date: string
   kg: number
 }
+
+/** Ответ ИИ про неделю питания (уже проверен сервером). */
+export interface WeekReviewResult {
+  summary: string
+  good: string[]
+  improve: string[]
+  /** Дни, которые выбились, с пояснением */
+  days: { date: string; note: string }[]
+}
+
+/** Последний разбор недели (Pro): 7 дней `from`…`to`, цифры, ответ ИИ. */
+export interface WeekReview {
+  from: string
+  to: string
+  createdAt: string
+  stats: {
+    loggedDays: number
+    goal: { kcal: number; protein: number } | null
+    average: Macros
+    counts: { proteinLow: number; kcalOver: number; kcalUnder: number } | null
+    weight: { first: number; last: number; change: number } | null
+  }
+  result: WeekReviewResult
+}
+
+export interface WeekReviewState {
+  review: WeekReview | null
+  /** Записи той недели менялись после разбора */
+  stale: boolean
+}
