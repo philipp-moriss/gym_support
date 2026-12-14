@@ -1,7 +1,8 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { Minus, Plus } from 'lucide-react'
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { useWeights } from '@/entities/food'
 import { cn, fromIso, haptic, todayIso } from '@/shared/lib'
-import { Button } from '@/shared/ui'
+import { Button, HapticOverlay } from '@/shared/ui'
 import { parseNum } from '../model/parse'
 import { useSetWeight } from '../model/weight'
 
@@ -21,12 +22,9 @@ const fmt = (kg: number) =>
  * листаешь пальцем с шагом 0,1 кг. Рядом — на сколько с прошлого раза.
  */
 export function WeightForm({
-  autoFocus,
   onDone,
   onCancel,
 }: {
-  /** Только когда человек сам открыл запись — не в напоминании. */
-  autoFocus?: boolean
   onDone?: () => void
   onCancel?: () => void
 }) {
@@ -66,11 +64,38 @@ export function WeightForm({
     const el = ruler.current
     if (!el) return
     const next = range.min + Math.round(el.scrollLeft / TICK) / 10
+    if (tapped.current !== null && Math.abs(next - tapped.current) < 0.05)
+      return
+    tapped.current = null
     // Набранное руками не трогаем, пока линейка стоит на том же числе.
     if (ok && Math.abs(next - kg) < 0.05) return
     // Щелчок на каждом делении — как колёсико.
     haptic()
     setValue(fmt(next))
+  }
+
+  // ±0,1 кнопками: на iPhone щёлкают (линейку Safari вибрацией не озвучит).
+  // Быстрые тапы подряд складываются, даже если рендер ещё не случился.
+  const tapped = useRef<number | null>(null)
+  const nudge = (by: number) => {
+    const base = tapped.current ?? (ok ? kg : (last?.kg ?? 70))
+    const next = Math.round(Math.min(300, Math.max(30, base + by)) * 10) / 10
+    tapped.current = next
+    haptic()
+    setValue(fmt(next))
+    scrollTo(next)
+  }
+
+  /** Набрали руками: только цифры и одна запятая, линейка — следом. */
+  const type = (raw: string) => {
+    const v = raw
+      .replace('.', ',')
+      .replace(/[^\d,]/g, '')
+      .replace(/(,.*),/g, '$1')
+    tapped.current = null
+    setValue(v)
+    const n = parseNum(v)
+    if (n >= 30 && n <= 300) scrollTo(n)
   }
 
   const save = () => {
@@ -84,31 +109,28 @@ export function WeightForm({
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-col items-center gap-1">
-        <label className="flex items-baseline justify-center gap-1">
-          <input
-            inputMode="decimal"
-            enterKeyHint="done"
-            aria-label="Вес, кг"
-            placeholder="0,0"
-            value={value}
-            maxLength={5}
-            // oxlint-disable-next-line jsx-a11y/no-autofocus -- сам нажал «Записать» — сразу ввод
-            autoFocus={autoFocus}
-            onFocus={(e) => e.target.select()}
-            onKeyDown={(e) => e.key === 'Enter' && save()}
-            onChange={(e) => {
-              const v = e.target.value
-                .replace('.', ',')
-                .replace(/[^\d,]/g, '')
-                .replace(/(,.*),/g, '$1')
-              setValue(v)
-              const n = parseNum(v)
-              if (n >= 30 && n <= 300) scrollTo(n)
-            }}
-            className="display w-[4.2ch] rounded-md bg-transparent text-center text-6xl tabular-nums outline-none placeholder:text-muted-foreground/40 focus:bg-accent/30"
-          />
-          <span className="mono-label text-muted-foreground">кг</span>
-        </label>
+        <div className="flex items-center justify-center gap-2">
+          <StepButton label="Минус 0,1 кг" onClick={() => nudge(-0.1)}>
+            <Minus className="size-5" />
+          </StepButton>
+          <label className="flex items-baseline justify-center gap-1">
+            <input
+              inputMode="decimal"
+              enterKeyHint="done"
+              aria-label="Вес, кг"
+              placeholder="0,0"
+              value={value}
+              maxLength={5}
+              onKeyDown={(e) => e.key === 'Enter' && save()}
+              onChange={(e) => type(e.target.value)}
+              className="display w-[3.6ch] rounded-md bg-transparent text-center text-6xl tabular-nums outline-none placeholder:text-muted-foreground/40 focus:bg-accent/30"
+            />
+            <span className="mono-label text-muted-foreground">кг</span>
+          </label>
+          <StepButton label="Плюс 0,1 кг" onClick={() => nudge(0.1)}>
+            <Plus className="size-5" />
+          </StepButton>
+        </div>
         <span
           className={cn(
             'mono-label rounded-full px-2.5 py-1 tabular-nums transition-opacity',
@@ -129,7 +151,7 @@ export function WeightForm({
           ref={ruler}
           onScroll={onScroll}
           aria-hidden
-          className="h-16 touch-pan-x snap-x snap-mandatory overflow-x-auto [mask-image:linear-gradient(90deg,transparent,black_25%,black_75%,transparent)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className="h-16 touch-pan-x select-none [-webkit-touch-callout:none] snap-x snap-mandatory overflow-x-auto [mask-image:linear-gradient(90deg,transparent,black_25%,black_75%,transparent)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
           <div
             className="relative h-full"
@@ -192,3 +214,25 @@ export function WeightForm({
 
 const shortDate = (iso: string) =>
   fromIso(iso).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' })
+
+function StepButton({
+  label,
+  onClick,
+  children,
+}: {
+  label: string
+  onClick: () => void
+  children: ReactNode
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      onClick={onClick}
+      className="relative grid size-11 shrink-0 cursor-pointer place-items-center rounded-full border-2 border-ink text-ink transition-transform select-none active:scale-90"
+    >
+      {children}
+      <HapticOverlay />
+    </button>
+  )
+}

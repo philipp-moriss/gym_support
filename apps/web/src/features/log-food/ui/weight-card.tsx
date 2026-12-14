@@ -85,7 +85,6 @@ export function WeightCard({
 
       {adding && (
         <WeightForm
-          autoFocus
           onDone={() => setAdding(false)}
           onCancel={() => setAdding(false)}
         />
