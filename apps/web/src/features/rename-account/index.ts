@@ -1,1 +1,1 @@
-export { NameEdit } from './ui/name-edit'
+export { NameForm } from './ui/name-edit'

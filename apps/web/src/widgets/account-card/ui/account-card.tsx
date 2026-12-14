@@ -1,93 +1,72 @@
-import { KeyRound, LogOut, Trash2, UserRound } from 'lucide-react'
+import { Pencil, UserRound } from 'lucide-react'
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router'
 import { useMe } from '@/entities/session'
-import { ChangeCodeFlow } from '@/features/change-code'
-import { DeleteAccountFlow } from '@/features/delete-account'
-import { NameEdit } from '@/features/rename-account'
-import { useLogout } from '@/features/logout'
-import { routes } from '@/shared/config'
-import { cn } from '@/shared/lib'
-import { Button, Card } from '@/shared/ui'
+import { NameForm } from '@/features/rename-account'
+import { haptic } from '@/shared/lib'
+import { Card } from '@/shared/ui'
 
 /**
- * Кто вошёл, своё имя, смена кода и выход. Устройство помнит аккаунт: вход обратно —
- * сразу экран кода.
+ * Кто вошёл: аватар с первой буквой имени, имя крупно, логин мелко.
+ * Карандаш — правка имени на месте. Действия с аккаунтом — в AccountActions
+ * внизу страницы.
  */
 export function AccountCard() {
   const { data: me } = useMe()
-  const logout = useLogout()
-  const navigate = useNavigate()
-  const [changing, setChanging] = useState(false)
-  const [deleting, setDeleting] = useState(false)
+  const [editing, setEditing] = useState(false)
   if (!me) return null
+  const open = () => {
+    haptic()
+    setEditing(true)
+  }
+  const initial = me.name?.trim()[0]?.toUpperCase()
+
   return (
-    <Card className="flex-row flex-wrap items-center gap-3">
-      <span className="grid size-11 shrink-0 place-items-center rounded-full bg-lilac">
-        <UserRound className="size-6" />
-      </span>
-      <div className="flex min-w-40 flex-1 flex-col">
-        <span className="mono-label text-muted-foreground">Аккаунт</span>
-        {/* С именем — оно крупно, логин мелко; без имени — наоборот. */}
-        {me.name && <NameEdit me={me} />}
+    <Card className="gap-4">
+      <div className="flex items-center gap-4">
         <span
-          className={cn(
-            'truncate font-mono',
-            me.name ? 'text-sm text-muted-foreground' : 'text-lg font-bold',
-          )}
-          data-testid="account-login"
+          aria-hidden
+          className="display grid size-16 shrink-0 place-items-center rounded-full bg-lilac text-3xl text-ink"
         >
-          {me.login}
+          {initial ?? <UserRound className="size-7" />}
         </span>
-        {!me.name && <NameEdit me={me} />}
-        {me.codeDigits === 6 && (
-          <span className="text-sm text-muted-foreground">
-            Входишь по логину и коду. Смени код — и будешь входить одним кодом
-            из 8 цифр.
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+          {me.name ? (
+            <span className="truncate text-2xl leading-tight font-bold">
+              {me.name}
+            </span>
+          ) : (
+            <button
+              type="button"
+              onClick={open}
+              className="cursor-pointer self-start text-left text-lg leading-tight font-bold underline decoration-accent decoration-[3px] underline-offset-4"
+            >
+              Как тебя звать?
+            </button>
+          )}
+          <span
+            className="truncate font-mono text-sm text-muted-foreground"
+            data-testid="account-login"
+          >
+            {me.login}
           </span>
+        </div>
+        {!editing && (
+          <button
+            type="button"
+            aria-label="Изменить имя"
+            onClick={open}
+            className="-mr-2 grid size-10 shrink-0 cursor-pointer place-items-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-card-foreground"
+          >
+            <Pencil className="size-[18px]" />
+          </button>
         )}
       </div>
-      <div className="flex flex-wrap gap-2">
-        <Button variant="outline" size="sm" onClick={() => setChanging(true)}>
-          <KeyRound />
-          Сменить код
-        </Button>
-        <Button
-          variant="outline"
-          size="sm"
-          disabled={logout.isPending}
-          onClick={() =>
-            logout.mutate(undefined, {
-              onSettled: () => navigate(routes.login, { replace: true }),
-            })
-          }
-        >
-          <LogOut />
-          Выйти
-        </Button>
-      </div>
-      <div className="flex w-full flex-wrap items-center justify-between gap-2 border-t border-border pt-3 text-sm">
-        <Link
-          to={routes.privacy}
-          className="font-bold text-muted-foreground underline decoration-2 underline-offset-4 hover:text-card-foreground"
-        >
-          Политика конфиденциальности
-        </Link>
-        <button
-          type="button"
-          onClick={() => setDeleting(true)}
-          className="inline-flex cursor-pointer items-center gap-1.5 font-bold text-destructive"
-        >
-          <Trash2 className="size-4" />
-          Удалить аккаунт
-        </button>
-      </div>
-      {changing && <ChangeCodeFlow onClose={() => setChanging(false)} />}
-      {deleting && (
-        <DeleteAccountFlow
-          onClose={() => setDeleting(false)}
-          onDeleted={() => navigate(routes.login, { replace: true })}
-        />
+      {editing && <NameForm me={me} onDone={() => setEditing(false)} />}
+      {me.codeDigits === 6 && (
+        <p className="rounded-md bg-muted p-3 text-sm">
+          Входишь по логину и коду. Смени код ниже — и будешь входить одним
+          кодом из 8 цифр.
+        </p>
       )}
     </Card>
   )

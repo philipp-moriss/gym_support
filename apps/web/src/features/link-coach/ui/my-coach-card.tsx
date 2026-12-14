@@ -24,7 +24,7 @@ export function MyCoachCard() {
         <div className="flex min-w-0 flex-col">
           <span className="mono-label text-muted-foreground">Мой тренер</span>
           <span className="truncate text-lg font-bold">
-            {coach ? coach.name : 'Нет'}
+            {coach ? coach.name : 'Есть код от тренера?'}
           </span>
         </div>
       </div>
@@ -73,8 +73,7 @@ export function MyCoachCard() {
           }}
         >
           <span className="text-sm text-muted-foreground">
-            Есть код от тренера? Введи его — тренер увидит твой дневник и сможет
-            вести программу.
+            Введи его — тренер увидит дневник и сможет вести программу.
           </span>
           <div className="flex gap-2">
             <Input

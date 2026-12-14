@@ -8,7 +8,7 @@ import { MyCoachCard } from '@/features/link-coach'
 import { routes } from '@/shared/config'
 import { num, plural, startScreen, tonnage } from '@/shared/lib'
 import { Card, Chip, MenuLink, PageHeader, PageState } from '@/shared/ui'
-import { AccountCard } from '@/widgets/account-card'
+import { AccountActions, AccountCard } from '@/widgets/account-card'
 
 /** «Профиль»: аккаунт, дневник и награды, установка на телефон. */
 export function ProfilePage() {
@@ -24,12 +24,14 @@ export function ProfilePage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader label="Аккаунт и история" title="Профиль" />
-      <AccountCard />
-      <MyCoachCard />
-      <div className="grid grid-cols-2 gap-2">
-        <Stat label="Тренировок" value={num(workouts)} />
-        <Stat label="Поднято всего" value={tonnage(total)} />
+      <div className="flex flex-col gap-2">
+        <AccountCard />
+        <div className="grid grid-cols-2 gap-2">
+          <Stat label="Тренировок" value={num(workouts)} />
+          <Stat label="Поднято всего" value={tonnage(total)} />
+        </div>
       </div>
+      <MyCoachCard />
       <nav className="flex flex-col gap-2" aria-label="Профиль">
         <MenuLink
           to={routes.journal}
@@ -61,9 +63,13 @@ export function ProfilePage() {
           hint="Сколько поднял, коллекция, значки, рекорды"
         />
       </nav>
-      <StartScreenCard />
-      <MealTimesCard />
-      <InstallCard />
+      <section className="flex flex-col gap-2">
+        <span className="mono-label px-1 text-stage-muted">Настройки</span>
+        <StartScreenCard />
+        <MealTimesCard />
+        <InstallCard />
+      </section>
+      <AccountActions />
     </div>
   )
 }
