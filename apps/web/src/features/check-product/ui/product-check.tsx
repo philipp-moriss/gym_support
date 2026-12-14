@@ -41,6 +41,9 @@ export function ProductCheckCard() {
   async function onFile(file: File) {
     setCompressError(false)
     check.reset()
+    // Другое фото — новый вопрос: заметка к прошлому не должна уйти с ним.
+    // Заметку, написанную до первого фото, не трогаем.
+    if (input) setNote('')
     try {
       // Разбор — по кнопке: сначала можно дописать заметку к этому фото.
       setInput(await compressPhoto(file))
