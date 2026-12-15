@@ -84,6 +84,10 @@ export class MultiplePrograms1796200000000 implements MigrationInterface {
 
     // ai_analyses: правки ИИ применяются к программе, по которой строился анализ.
     await q.query(`ALTER TABLE "ai_analyses" ADD "programId" uuid`);
+    // Старые анализы строились по единственной программе — она теперь активная.
+    await q.query(
+      `UPDATE "ai_analyses" a SET "programId" = p."id" FROM "programs" p WHERE p."userId" = a."clientId" AND p."active"`,
+    );
     await q.query(
       `ALTER TABLE "ai_analyses" ADD CONSTRAINT "FK_ai_analyses_program" FOREIGN KEY ("programId") REFERENCES "programs"("id") ON DELETE SET NULL ON UPDATE NO ACTION`,
     );

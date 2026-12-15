@@ -109,12 +109,14 @@ export class AnalysesService {
     const row = await this.get(coachId, clientId, id);
     if (row.status !== 'ready')
       throw new ConflictException('Analysis is not ready');
-    // Правки — в программу анализа; у старых анализов (без programId) — в активную.
+    // Правки — только в программу анализа; её удалили — применять некуда.
+    if (row.programId === null)
+      throw new ConflictException('Программа анализа удалена');
     const program = await this.program.applyExerciseChanges(
       clientId,
       changes,
       { id: coachId, source: 'ai' },
-      row.programId ?? undefined,
+      row.programId,
     );
     await this.analyses.update(row.id, { appliedAt: new Date() });
     return program;
