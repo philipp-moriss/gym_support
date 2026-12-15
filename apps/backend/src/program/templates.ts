@@ -290,5 +290,6 @@ export const TEMPLATE_TITLES: Record<keyof typeof templates, string> = {
   back: 'Для спины',
   'upper-lower': 'Верх / низ',
   'full-body': 'Всё тело',
+  kettlebell: 'Гиря',
   empty: 'Моя программа',
 };
