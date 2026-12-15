@@ -142,17 +142,28 @@ export function CoachClientScope() {
 export function ProgramScope({ mode }: { mode: 'plan' | 'today' }) {
   const queryClient = useQueryClient()
   const viewed = useViewedProgram()
-  const programs = useQuery({ ...programsQuery(), enabled: mode === 'today' })
+  const programs = useQuery(programsQuery())
+  // Открытую в «Плане» удалили (например, тренер) — назад к активной.
+  const viewedGone =
+    !!viewed &&
+    !!programs.data &&
+    !programs.data.programs.some((p) => p.id === viewed)
   // Список не пришёл (ошибка или нет сети) — «Сегодня» по активной.
   const wanted: string | null | undefined =
     mode === 'plan'
-      ? viewed
+      ? viewedGone
+        ? null
+        : viewed
       : programs.data
         ? todayProgramId(programs.data, todayIso())
         : programs.isError || programs.isPaused
           ? null
           : undefined
   const [scoped, setScoped] = useState<string | null | undefined>(undefined)
+
+  useLayoutEffect(() => {
+    if (viewedGone) viewedProgram.set(null)
+  }, [viewedGone])
 
   useLayoutEffect(() => {
     if (wanted === undefined) return

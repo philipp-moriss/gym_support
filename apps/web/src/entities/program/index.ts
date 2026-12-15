@@ -7,6 +7,7 @@ export {
   usePrograms,
 } from './api/programs-query'
 export { useViewedProgram, viewedProgram } from './model/viewed'
+export { usePinnedProgram } from './model/pinned'
 export {
   catalogToInput,
   searchCatalog,

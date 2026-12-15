@@ -12,9 +12,10 @@ export const programScope = {
   set(id: string | null) {
     programId = id
   },
-  pathFor(path: string) {
-    if (!programId || !SCOPED.test(path)) return path
+  /** `id` — программа, закреплённая за запросом (мутации); по умолчанию текущая. */
+  pathFor(path: string, id: string | null = programId) {
+    if (!id || !SCOPED.test(path)) return path
     const sep = path.includes('?') ? '&' : '?'
-    return `${path}${sep}programId=${encodeURIComponent(programId)}`
+    return `${path}${sep}programId=${encodeURIComponent(id)}`
   },
 }

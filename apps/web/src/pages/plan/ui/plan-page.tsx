@@ -11,7 +11,14 @@ import { usePlanData } from '../model/use-plan-data'
 export function PlanPage() {
   const { program, entries, ready, error, retry } = usePlanData()
   const routes = useScopedRoutes()
-  if (error) return <PageState error onRetry={retry} />
+  // Переключатель и при ошибке: всегда можно уйти к другой программе.
+  if (error)
+    return (
+      <div className="flex flex-col gap-6">
+        <ProgramSwitcher mode="plan" />
+        <PageState error onRetry={retry} />
+      </div>
+    )
   if (!ready || !program) return <PageState />
   const { settings } = program
   const week = programWeek(settings, todayIso())
@@ -66,8 +73,8 @@ function InactiveBanner({ id }: { id: string }) {
     <Card className="gap-2">
       <span className="mono-label text-muted-foreground">Не активная</span>
       <p className="text-[15px]">
-        «Сегодня» показывает активную программу. Эту можно править и сделать
-        активной.
+        «Сегодня» показывает активную программу (или выбранную на сегодня). Эту
+        можно править и сделать активной.
       </p>
       {activate.isError && (
         <span className="text-sm text-destructive">

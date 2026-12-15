@@ -7,6 +7,7 @@ import {
   viewedProgram,
   type ProgramSummary,
 } from '@/entities/program'
+import { useMe } from '@/entities/session'
 import { cn, haptic, plural, todayIso } from '@/shared/lib'
 import { Button, Confirm, Input, Sheet } from '@/shared/ui'
 import {
@@ -29,11 +30,14 @@ export function ProgramSwitcher({ mode }: { mode: 'plan' | 'today' }) {
   const { data } = usePrograms()
   const viewed = useViewedProgram()
   const setToday = useSetTodayProgram()
+  const { data: me } = useMe()
   if (!data) return null
   if (mode === 'today' && data.programs.length < 2) return null
   const active = data.programs.find((p) => p.active)
-  const shownId =
-    (mode === 'plan' ? viewed : todayProgramId(data, todayIso())) ?? active?.id
+  const todayId = todayProgramId(data, todayIso())
+  // «На сегодня» выбирает только сам клиент, не тренер.
+  const ownToday = !!me && me.role !== 'coach'
+  const shownId = (mode === 'plan' ? viewed : todayId) ?? active?.id
   const shown = data.programs.find((p) => p.id === shownId) ?? active
 
   const close = () => {
@@ -48,6 +52,8 @@ export function ProgramSwitcher({ mode }: { mode: 'plan' | 'today' }) {
         variant="highlight"
         size="sm"
         className="max-w-full self-start"
+        aria-haspopup="dialog"
+        aria-expanded={open}
         onClick={() => {
           haptic()
           setOpen(true)
@@ -107,6 +113,7 @@ export function ProgramSwitcher({ mode }: { mode: 'plan' | 'today' }) {
                   key={p.id}
                   program={p}
                   shown={p.id === shownId}
+                  today={ownToday ? p.id === todayId : undefined}
                   onOpen={() => {
                     viewedProgram.set(p.active ? null : p.id)
                     close()
@@ -145,10 +152,13 @@ export function ProgramSwitcher({ mode }: { mode: 'plan' | 'today' }) {
 function ProgramRow({
   program,
   shown,
+  today,
   onOpen,
 }: {
   program: ProgramSummary
   shown: boolean
+  /** Выбрана ли на сегодня; undefined — выбирать нельзя (тренер). */
+  today?: boolean
   onOpen: () => void
 }) {
   const [renaming, setRenaming] = useState(false)
@@ -157,7 +167,15 @@ function ProgramRow({
   const activate = useActivateProgram()
   const rename = useRenameProgram()
   const remove = useDeleteProgram()
-  const error = activate.error ?? rename.error ?? remove.error
+  const setToday = useSetTodayProgram()
+  const error = activate.error ?? rename.error ?? remove.error ?? setToday.error
+  /** Новое действие — прежняя ошибка уже не про него. */
+  const fresh = () => {
+    activate.reset()
+    rename.reset()
+    remove.reset()
+    setToday.reset()
+  }
 
   return (
     <div
@@ -178,12 +196,13 @@ function ProgramRow({
           <Button
             variant="ink"
             disabled={rename.isPending || !title.trim()}
-            onClick={() =>
+            onClick={() => {
+              fresh()
               rename.mutate(
                 { id: program.id, title: title.trim() },
                 { onSuccess: () => setRenaming(false) },
               )
-            }
+            }}
           >
             Сохранить
           </Button>
@@ -210,15 +229,32 @@ function ProgramRow({
             variant="ink"
             haptic
             disabled={activate.isPending}
-            onClick={() => activate.mutate(program.id)}
+            onClick={() => {
+              fresh()
+              activate.mutate(program.id)
+            }}
           >
             Сделать активной
+          </Button>
+        )}
+        {!program.active && today !== undefined && (
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={setToday.isPending}
+            onClick={() => {
+              fresh()
+              setToday.mutate(today ? null : program.id)
+            }}
+          >
+            {today ? 'Снять на сегодня' : 'На сегодня'}
           </Button>
         )}
         <Button
           size="sm"
           variant="ghost"
           onClick={() => {
+            fresh()
             setTitle(program.title)
             setRenaming((v) => !v)
           }}
@@ -226,7 +262,14 @@ function ProgramRow({
           {renaming ? 'Отмена' : 'Переименовать'}
         </Button>
         {!program.active && !deleting && (
-          <Button size="sm" variant="ghost" onClick={() => setDeleting(true)}>
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => {
+              fresh()
+              setDeleting(true)
+            }}
+          >
             Удалить
           </Button>
         )}
@@ -241,7 +284,10 @@ function ProgramRow({
             size="sm"
             variant="destructive"
             disabled={remove.isPending}
-            onClick={() => remove.mutate(program.id)}
+            onClick={() => {
+              fresh()
+              remove.mutate(program.id)
+            }}
           >
             Удалить
           </Button>
