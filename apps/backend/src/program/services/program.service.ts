@@ -362,17 +362,28 @@ export class ProgramService implements ProgramSeeder, ProgramAccess {
       .execute();
   }
 
-  /** Все программы пользователя — к неделе 1: первая тренировка снова начнёт цикл. */
-  async resetCycles(userId: string) {
-    await this.settings.update(
-      { userId },
-      {
-        startDate: thisMonday(),
-        cycleStartedAt: null,
-        resetAt: null,
-        swaps: {},
-      },
-    );
+  /**
+   * Полный сброс дневника. Активная — цикл начат с понедельника недели `date`
+   * (как старт, заданный руками); остальные — цикл не начат, пауза снята,
+   * чтобы активация не сдвинула свежий цикл на старую паузу.
+   */
+  async resetCycles(userId: string, date?: string) {
+    const active = await this.programOf(userId);
+    await this.settingsOf(active);
+    const startDate = date ? mondayOf(date) : thisMonday();
+    await this.db.transaction(async (m) => {
+      await m.update(
+        ProgramSettings,
+        { userId },
+        { startDate, cycleStartedAt: null, resetAt: null, swaps: {} },
+      );
+      await m.update(
+        ProgramSettings,
+        { programId: active.id },
+        { cycleStartedAt: () => 'now()' },
+      );
+      await m.update(Program, { userId }, { pausedAt: null });
+    });
   }
 
   /**

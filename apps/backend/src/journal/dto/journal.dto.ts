@@ -165,3 +165,14 @@ export class ParseJournalTextDto {
   @Matches(ISO_DATE)
   today: string;
 }
+
+export class ClearJournalDto {
+  @ApiPropertyOptional({
+    example: '2026-12-15',
+    description:
+      'Сегодня у клиента: от его недели начинается цикл активной программы',
+  })
+  @IsOptional()
+  @Matches(ISO_DATE)
+  date?: string;
+}

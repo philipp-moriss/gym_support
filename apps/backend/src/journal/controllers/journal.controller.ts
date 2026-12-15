@@ -20,6 +20,7 @@ import {
   type ProgramAccess,
 } from '../../shared';
 import {
+  ClearJournalDto,
   CreateActivityDto,
   CreateEntryDto,
   DayNoteDto,
@@ -99,16 +100,17 @@ export class JournalController {
 
   /**
    * Полный сброс дневника: записи, кардио, заметки дней и черновики, а цикл
-   * всех программ — снова с недели 1. Упражнения и расписание остаются.
+   * всех программ — снова с недели 1 (`date` — сегодня у клиента).
+   * Упражнения и расписание остаются.
    */
   @Delete()
   @HttpCode(204)
-  async clear(@CurrentUser() user: AuthUser) {
+  async clear(@CurrentUser() user: AuthUser, @Body() dto: ClearJournalDto) {
     await this.entries.removeAll(user.id);
     await this.activities.removeAll(user.id);
     await this.dayNotes.removeAll(user.id);
     await this.drafts.clear(user.id);
-    await this.program.resetCycles(user.id);
+    await this.program.resetCycles(user.id, dto.date);
   }
 
   /** Заметки к тренировкам по дням, новые сверху. Тренер может читать. */

@@ -114,8 +114,9 @@ export interface ProgramAccess {
    */
   startCycle(userId: string, date: string): Promise<void>;
   /**
-   * Полный сброс дневника: у всех программ пользователя цикл снова не начат
-   * (старт — понедельник этой недели), подстройка и замены обнулены.
+   * Полный сброс дневника: подстройка и замены всех программ обнулены, старт —
+   * понедельник недели `date` (сегодня у клиента; нет — по серверу). Цикл
+   * активной начат с него, у остальных не начат, пауза снята.
    */
-  resetCycles(userId: string): Promise<void>;
+  resetCycles(userId: string, date?: string): Promise<void>;
 }

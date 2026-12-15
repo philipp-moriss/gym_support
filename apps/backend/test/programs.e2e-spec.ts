@@ -251,7 +251,7 @@ describe('programs (e2e)', () => {
     expect((await http().get('/api/programs').set(auth)).body.today).toBeNull();
   });
 
-  it('full journal reset restarts the cycle of every program', async () => {
+  it('full journal reset: active cycle starts on the client week, others start fresh', async () => {
     const { auth } = await register('back');
     const split = await http()
       .post('/api/programs')
@@ -274,18 +274,57 @@ describe('programs (e2e)', () => {
         .expect((r) => expect(r.body.cycleStarted).toBe(true));
     }
 
-    await http().delete('/api/journal').set(auth).expect(204);
+    // Неактивная на паузе: после сброса пауза снята, активация не сдвинет цикл.
+    await app
+      .get(DataSource)
+      .query(
+        `UPDATE "programs" SET "pausedAt" = now() - interval '15 days' WHERE id = $1`,
+        [split.body.id],
+      );
 
-    for (const q of queries) {
-      const { settings } = (await http().get(`/api/program${q}`).set(auth))
-        .body;
-      expect(settings).toMatchObject({
-        cycleStarted: false,
-        swaps: {},
-        resetAt: null,
-      });
-      expect(settings.startDate).not.toBe('2026-10-19');
-    }
+    await http()
+      .delete('/api/journal')
+      .set(auth)
+      .send({ date: 'вчера' })
+      .expect(400);
+    // Четверг у клиента → старт с понедельника его недели.
+    await http()
+      .delete('/api/journal')
+      .set(auth)
+      .send({ date: '2026-12-17' })
+      .expect(204);
+
+    const [active, inactive] = await Promise.all(
+      queries.map(
+        async (q) =>
+          (await http().get(`/api/program${q}`).set(auth)).body
+            .settings as Record<string, unknown>,
+      ),
+    );
+    expect(active).toMatchObject({
+      cycleStarted: true,
+      startDate: '2026-12-14',
+      swaps: {},
+      resetAt: null,
+    });
+    expect(inactive).toMatchObject({
+      cycleStarted: false,
+      startDate: '2026-12-14',
+      swaps: {},
+      resetAt: null,
+    });
+    const [paused] = await app
+      .get(DataSource)
+      .query(`SELECT "pausedAt" FROM "programs" WHERE id = $1`, [
+        split.body.id,
+      ]);
+    expect(paused.pausedAt).toBeNull();
+
+    // Без даты — понедельник по серверу; цикл активной всё равно начат.
+    await http().delete('/api/journal').set(auth).expect(204);
+    expect(
+      (await http().get('/api/program').set(auth)).body.settings.cycleStarted,
+    ).toBe(true);
   });
 
   it('coach manages client programs; today is the client’s own; changes are logged', async () => {

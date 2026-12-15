@@ -26,12 +26,13 @@ export function useGoToWeek() {
 
 /**
  * Полный сброс: записи, доп. тренировки, черновики и цикл всех программ
- * (его сбрасывает сервер). Упражнения и расписание остаются.
+ * (его сбрасывает сервер: активная — с этой недели по поясу клиента).
+ * Упражнения и расписание остаются.
  */
 export function useResetAll() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: () => api.delete('/journal'),
+    mutationFn: () => api.delete('/journal', { date: todayIso() }),
     onSettled: () =>
       Promise.all(
         [entriesKey, activitiesKey, draftsKey, programKey, programsKey].map(
