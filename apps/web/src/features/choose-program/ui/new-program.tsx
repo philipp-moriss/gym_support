@@ -15,7 +15,7 @@ export function NewProgram({
   const [template, setTemplate] = useState<ProgramTemplate>('empty')
   const [title, setTitle] = useState('')
   const create = useCreateProgram()
-  const fallback = PROGRAM_TEMPLATES.find((t) => t.id === template)?.title ?? ''
+  const fallback = PROGRAM_TEMPLATES.find((t) => t.id === template)?.name ?? ''
   const name = title.trim() || fallback
 
   return (
