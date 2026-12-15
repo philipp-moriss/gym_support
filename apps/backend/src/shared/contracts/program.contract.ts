@@ -52,6 +52,8 @@ export interface ProgramSettingsView {
 }
 
 export interface ProgramView {
+  /** Какая это программа: название и активна ли. */
+  program: { id: string; title: string; active: boolean };
   exercises: ProgramExerciseView[];
   settings: ProgramSettingsView;
 }
@@ -78,6 +80,9 @@ export interface ExerciseChange {
 export interface ProgramChangeView {
   id: string;
   actorId: string;
+  /** Программа правки; удалена — null, название остаётся в `program`. */
+  programId: string | null;
+  program: string | null;
   exerciseId: string | null;
   exercise: string | null;
   field: string;
@@ -92,12 +97,14 @@ export interface ProgramChangeView {
 export const PROGRAM = Symbol('PROGRAM');
 
 export interface ProgramAccess {
-  get(userId: string): Promise<ProgramView>;
+  /** Без programId — активная программа. */
+  get(userId: string, programId?: string): Promise<ProgramView>;
   /** Всё или ничего: неподходящая правка — 400 с id упражнения. Каждая правка попадает в журнал правок. */
   applyExerciseChanges(
     userId: string,
     changes: ExerciseChange[],
     actor: ProgramActor,
+    programId?: string,
   ): Promise<ProgramView>;
   /** Правки чужими руками, новые сверху. */
   listChanges(userId: string, limit?: number): Promise<ProgramChangeView[]>;

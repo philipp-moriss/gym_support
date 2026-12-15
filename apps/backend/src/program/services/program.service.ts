@@ -5,6 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
+import { isUUID } from 'class-validator';
 import { randomBytes } from 'crypto';
 import { DataSource, EntityManager, IsNull, Repository } from 'typeorm';
 import type {
@@ -21,21 +22,19 @@ import type {
 } from '../dto/program.dto';
 import { Exercise } from '../entities/exercise.entity';
 import { ProgramChange } from '../entities/program-change.entity';
+import { ProgramDay } from '../entities/program-day.entity';
 import { ProgramSettings } from '../entities/program-settings.entity';
+import { Program } from '../entities/program.entity';
 import { TEMPLATE_CATALOG_SLUGS } from '../catalog-media';
-import { templates } from '../templates';
+import { TEMPLATE_TITLES, templates } from '../templates';
+import { foreign, logChanges } from './change-log';
 import {
   normalizeImport,
   stepFor,
   type ImportedExercise,
   type ImportedWorkout,
 } from './program-import';
-import {
-  diffExercise,
-  diffSettings,
-  formatWeeks,
-  type FieldChange,
-} from './changes';
+import { diffExercise, diffSettings, formatWeeks } from './changes';
 
 /**
  * Понедельник текущей недели по UTC — черновой старт: пока не было тренировки,
@@ -49,6 +48,7 @@ const thisMonday = () => {
 
 const view = ({
   userId: _userId,
+  programId: _programId,
   createdAt: _c,
   updatedAt: _u,
   ...rest
@@ -56,10 +56,12 @@ const view = ({
 const changeView = ({ userId: _userId, ...rest }: ProgramChange) => rest;
 const settingsView = ({
   userId: _userId,
+  programId: _programId,
   updatedAt: _u,
   cycleStartedAt,
   ...rest
 }: ProgramSettings) => ({ ...rest, cycleStarted: cycleStartedAt !== null });
+const programRef = ({ id, title, active }: Program) => ({ id, title, active });
 
 /** Понедельник недели даты YYYY-MM-DD. */
 const mondayOf = (date: string) => {
@@ -80,12 +82,9 @@ export const fillTechniqueFromCatalog = (m: EntityManager, userId?: string) =>
     [JSON.stringify(TEMPLATE_CATALOG_SLUGS), userId ?? null],
   );
 
-/** Правки пишутся в журнал, только когда программу меняет не владелец. */
-const foreign = (userId: string, actor?: ProgramActor): actor is ProgramActor =>
-  !!actor && actor.id !== userId;
-
 /**
- * Программа пользователя: упражнения, цикл, расписание и правила. Методы
+ * Программа пользователя: упражнения, цикл, расписание и правила. Программ
+ * у аккаунта несколько; методы без `programId` работают с активной. Методы
  * изменения принимают `actor` — кто меняет, если не сам владелец (тренер):
  * тогда разница до/после попадает в журнал правок `program_changes`.
  */
@@ -97,24 +96,106 @@ export class ProgramService implements ProgramSeeder, ProgramAccess {
     private settings: Repository<ProgramSettings>,
     @InjectRepository(ProgramChange)
     private changes: Repository<ProgramChange>,
+    @InjectRepository(Program) private programs: Repository<Program>,
+    @InjectRepository(ProgramDay) private days: Repository<ProgramDay>,
     @InjectDataSource() private db: DataSource,
   ) {}
 
-  async seed(userId: string, template: ProgramTemplate) {
-    if (await this.settings.existsBy({ userId })) return;
-    const t = templates[template];
-    await this.db.transaction(async (m) => {
-      await m.insert(ProgramSettings, {
-        userId,
-        startDate: thisMonday(),
-        swaps: {},
-        resetAt: null,
-        schedule: t.schedule,
-        rules: t.rules,
-        workouts: t.workouts,
-      });
-      await this.insertTemplateExercises(m, userId, template);
+  /**
+   * Программа пользователя: указанная (только своя, иначе 404) или
+   * активная. Аккаунт без программ (сбой при регистрации) получает пустую.
+   */
+  async programOf(userId: string, programId?: string): Promise<Program> {
+    if (programId) {
+      const p = isUUID(programId)
+        ? await this.programs.findOneBy({ id: programId, userId })
+        : null;
+      if (!p) throw new NotFoundException('Программа не найдена');
+      return p;
+    }
+    const active = await this.programs.findOneBy({ userId, active: true });
+    if (active) return active;
+    // Активной нет (сбой) — активной становится самая старая.
+    const first = await this.programs.findOne({
+      where: { userId },
+      order: { createdAt: 'ASC' },
     });
+    if (first) {
+      await this.programs.update(first.id, { active: true, pausedAt: null });
+      return { ...first, active: true, pausedAt: null };
+    }
+    await this.seed(userId, 'empty');
+    return this.programs.findOneByOrFail({ userId, active: true });
+  }
+
+  async seed(userId: string, template: ProgramTemplate) {
+    if (await this.programs.existsBy({ userId })) return;
+    await this.db.transaction((m) =>
+      this.createProgram(m, userId, TEMPLATE_TITLES[template], template, true),
+    );
+  }
+
+  /** Новая программа из шаблона: строка programs, настройки с этой недели, упражнения. */
+  async createProgram(
+    m: EntityManager,
+    userId: string,
+    title: string,
+    template: ProgramTemplate,
+    active: boolean,
+  ): Promise<Program> {
+    const t = templates[template];
+    const program = await m.save(
+      m.create(Program, { userId, title, active, pausedAt: null }),
+    );
+    await m.insert(ProgramSettings, {
+      userId,
+      programId: program.id,
+      startDate: thisMonday(),
+      swaps: {},
+      resetAt: null,
+      schedule: t.schedule,
+      rules: t.rules,
+      workouts: t.workouts,
+    });
+    await this.insertTemplateExercises(m, userId, program.id, template);
+    return program;
+  }
+
+  /** Настройки программы; нет строки (старые данные) — пустой шаблон. */
+  private async settingsOf(program: Program) {
+    const settings = await this.settings.findOneBy({ programId: program.id });
+    if (settings) return settings;
+    const t = templates.empty;
+    await this.settings.insert({
+      userId: program.userId,
+      programId: program.id,
+      startDate: thisMonday(),
+      swaps: {},
+      resetAt: null,
+      schedule: t.schedule,
+      rules: t.rules,
+      workouts: t.workouts,
+    });
+    return this.settings.findOneByOrFail({ programId: program.id });
+  }
+
+  private async viewOf(program: Program) {
+    const [exercises, settings] = await Promise.all([
+      this.exercises.find({
+        where: { programId: program.id },
+        order: { position: 'ASC', createdAt: 'ASC' },
+      }),
+      this.settingsOf(program),
+    ]);
+    return {
+      program: programRef(program),
+      exercises: exercises.map(view),
+      settings: settingsView(settings),
+    };
+  }
+
+  async get(userId: string, programId?: string) {
+    return this.viewOf(await this.programOf(userId, programId));
   }
 
   /**
@@ -122,32 +203,41 @@ export class ProgramService implements ProgramSeeder, ProgramAccess {
    * упражнения, расписание, правила, цикл с этой недели. Если упражнения
    * уже есть, ничего не трогаем: чужую работу шаблоном не затираем.
    */
-  async applyTemplate(userId: string, template: ProgramTemplate) {
+  async applyTemplate(
+    userId: string,
+    template: ProgramTemplate,
+    programId?: string,
+  ) {
     if (template === 'empty')
       throw new BadRequestException('Пустой шаблон применять незачем');
+    const program = await this.programOf(userId, programId);
+    await this.settingsOf(program);
     const t = templates[template];
     await this.db.transaction(async (m) => {
-      if (await m.existsBy(Exercise, { userId }))
+      if (await m.existsBy(Exercise, { programId: program.id }))
         throw new ConflictException('В программе уже есть упражнения');
-      const settings = {
-        startDate: thisMonday(),
-        swaps: {},
-        resetAt: null,
-        schedule: t.schedule,
-        rules: t.rules,
-        workouts: t.workouts,
-      };
-      if (await m.existsBy(ProgramSettings, { userId }))
-        await m.update(ProgramSettings, { userId }, settings);
-      else await m.insert(ProgramSettings, { userId, ...settings });
-      await this.insertTemplateExercises(m, userId, template);
+      await m.update(
+        ProgramSettings,
+        { programId: program.id },
+        {
+          startDate: thisMonday(),
+          cycleStartedAt: null,
+          swaps: {},
+          resetAt: null,
+          schedule: t.schedule,
+          rules: t.rules,
+          workouts: t.workouts,
+        },
+      );
+      await this.insertTemplateExercises(m, userId, program.id, template);
     });
-    return this.get(userId);
+    return this.viewOf(program);
   }
 
   private async insertTemplateExercises(
     m: EntityManager,
     userId: string,
+    programId: string,
     template: ProgramTemplate,
   ) {
     const { exercises } = templates[template];
@@ -157,6 +247,7 @@ export class ProgramService implements ProgramSeeder, ProgramAccess {
       exercises.map((e, position) => ({
         ...e,
         userId,
+        programId,
         position,
         perSide: e.perSide ?? false,
         base: e.base ?? null,
@@ -170,23 +261,14 @@ export class ProgramService implements ProgramSeeder, ProgramAccess {
     await fillTechniqueFromCatalog(m, userId);
   }
 
-  async get(userId: string) {
-    const [exercises, settings] = await Promise.all([
-      this.exercises.find({
-        where: { userId },
-        order: { position: 'ASC', createdAt: 'ASC' },
-      }),
-      this.getSettings(userId),
-    ]);
-    return { exercises: exercises.map(view), settings: settingsView(settings) };
-  }
-
   async updateSettings(
     userId: string,
     dto: UpdateSettingsDto,
     actor?: ProgramActor,
+    programId?: string,
   ) {
-    const current = await this.getSettings(userId);
+    const program = await this.programOf(userId, programId);
+    const current = await this.settingsOf(program);
     await this.settings.save({
       ...current,
       ...dto,
@@ -194,11 +276,12 @@ export class ProgramService implements ProgramSeeder, ProgramAccess {
       ...(dto.startDate !== undefined &&
         current.cycleStartedAt === null && { cycleStartedAt: new Date() }),
     });
-    const next = await this.getSettings(userId);
+    const next = await this.settings.findOneByOrFail({ programId: program.id });
     if (foreign(userId, actor))
-      await this.log(
+      await logChanges(
         this.db.manager,
         userId,
+        program,
         actor,
         null,
         diffSettings(current, next),
@@ -206,12 +289,18 @@ export class ProgramService implements ProgramSeeder, ProgramAccess {
     return settingsView(next);
   }
 
+  /** Цикл начинает программа этого дня: «на сегодня» или активная. */
   async startCycle(userId: string, date: string) {
+    const day = await this.days.findOneBy({ userId });
+    const programId =
+      day?.date === date ? day.programId : (await this.programOf(userId)).id;
     await this.settings
       .createQueryBuilder()
       .update(ProgramSettings)
       .set({ startDate: mondayOf(date), cycleStartedAt: () => 'now()' })
-      .where('"userId" = :userId AND "cycleStartedAt" IS NULL', { userId })
+      .where('"programId" = :programId AND "cycleStartedAt" IS NULL', {
+        programId,
+      })
       .execute();
   }
 
@@ -222,10 +311,19 @@ export class ProgramService implements ProgramSeeder, ProgramAccess {
    * тренировок — тренировки сплита; если сплита не было, раскладываем их
    * по дням зала по кругу. Данные с клиента проверяются заново.
    */
-  async applyImport(userId: string, workouts: unknown, actor?: ProgramActor) {
+  async applyImport(
+    userId: string,
+    workouts: unknown,
+    actor?: ProgramActor,
+    programId?: string,
+  ) {
     const draft = normalizeImport({ workouts });
+    const program = await this.programOf(userId, programId);
+    await this.settingsOf(program);
     await this.db.transaction(async (m) => {
-      const settings = await m.findOneByOrFail(ProgramSettings, { userId });
+      const settings = await m.findOneByOrFail(ProgramSettings, {
+        programId: program.id,
+      });
       const before = structuredClone(settings);
       const hadSplit = settings.workouts.length > 0;
       const split = hadSplit || draft.workouts.length > 1;
@@ -252,7 +350,7 @@ export class ProgramService implements ProgramSeeder, ProgramAccess {
       const max: { max: number | null } | undefined = await m
         .createQueryBuilder(Exercise, 'e')
         .select('MAX(e.position)', 'max')
-        .where('e.userId = :userId', { userId })
+        .where('e.programId = :programId', { programId: program.id })
         .getRawOne();
       let position = (max?.max ?? -1) + 1;
       const rows: Exercise[] = [];
@@ -264,6 +362,7 @@ export class ProgramService implements ProgramSeeder, ProgramAccess {
         const row = m.create(Exercise, {
           id: `c-${randomBytes(6).toString('base64url')}`,
           userId,
+          programId: program.id,
           position: position++,
           name: e.name,
           short: e.short,
@@ -296,38 +395,48 @@ export class ProgramService implements ProgramSeeder, ProgramAccess {
       await m.save(settings);
       await m.save(rows);
       if (foreign(userId, actor)) {
-        await this.log(m, userId, actor, null, diffSettings(before, settings));
+        await logChanges(
+          m,
+          userId,
+          program,
+          actor,
+          null,
+          diffSettings(before, settings),
+        );
         for (const row of rows)
-          await this.log(m, userId, actor, row, [
+          await logChanges(m, userId, program, actor, row, [
             { field: 'added', before: null, after: describe(row) },
           ]);
       }
     });
-    return this.get(userId);
+    return this.viewOf(program);
   }
 
   async createExercise(
     userId: string,
     dto: CreateExerciseDto,
     actor?: ProgramActor,
+    programId?: string,
   ) {
     this.assertPlan(dto);
+    const program = await this.programOf(userId, programId);
     const max: { max: number | null } | undefined = await this.exercises
       .createQueryBuilder('e')
       .select('MAX(e.position)', 'max')
-      .where('e.userId = :userId', { userId })
+      .where('e.programId = :programId', { programId: program.id })
       .getRawOne();
     const normalized = this.normalize(dto);
     const exercise = this.exercises.create({
       ...normalized,
       baseSetAt: normalized.base !== null ? new Date() : null,
       userId,
+      programId: program.id,
       id: `c-${randomBytes(6).toString('base64url')}`,
       position: (max?.max ?? -1) + 1,
     });
     const saved = await this.exercises.save(exercise);
     if (foreign(userId, actor))
-      await this.log(this.db.manager, userId, actor, saved, [
+      await logChanges(this.db.manager, userId, program, actor, saved, [
         { field: 'added', before: null, after: describe(saved) },
       ]);
     return view(saved);
@@ -338,8 +447,10 @@ export class ProgramService implements ProgramSeeder, ProgramAccess {
     id: string,
     dto: UpdateExerciseDto,
     actor?: ProgramActor,
+    programId?: string,
   ) {
-    const exercise = await this.findExercise(userId, id);
+    const program = await this.programOf(userId, programId);
+    const exercise = await this.findExercise(program.id, id);
     const next = { ...exercise, ...this.normalize({ ...exercise, ...dto }) };
     this.assertPlan(next);
     // Рабочий вес задали руками — он точка отсчёта, а не прошлая запись.
@@ -347,9 +458,10 @@ export class ProgramService implements ProgramSeeder, ProgramAccess {
       next.baseSetAt = new Date();
     const saved = await this.exercises.save({ ...next });
     if (foreign(userId, actor))
-      await this.log(
+      await logChanges(
         this.db.manager,
         userId,
+        program,
         actor,
         saved,
         diffExercise(exercise, saved),
@@ -357,36 +469,42 @@ export class ProgramService implements ProgramSeeder, ProgramAccess {
     return view(saved);
   }
 
-  async deleteExercise(userId: string, id: string, actor?: ProgramActor) {
-    const exercise = await this.findExercise(userId, id);
+  async deleteExercise(
+    userId: string,
+    id: string,
+    actor?: ProgramActor,
+    programId?: string,
+  ) {
+    const program = await this.programOf(userId, programId);
+    const exercise = await this.findExercise(program.id, id);
     await this.db.transaction(async (m) => {
-      await m.delete(Exercise, { userId, id });
+      await m.delete(Exercise, { programId: program.id, id });
       // Альтернатива удалённого упражнения становится самостоятельной.
       await m.update(
         Exercise,
-        { userId, alternativeOf: id },
+        { programId: program.id, alternativeOf: id },
         { alternativeOf: null },
       );
     });
-    const settings = await this.getSettings(userId);
+    const settings = await this.settingsOf(program);
     const swaps = Object.fromEntries(
       Object.entries(settings.swaps).filter(([k, v]) => k !== id && v !== id),
     );
-    if (Object.keys(swaps).length !== Object.keys(settings.swaps).length) {
-      await this.settings.update({ userId }, { swaps });
-    }
+    if (Object.keys(swaps).length !== Object.keys(settings.swaps).length)
+      await this.settings.update({ programId: program.id }, { swaps });
     if (foreign(userId, actor))
-      await this.log(this.db.manager, userId, actor, exercise, [
+      await logChanges(this.db.manager, userId, program, actor, exercise, [
         { field: 'removed', before: describe(exercise), after: null },
       ]);
   }
 
-  async reorder(userId: string, ids: string[]) {
+  async reorder(userId: string, ids: string[], programId?: string) {
+    const program = await this.programOf(userId, programId);
     await this.db.transaction(async (m) => {
       for (const [position, id] of ids.entries())
-        await m.update(Exercise, { userId, id }, { position });
+        await m.update(Exercise, { programId: program.id, id }, { position });
     });
-    return this.get(userId);
+    return this.viewOf(program);
   }
 
   /** Новые «последние веса» разом: после цикла и при переносе из старой версии. */
@@ -394,7 +512,9 @@ export class ProgramService implements ProgramSeeder, ProgramAccess {
     userId: string,
     bases: Record<string, number>,
     actor?: ProgramActor,
+    programId?: string,
   ) {
+    const program = await this.programOf(userId, programId);
     await this.db.transaction(async (m) => {
       for (const [id, base] of Object.entries(bases)) {
         if (
@@ -406,28 +526,29 @@ export class ProgramService implements ProgramSeeder, ProgramAccess {
           throw new BadRequestException(`Invalid base for ${id}`);
         }
         const before = foreign(userId, actor)
-          ? await m.findOneBy(Exercise, { userId, id })
+          ? await m.findOneBy(Exercise, { programId: program.id, id })
           : null;
         await m
           .createQueryBuilder()
           .update(Exercise)
           .set({ base, baseSetAt: new Date() })
-          .where('"userId" = :userId AND id = :id AND base IS NOT NULL', {
-            userId,
+          .where('"programId" = :programId AND id = :id AND base IS NOT NULL', {
+            programId: program.id,
             id,
           })
           .execute();
         if (before && before.base !== null && foreign(userId, actor))
-          await this.log(
+          await logChanges(
             m,
             userId,
+            program,
             actor,
             before,
             diffExercise(before, { ...before, base }),
           );
       }
     });
-    return this.get(userId);
+    return this.viewOf(program);
   }
 
   /** Правки ИИ, выбранные тренером: всё в одной транзакции или ничего. */
@@ -435,11 +556,13 @@ export class ProgramService implements ProgramSeeder, ProgramAccess {
     userId: string,
     changes: ExerciseChange[],
     actor: ProgramActor,
+    programId?: string,
   ) {
+    const program = await this.programOf(userId, programId);
     await this.db.transaction(async (m) => {
       for (const change of changes) {
         const exercise = await m.findOneBy(Exercise, {
-          userId,
+          programId: program.id,
           id: change.exerciseId,
         });
         const bad = (why: string) =>
@@ -478,16 +601,17 @@ export class ProgramService implements ProgramSeeder, ProgramAccess {
         };
         if (next.repsMax < next.repsMin) throw bad('repsMax below repsMin');
         await m.save(Exercise, next);
-        await this.log(
+        await logChanges(
           m,
           userId,
+          program,
           { ...actor, reason: change.reason },
           exercise,
           diffExercise(exercise, next),
         );
       }
     });
-    return this.get(userId);
+    return this.viewOf(program);
   }
 
   async listChanges(userId: string, limit = 100) {
@@ -515,38 +639,8 @@ export class ProgramService implements ProgramSeeder, ProgramAccess {
     );
   }
 
-  private async log(
-    m: EntityManager,
-    userId: string,
-    actor: ProgramActor,
-    exercise: Pick<Exercise, 'id' | 'name'> | null,
-    fields: FieldChange[],
-  ) {
-    if (!fields.length) return;
-    await m.insert(
-      ProgramChange,
-      fields.map((f) => ({
-        ...f,
-        userId,
-        actorId: actor.id,
-        source: actor.source,
-        reason: actor.reason?.trim() || null,
-        exerciseId: exercise?.id ?? null,
-        exercise: exercise?.name ?? null,
-      })),
-    );
-  }
-
-  private async getSettings(userId: string) {
-    const settings = await this.settings.findOneBy({ userId });
-    if (settings) return settings;
-    // Аккаунт без программы (сбой при регистрации): создаём пустую.
-    await this.seed(userId, 'empty');
-    return this.settings.findOneByOrFail({ userId });
-  }
-
-  private async findExercise(userId: string, id: string) {
-    const exercise = await this.exercises.findOneBy({ userId, id });
+  private async findExercise(programId: string, id: string) {
+    const exercise = await this.exercises.findOneBy({ programId, id });
     if (!exercise) throw new NotFoundException();
     return exercise;
   }

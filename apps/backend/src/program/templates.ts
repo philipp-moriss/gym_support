@@ -282,3 +282,11 @@ export const templates: Record<
   'upper-lower': upperLower,
   'full-body': fullBody,
 };
+
+/** Название первой программы и программы из шаблона по умолчанию. */
+export const TEMPLATE_TITLES: Record<keyof typeof templates, string> = {
+  back: 'Для спины',
+  'upper-lower': 'Верх / низ',
+  'full-body': 'Всё тело',
+  empty: 'Моя программа',
+};
