@@ -150,19 +150,25 @@ export class ProgramService implements ProgramSeeder, ProgramAccess {
         return this.programs.findOneByOrFail({ userId, active: true });
       throw e;
     }
-    const settings = await this.settings.findOneBy({ programId: first.id });
-    if (settings?.cycleStartedAt && first.pausedAt)
-      await this.settings.update(
-        { programId: first.id },
-        {
-          startDate: resumeStartDate(
-            settings.startDate,
-            first.pausedAt,
-            new Date(),
-          ),
-        },
-      );
+    await this.resumeCycle(this.db.manager, first, new Date());
     return { ...first, active: true, pausedAt: null };
+  }
+
+  /**
+   * Программа снова активна: начатый цикл сдвигается на целые недели паузы.
+   * `program` — состояние до активации (с `pausedAt`).
+   */
+  async resumeCycle(m: EntityManager, program: Program, now: Date) {
+    if (!program.pausedAt) return;
+    const settings = await m.findOneBy(ProgramSettings, {
+      programId: program.id,
+    });
+    if (!settings?.cycleStartedAt) return;
+    await m.update(
+      ProgramSettings,
+      { programId: program.id },
+      { startDate: resumeStartDate(settings.startDate, program.pausedAt, now) },
+    );
   }
 
   async seed(userId: string, template: ProgramTemplate) {
@@ -249,6 +255,7 @@ export class ProgramService implements ProgramSeeder, ProgramAccess {
   async applyTemplate(
     userId: string,
     template: ProgramTemplate,
+    actor?: ProgramActor,
     programId?: string,
   ) {
     if (template === 'empty')
@@ -273,6 +280,14 @@ export class ProgramService implements ProgramSeeder, ProgramAccess {
         },
       );
       await this.insertTemplateExercises(m, userId, program.id, template);
+      if (foreign(userId, actor))
+        await logChanges(m, userId, program, actor, null, [
+          {
+            field: 'program-template',
+            before: null,
+            after: TEMPLATE_TITLES[template],
+          },
+        ]);
     });
     return this.viewOf(program);
   }

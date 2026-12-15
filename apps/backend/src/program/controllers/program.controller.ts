@@ -87,7 +87,12 @@ export class ProgramController {
     @Body() dto: ApplyTemplateDto,
     @Query('programId') programId?: string,
   ) {
-    return this.program.applyTemplate(user.id, dto.template, programId);
+    return this.program.applyTemplate(
+      user.id,
+      dto.template,
+      actorOf(user),
+      programId,
+    );
   }
 
   @ProgramIdQuery()

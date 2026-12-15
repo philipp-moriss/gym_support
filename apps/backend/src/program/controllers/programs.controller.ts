@@ -40,7 +40,10 @@ export class ProgramsController {
     return this.programs.create(user.id, dto, actorOf(user));
   }
 
-  /** Программа на сегодня; `programId: null` — убрать. Только сам клиент. */
+  /**
+   * Программа на сегодня; `programId: null` или активная — убрать. Только
+   * сам клиент. Ответ — `{ today: { date, programId } | null }`.
+   */
   @Put('today')
   today(@CurrentUser() user: AuthUser, @Body() dto: ProgramDayDto) {
     if (user.actorId)

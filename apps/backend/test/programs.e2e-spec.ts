@@ -129,11 +129,14 @@ describe('programs (e2e)', () => {
       `UPDATE "programs" SET "pausedAt" = now() - interval '15 days' WHERE id = $1`,
       [first.program.id],
     );
-    const back = await http()
-      .post(`/api/programs/${first.program.id}/activate`)
-      .set(auth)
-      .expect(200);
+    // Две активации разом сдвигают цикл один раз.
+    const [back, twice] = await Promise.all([
+      http().post(`/api/programs/${first.program.id}/activate`).set(auth),
+      http().post(`/api/programs/${first.program.id}/activate`).set(auth),
+    ]);
+    expect([back.status, twice.status]).toEqual([200, 200]);
     expect(back.body.settings.startDate).toBe('2026-11-02');
+    expect(twice.body.settings.startDate).toBe('2026-11-02');
 
     const list = (await http().get('/api/programs').set(auth)).body.programs;
     expect(list.filter((p: { active: boolean }) => p.active)).toHaveLength(1);
@@ -194,7 +197,7 @@ describe('programs (e2e)', () => {
       .send({ date, programId: split.body.id })
       .expect(200)
       .expect((r) =>
-        expect(r.body).toEqual({ date, programId: split.body.id }),
+        expect(r.body).toEqual({ today: { date, programId: split.body.id } }),
       );
     expect((await http().get('/api/programs').set(auth)).body.today).toEqual({
       date,
@@ -232,13 +235,19 @@ describe('programs (e2e)', () => {
       .expect(200);
     expect((await http().get('/api/programs').set(auth)).body.today).toBeNull();
 
-    // null — убрать; активная на сегодня не ставится.
+    // Активная на сегодня не ставится, null — убрать.
     await http()
       .put('/api/programs/today')
       .set(auth)
       .send({ date, programId: split.body.id })
       .expect(200)
-      .expect((r) => expect(r.body).toEqual({}));
+      .expect((r) => expect(r.body).toEqual({ today: null }));
+    await http()
+      .put('/api/programs/today')
+      .set(auth)
+      .send({ date, programId: null })
+      .expect(200)
+      .expect((r) => expect(r.body).toEqual({ today: null }));
     expect((await http().get('/api/programs').set(auth)).body.today).toBeNull();
   });
 
@@ -282,6 +291,25 @@ describe('programs (e2e)', () => {
       .post(`/api/programs/${created.body.id}/activate`)
       .set(asClient)
       .expect(200);
+    // Тренер заполняет пустую программу шаблоном.
+    await http()
+      .post(`/api/program/template?programId=${created.body.id}`)
+      .set(asClient)
+      .send({ template: 'back' })
+      .expect(200);
+    // Прежнюю (теперь неактивную) переименовывает и удаляет.
+    const old = (
+      await http().get('/api/programs').set(asClient).expect(200)
+    ).body.programs.find((p: { active: boolean }) => !p.active) as {
+      id: string;
+      title: string;
+    };
+    await http()
+      .patch(`/api/programs/${old.id}`)
+      .set(asClient)
+      .send({ title: 'Старая' })
+      .expect(200);
+    await http().delete(`/api/programs/${old.id}`).set(asClient).expect(204);
     await http()
       .put('/api/programs/today')
       .set(asClient)
@@ -297,32 +325,63 @@ describe('programs (e2e)', () => {
       ).body.accessToken as string,
     );
     const changes = (await http().get('/api/program/changes').set(clientAuth))
-      .body as { field: string; program: string | null }[];
+      .body as {
+      field: string;
+      program: string | null;
+      before: string | null;
+      after: string | null;
+    }[];
     expect(changes.map((c) => c.field)).toEqual(
-      expect.arrayContaining(['program-added', 'program-active']),
+      expect.arrayContaining([
+        'program-added',
+        'program-active',
+        'program-template',
+        'program-title',
+        'program-removed',
+      ]),
     );
-    expect(changes.find((c) => c.field === 'program-active')?.program).toBe(
-      'Гиря',
-    );
+    const byField = (f: string) => changes.find((c) => c.field === f);
+    expect(byField('program-active')?.program).toBe('Гиря');
+    expect(byField('program-template')).toMatchObject({
+      program: 'Гиря',
+      after: 'Для спины',
+    });
+    expect(byField('program-title')).toMatchObject({
+      before: old.title,
+      after: 'Старая',
+    });
+    expect(byField('program-removed')).toMatchObject({ before: 'Старая' });
   });
 
   it('account deletion removes programs', async () => {
     const { auth, id, code } = await register('back');
-    await http()
+    const more = await http()
       .post('/api/programs')
       .set(auth)
-      .send({ title: 'Ещё', template: 'empty' })
+      .send({ title: 'Ещё', template: 'upper-lower' })
       .expect(201);
+    await http()
+      .put('/api/programs/today')
+      .set(auth)
+      .send({ date: '2026-12-16', programId: more.body.id })
+      .expect(200);
     await http()
       .delete('/api/auth/account')
       .set(auth)
       .send({ code })
       .expect(204);
     const ds = app.get(DataSource);
-    const [{ n }] = await ds.query(
-      `SELECT count(*)::int AS n FROM "programs" WHERE "userId" = $1`,
-      [id],
-    );
-    expect(n).toBe(0);
+    for (const table of [
+      'programs',
+      'program_days',
+      'exercises',
+      'program_settings',
+    ]) {
+      const [{ n }] = await ds.query(
+        `SELECT count(*)::int AS n FROM "${table}" WHERE "userId" = $1`,
+        [id],
+      );
+      expect({ table, n }).toEqual({ table, n: 0 });
+    }
   });
 });
