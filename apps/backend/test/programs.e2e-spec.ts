@@ -179,4 +179,150 @@ describe('programs (e2e)', () => {
       .send({ title: 'x' })
       .expect(404);
   });
+
+  it('program for today: shown in the list, starts its own cycle, reset by activation', async () => {
+    const { auth } = await register('back');
+    const split = await http()
+      .post('/api/programs')
+      .set(auth)
+      .send({ title: 'Сплит', template: 'upper-lower' })
+      .expect(201);
+    const date = '2026-12-16';
+    await http()
+      .put('/api/programs/today')
+      .set(auth)
+      .send({ date, programId: split.body.id })
+      .expect(200)
+      .expect((r) =>
+        expect(r.body).toEqual({ date, programId: split.body.id }),
+      );
+    expect((await http().get('/api/programs').set(auth)).body.today).toEqual({
+      date,
+      programId: split.body.id,
+    });
+
+    // Первая запись дня начинает цикл программы этого дня, а не активной.
+    const splitProgram = (
+      await http().get(`/api/program?programId=${split.body.id}`).set(auth)
+    ).body;
+    const ex = splitProgram.exercises[0];
+    await http()
+      .post('/api/journal/entries')
+      .set(auth)
+      .send({
+        date,
+        exerciseId: ex.id,
+        exercise: ex.name,
+        sets: 3,
+        reps: 10,
+        weight: 20,
+      })
+      .expect(201);
+    const after = (
+      await http().get(`/api/program?programId=${split.body.id}`).set(auth)
+    ).body;
+    expect(after.settings.cycleStarted).toBe(true);
+    expect(
+      (await http().get('/api/program').set(auth)).body.settings.cycleStarted,
+    ).toBe(false);
+
+    await http()
+      .post(`/api/programs/${split.body.id}/activate`)
+      .set(auth)
+      .expect(200);
+    expect((await http().get('/api/programs').set(auth)).body.today).toBeNull();
+
+    // null — убрать; активная на сегодня не ставится.
+    await http()
+      .put('/api/programs/today')
+      .set(auth)
+      .send({ date, programId: split.body.id })
+      .expect(200)
+      .expect((r) => expect(r.body).toEqual({}));
+    expect((await http().get('/api/programs').set(auth)).body.today).toBeNull();
+  });
+
+  it('coach manages client programs; today is the client’s own; changes are logged', async () => {
+    const admin = (
+      await http()
+        .post('/api/admin/auth/login')
+        .send({
+          login: process.env.ADMIN_LOGIN ?? 'admin',
+          password: process.env.ADMIN_PASSWORD ?? 'dev-admin-password',
+        })
+        .expect(200)
+    ).body.accessToken as string;
+    const coach = await http()
+      .post('/api/admin/coaches')
+      .set(bearer(admin))
+      .send({ name: 'Тренер программ' })
+      .expect(201);
+    const coachToken = (
+      await http()
+        .post('/api/auth/login/code')
+        .send({ code: coach.body.code })
+        .expect(200)
+    ).body.accessToken as string;
+    const client = await http()
+      .post('/api/coach/clients')
+      .set(bearer(coachToken))
+      .send({ name: 'Ира', template: 'full-body' })
+      .expect(201);
+    const asClient = {
+      ...bearer(coachToken),
+      'X-Client-Id': client.body.client.id as string,
+    };
+
+    const created = await http()
+      .post('/api/programs')
+      .set(asClient)
+      .send({ title: 'Гиря', template: 'empty' })
+      .expect(201);
+    await http()
+      .post(`/api/programs/${created.body.id}/activate`)
+      .set(asClient)
+      .expect(200);
+    await http()
+      .put('/api/programs/today')
+      .set(asClient)
+      .send({ date: '2026-12-16', programId: null })
+      .expect(403);
+
+    const clientAuth = bearer(
+      (
+        await http()
+          .post('/api/auth/login/code')
+          .send({ code: client.body.code })
+          .expect(200)
+      ).body.accessToken as string,
+    );
+    const changes = (await http().get('/api/program/changes').set(clientAuth))
+      .body as { field: string; program: string | null }[];
+    expect(changes.map((c) => c.field)).toEqual(
+      expect.arrayContaining(['program-added', 'program-active']),
+    );
+    expect(changes.find((c) => c.field === 'program-active')?.program).toBe(
+      'Гиря',
+    );
+  });
+
+  it('account deletion removes programs', async () => {
+    const { auth, id, code } = await register('back');
+    await http()
+      .post('/api/programs')
+      .set(auth)
+      .send({ title: 'Ещё', template: 'empty' })
+      .expect(201);
+    await http()
+      .delete('/api/auth/account')
+      .set(auth)
+      .send({ code })
+      .expect(204);
+    const ds = app.get(DataSource);
+    const [{ n }] = await ds.query(
+      `SELECT count(*)::int AS n FROM "programs" WHERE "userId" = $1`,
+      [id],
+    );
+    expect(n).toBe(0);
+  });
 });
