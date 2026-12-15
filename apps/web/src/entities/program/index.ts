@@ -1,6 +1,13 @@
 export { catalogQuery } from './api/catalog-query'
 export { programKey, programQuery, useProgram } from './api/program-query'
 export {
+  programsKey,
+  programsQuery,
+  todayProgramId,
+  usePrograms,
+} from './api/programs-query'
+export { useViewedProgram, viewedProgram } from './model/viewed'
+export {
   catalogToInput,
   searchCatalog,
   type CatalogExercise,
@@ -34,6 +41,9 @@ export type {
   Group,
   Muscle,
   Program,
+  ProgramRef,
+  ProgramsList,
+  ProgramSummary,
   Settings,
   Unit,
   WeekPlan,

@@ -1,5 +1,6 @@
 import { env } from '@/shared/config'
 import { actingAs } from './acting'
+import { programScope } from './program-scope'
 import { refreshSession, session } from './session'
 
 export class ApiError extends Error {
@@ -21,7 +22,7 @@ export class ApiError extends Error {
 async function send(path: string, init?: RequestInit) {
   const isForm = init?.body instanceof FormData
   const token = session.accessToken
-  return fetch(`${env.apiUrl}${path}`, {
+  return fetch(`${env.apiUrl}${programScope.pathFor(path)}`, {
     ...init,
     headers: {
       ...(isForm ? {} : { 'Content-Type': 'application/json' }),

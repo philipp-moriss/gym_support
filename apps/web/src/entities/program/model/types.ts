@@ -92,7 +92,28 @@ export interface Settings {
   workouts: WorkoutType[]
 }
 
+/** Какая это программа (в ответе GET /program). */
+export interface ProgramRef {
+  id: string
+  title: string
+  active: boolean
+}
+
+export interface ProgramSummary extends ProgramRef {
+  /** Упражнений без замен. */
+  exercises: number
+  createdAt: string
+}
+
+export interface ProgramsList {
+  programs: ProgramSummary[]
+  /** «Сегодня по другой программе»; действует, только если date — сегодня. */
+  today: { date: string; programId: string } | null
+}
+
 export interface Program {
+  /** В старом кэше нет. */
+  program?: ProgramRef
   exercises: Exercise[]
   settings: Settings
 }
