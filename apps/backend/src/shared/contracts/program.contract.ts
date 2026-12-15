@@ -113,4 +113,9 @@ export interface ProgramAccess {
    * Если цикл уже начат (тренировкой или старт задан руками), ничего не меняет.
    */
   startCycle(userId: string, date: string): Promise<void>;
+  /**
+   * Полный сброс дневника: у всех программ пользователя цикл снова не начат
+   * (старт — понедельник этой недели), подстройка и замены обнулены.
+   */
+  resetCycles(userId: string): Promise<void>;
 }

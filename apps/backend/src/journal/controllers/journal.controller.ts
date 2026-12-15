@@ -4,6 +4,7 @@ import {
   Delete,
   Get,
   HttpCode,
+  Inject,
   Param,
   Patch,
   ParseUUIDPipe,
@@ -11,7 +12,13 @@ import {
   Put,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
-import { CoachAccess, CurrentUser, type AuthUser } from '../../shared';
+import {
+  CoachAccess,
+  CurrentUser,
+  PROGRAM,
+  type AuthUser,
+  type ProgramAccess,
+} from '../../shared';
 import {
   CreateActivityDto,
   CreateEntryDto,
@@ -38,6 +45,7 @@ export class JournalController {
     private activities: ActivitiesService,
     private textImport: JournalImportService,
     private dayNotes: DayNotesService,
+    @Inject(PROGRAM) private program: ProgramAccess,
   ) {}
 
   /** Все записи, новые сверху. Тренер может читать дневник своего клиента. */
@@ -89,7 +97,10 @@ export class JournalController {
     return this.entries.remove(user.id, id);
   }
 
-  /** Полный сброс дневника: записи, кардио, заметки дней и черновики. */
+  /**
+   * Полный сброс дневника: записи, кардио, заметки дней и черновики, а цикл
+   * всех программ — снова с недели 1. Упражнения и расписание остаются.
+   */
   @Delete()
   @HttpCode(204)
   async clear(@CurrentUser() user: AuthUser) {
@@ -97,6 +108,7 @@ export class JournalController {
     await this.activities.removeAll(user.id);
     await this.dayNotes.removeAll(user.id);
     await this.drafts.clear(user.id);
+    await this.program.resetCycles(user.id);
   }
 
   /** Заметки к тренировкам по дням, новые сверху. Тренер может читать. */

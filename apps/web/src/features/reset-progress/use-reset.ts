@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { activitiesKey } from '@/entities/activity'
 import { draftsKey, entriesKey } from '@/entities/entry'
-import { programKey, usePinnedProgram } from '@/entities/program'
+import { programKey, programsKey, usePinnedProgram } from '@/entities/program'
 import { api } from '@/shared/api'
 import { addDays, mondayOf, todayIso } from '@/shared/lib'
 
@@ -24,23 +24,18 @@ export function useGoToWeek() {
   })
 }
 
-/** Полный сброс: записи, доп. тренировки, черновики и цикл. Упражнения и расписание остаются. */
+/**
+ * Полный сброс: записи, доп. тренировки, черновики и цикл всех программ
+ * (его сбрасывает сервер). Упражнения и расписание остаются.
+ */
 export function useResetAll() {
   const queryClient = useQueryClient()
-  const pinned = usePinnedProgram()
   return useMutation({
-    mutationFn: async () => {
-      await api.delete('/journal')
-      await pinned.api.patch('/program/settings', {
-        startDate: mondayOf(todayIso()),
-        resetAt: null,
-        swaps: {},
-      })
-    },
+    mutationFn: () => api.delete('/journal'),
     onSettled: () =>
       Promise.all(
-        [entriesKey, activitiesKey, draftsKey, programKey].map((queryKey) =>
-          queryClient.invalidateQueries({ queryKey }),
+        [entriesKey, activitiesKey, draftsKey, programKey, programsKey].map(
+          (queryKey) => queryClient.invalidateQueries({ queryKey }),
         ),
       ),
   })

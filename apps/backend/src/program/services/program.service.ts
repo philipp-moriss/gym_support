@@ -362,6 +362,19 @@ export class ProgramService implements ProgramSeeder, ProgramAccess {
       .execute();
   }
 
+  /** Все программы пользователя — к неделе 1: первая тренировка снова начнёт цикл. */
+  async resetCycles(userId: string) {
+    await this.settings.update(
+      { userId },
+      {
+        startDate: thisMonday(),
+        cycleStartedAt: null,
+        resetAt: null,
+        swaps: {},
+      },
+    );
+  }
+
   /**
    * Тренировки из текста (после превью) — в программу. Ничего не удаляем:
    * упражнения добавляются в конец, с рабочим весом (без веса — растут

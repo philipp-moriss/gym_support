@@ -251,6 +251,43 @@ describe('programs (e2e)', () => {
     expect((await http().get('/api/programs').set(auth)).body.today).toBeNull();
   });
 
+  it('full journal reset restarts the cycle of every program', async () => {
+    const { auth } = await register('back');
+    const split = await http()
+      .post('/api/programs')
+      .set(auth)
+      .send({ title: 'Сплит', template: 'upper-lower' })
+      .expect(201);
+    const queries = ['', `?programId=${split.body.id}`];
+    for (const q of queries) {
+      const { exercises } = (await http().get(`/api/program${q}`).set(auth))
+        .body;
+      await http()
+        .patch(`/api/program/settings${q}`)
+        .set(auth)
+        .send({
+          startDate: '2026-10-19',
+          resetAt: '2026-11-02',
+          swaps: { [exercises[0].id]: exercises[1].id },
+        })
+        .expect(200)
+        .expect((r) => expect(r.body.cycleStarted).toBe(true));
+    }
+
+    await http().delete('/api/journal').set(auth).expect(204);
+
+    for (const q of queries) {
+      const { settings } = (await http().get(`/api/program${q}`).set(auth))
+        .body;
+      expect(settings).toMatchObject({
+        cycleStarted: false,
+        swaps: {},
+        resetAt: null,
+      });
+      expect(settings.startDate).not.toBe('2026-10-19');
+    }
+  });
+
   it('coach manages client programs; today is the client’s own; changes are logged', async () => {
     const admin = (
       await http()
