@@ -55,7 +55,7 @@
 
 **Существующие `/api/program*`** работают с активной программой. Необязательный query `programId` — любая своя программа (чужая или несуществующая — 404). Это касается `GET /program`, `PATCH /program/settings`, `/program/exercises*`, `/program/bases`, `/program/import`, `/program/template`. `POST /program/template` по-прежнему только для пустой программы; ограничение «только клиент» снимается (тренер управляет полностью).
 
-**Контракт `ProgramAccess`**: `get(userId, programId?)`, `applyExerciseChanges(userId, changes, actor, programId?)`. Без `programId` — активная. ИИ-анализ тренера работает с активной программой. `ProgramSeeder.seed(userId, template)` создаёт первую программу с названием шаблона.
+**Контракт `ProgramAccess`**: `get(userId, programId?)`, `applyExerciseChanges(userId, changes, actor, programId?)`. Без `programId` — активная. ИИ-анализ тренера строится по активной программе и запоминает её (`programId` у анализа): правки применяются к той программе, по которой анализ делали, даже если клиент потом переключился. `ProgramSeeder.seed(userId, template)` создаёт первую программу с названием шаблона.
 
 **Новый контроллер `/api/programs`**, `@CoachAccess('write')`:
 
