@@ -1,28 +1,20 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { programKey, type Program, type Settings } from '@/entities/program'
-import { api } from '@/shared/api'
+import { useMutation } from '@tanstack/react-query'
+import { usePinnedProgram, type Settings } from '@/entities/program'
 
 /** Настройки цикла, расписание, правила. Применяются сразу, сервер подтверждает. */
 export function useUpdateSettings() {
-  const queryClient = useQueryClient()
+  const pinned = usePinnedProgram()
   return useMutation({
     mutationFn: (patch: Partial<Settings>) =>
-      api.patch<Settings>('/program/settings', patch),
+      pinned.api.patch<Settings>('/program/settings', patch),
     onMutate: async (patch) => {
-      await queryClient.cancelQueries({ queryKey: programKey })
-      const prev = queryClient.getQueryData<Program>(programKey)
+      const prev = await pinned.snapshot()
       if (prev)
-        queryClient.setQueryData<Program>(programKey, {
-          ...prev,
-          settings: { ...prev.settings, ...patch },
-        })
+        pinned.write({ ...prev, settings: { ...prev.settings, ...patch } })
       return { prev }
     },
-    onError: (_e, _patch, ctx) =>
-      queryClient.setQueryData(programKey, ctx?.prev),
+    onError: (_e, _patch, ctx) => pinned.write(ctx?.prev),
     onSuccess: (settings) =>
-      queryClient.setQueryData<Program>(programKey, (old) =>
-        old ? { ...old, settings } : old,
-      ),
+      pinned.write((old) => (old ? { ...old, settings } : old)),
   })
 }

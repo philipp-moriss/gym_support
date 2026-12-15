@@ -3,6 +3,7 @@ import {
   CreateDateColumn,
   Entity,
   ForeignKey,
+  Index,
   PrimaryColumn,
   UpdateDateColumn,
 } from 'typeorm';
@@ -11,12 +12,22 @@ import type { Group, Muscle, Unit, WeekPlan } from '../program.types';
 
 /**
  * Упражнение программы пользователя. id строковый и уникален в пределах
- * аккаунта: у упражнений из шаблона это ключи прежней версии («bench»),
+ * программы: у упражнений из шаблона это ключи прежней версии («bench»),
  * поэтому старые записи дневника и черновики ссылаются на них без пересчёта.
+ * Одно и то же id («bench») может быть в нескольких программах — журнал
+ * ссылается на id, история общая.
  */
 @Entity('exercises')
 export class Exercise {
   @PrimaryColumn('uuid')
+  @ForeignKey('programs', {
+    name: 'FK_exercises_program',
+    onDelete: 'CASCADE',
+  })
+  programId: string;
+
+  @Index('IDX_exercises_user')
+  @Column('uuid')
   @ForeignKey('accounts', { name: 'FK_exercises_account', onDelete: 'CASCADE' })
   userId: string;
 

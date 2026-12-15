@@ -1,5 +1,5 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { programKey, type Program } from '@/entities/program'
+import { useMutation } from '@tanstack/react-query'
+import { usePinnedProgram, type Program } from '@/entities/program'
 import { ApiError, api } from '@/shared/api'
 import type { ImportDraft, ImportedWorkout } from './types'
 
@@ -13,11 +13,11 @@ export function useParseImport() {
 
 /** Черновик после превью → в программу; ответ — программа целиком. */
 export function useApplyImport() {
-  const queryClient = useQueryClient()
+  const pinned = usePinnedProgram()
   return useMutation({
     mutationFn: (workouts: ImportedWorkout[]) =>
-      api.post<Program>('/program/import', { workouts }),
-    onSuccess: (program) => queryClient.setQueryData(programKey, program),
+      pinned.api.post<Program>('/program/import', { workouts }),
+    onSuccess: (program) => pinned.write(program),
   })
 }
 

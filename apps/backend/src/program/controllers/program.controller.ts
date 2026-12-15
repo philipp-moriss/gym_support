@@ -2,7 +2,6 @@ import {
   Body,
   Controller,
   Delete,
-  ForbiddenException,
   Get,
   HttpCode,
   Param,
@@ -12,12 +11,7 @@ import {
   Query,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiQuery, ApiTags } from '@nestjs/swagger';
-import {
-  CoachAccess,
-  CurrentUser,
-  type AuthUser,
-  type ProgramActor,
-} from '../../shared';
+import { CoachAccess, CurrentUser, type AuthUser } from '../../shared';
 import {
   ApplyImportDto,
   ApplyTemplateDto,
@@ -30,10 +24,14 @@ import {
 } from '../dto/program.dto';
 import { ProgramImportService } from '../services/program-import.service';
 import { ProgramService } from '../services/program.service';
+import { actorOf } from './actor';
 
-/** Тренер от имени клиента: его правки попадают в журнал правок клиента. */
-const actorOf = (user: AuthUser): ProgramActor | undefined =>
-  user.actorId ? { id: user.actorId, source: 'manual' } : undefined;
+const ProgramIdQuery = () =>
+  ApiQuery({
+    name: 'programId',
+    required: false,
+    description: 'Своя программа; без него — активная',
+  });
 
 @ApiTags('program')
 @ApiBearerAuth()
@@ -57,67 +55,113 @@ export class ProgramController {
   }
 
   /** Черновик после превью — в программу (добавляется, ничего не удаляет). */
+  @ProgramIdQuery()
   @Post('import')
   @HttpCode(200)
-  applyImport(@CurrentUser() user: AuthUser, @Body() dto: ApplyImportDto) {
-    return this.program.applyImport(user.id, dto.workouts, actorOf(user));
+  applyImport(
+    @CurrentUser() user: AuthUser,
+    @Body() dto: ApplyImportDto,
+    @Query('programId') programId?: string,
+  ) {
+    return this.program.applyImport(
+      user.id,
+      dto.workouts,
+      actorOf(user),
+      programId,
+    );
   }
 
-  /** Упражнения (по порядку) и настройки цикла. */
+  /** Упражнения (по порядку), настройки цикла и какая это программа. */
+  @ProgramIdQuery()
   @Get()
-  get(@CurrentUser() user: AuthUser) {
-    return this.program.get(user.id);
+  get(@CurrentUser() user: AuthUser, @Query('programId') programId?: string) {
+    return this.program.get(user.id, programId);
   }
 
-  /**
-   * Заполнить пустую программу шаблоном (онбординг на «Сегодня»). Только
-   * сам клиент: тренер собирает программу клиента вручную.
-   */
+  /** Заполнить пустую программу шаблоном (онбординг на «Сегодня»). */
+  @ProgramIdQuery()
   @Post('template')
   @HttpCode(200)
-  applyTemplate(@CurrentUser() user: AuthUser, @Body() dto: ApplyTemplateDto) {
-    if (user.actorId)
-      throw new ForbiddenException('Шаблон выбирает сам клиент');
-    return this.program.applyTemplate(user.id, dto.template);
+  applyTemplate(
+    @CurrentUser() user: AuthUser,
+    @Body() dto: ApplyTemplateDto,
+    @Query('programId') programId?: string,
+  ) {
+    return this.program.applyTemplate(
+      user.id,
+      dto.template,
+      actorOf(user),
+      programId,
+    );
   }
 
+  @ProgramIdQuery()
   @Patch('settings')
   updateSettings(
     @CurrentUser() user: AuthUser,
     @Body() dto: UpdateSettingsDto,
+    @Query('programId') programId?: string,
   ) {
-    return this.program.updateSettings(user.id, dto, actorOf(user));
+    return this.program.updateSettings(user.id, dto, actorOf(user), programId);
   }
 
+  @ProgramIdQuery()
   @Post('exercises')
-  create(@CurrentUser() user: AuthUser, @Body() dto: CreateExerciseDto) {
-    return this.program.createExercise(user.id, dto, actorOf(user));
+  create(
+    @CurrentUser() user: AuthUser,
+    @Body() dto: CreateExerciseDto,
+    @Query('programId') programId?: string,
+  ) {
+    return this.program.createExercise(user.id, dto, actorOf(user), programId);
   }
 
+  @ProgramIdQuery()
   @Put('exercises/order')
-  reorder(@CurrentUser() user: AuthUser, @Body() dto: ReorderDto) {
-    return this.program.reorder(user.id, dto.ids);
+  reorder(
+    @CurrentUser() user: AuthUser,
+    @Body() dto: ReorderDto,
+    @Query('programId') programId?: string,
+  ) {
+    return this.program.reorder(user.id, dto.ids, programId);
   }
 
+  @ProgramIdQuery()
   @Patch('exercises/:id')
   update(
     @CurrentUser() user: AuthUser,
     @Param('id') id: string,
     @Body() dto: UpdateExerciseDto,
+    @Query('programId') programId?: string,
   ) {
-    return this.program.updateExercise(user.id, id, dto, actorOf(user));
+    return this.program.updateExercise(
+      user.id,
+      id,
+      dto,
+      actorOf(user),
+      programId,
+    );
   }
 
+  @ProgramIdQuery()
   @Delete('exercises/:id')
   @HttpCode(204)
-  remove(@CurrentUser() user: AuthUser, @Param('id') id: string) {
-    return this.program.deleteExercise(user.id, id, actorOf(user));
+  remove(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @Query('programId') programId?: string,
+  ) {
+    return this.program.deleteExercise(user.id, id, actorOf(user), programId);
   }
 
+  @ProgramIdQuery()
   @Post('bases')
   @HttpCode(200)
-  setBases(@CurrentUser() user: AuthUser, @Body() dto: BasesDto) {
-    return this.program.setBases(user.id, dto.bases, actorOf(user));
+  setBases(
+    @CurrentUser() user: AuthUser,
+    @Body() dto: BasesDto,
+    @Query('programId') programId?: string,
+  ) {
+    return this.program.setBases(user.id, dto.bases, actorOf(user), programId);
   }
 }
 

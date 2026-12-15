@@ -3,6 +3,7 @@ import { draftsQuery, useEntries } from '@/entities/entry'
 import { useProgram } from '@/entities/program'
 import { useMe } from '@/entities/session'
 import { CoachChangesCard } from '@/features/ack-changes'
+import { ProgramSwitcher } from '@/features/choose-program'
 import { ImportXlsx } from '@/features/import-xlsx'
 import { LegacyImportCard } from '@/features/import-legacy'
 import { InstallCard } from '@/features/install-app'
@@ -38,6 +39,7 @@ export function TodayPage() {
 
   return (
     <div className="flex flex-col gap-6">
+      {me?.role !== 'coach' && <ProgramSwitcher mode="today" />}
       <Workout
         program={program.data}
         entries={journal.entries}

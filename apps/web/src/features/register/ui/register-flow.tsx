@@ -1,4 +1,4 @@
-import { Dumbbell, Shuffle, Sparkles, Zap } from 'lucide-react'
+import { Dumbbell, Shuffle, Sparkles, Weight, Zap } from 'lucide-react'
 import { useState } from 'react'
 import { PROGRAM_TEMPLATES, type ProgramTemplate } from '@/entities/program'
 import { CredentialsCard } from '@/entities/session'
@@ -11,6 +11,7 @@ const ICONS: Record<ProgramTemplate, typeof Dumbbell> = {
   back: Dumbbell,
   'upper-lower': Shuffle,
   'full-body': Zap,
+  kettlebell: Weight,
   empty: Sparkles,
 }
 const templates = PROGRAM_TEMPLATES.map((t) => ({ ...t, icon: ICONS[t.id] }))

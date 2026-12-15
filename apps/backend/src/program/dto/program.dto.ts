@@ -11,6 +11,7 @@ import {
   IsObject,
   IsOptional,
   IsString,
+  IsUUID,
   Length,
   Matches,
   Max,
@@ -255,4 +256,37 @@ export class ApplyImportDto {
   @ArrayMinSize(1)
   @ArrayMaxSize(7)
   workouts: unknown[];
+}
+
+export class CreateProgramDto {
+  @ApiProperty({ maxLength: 60, example: 'Гиря дома' })
+  @IsString()
+  @MaxLength(80)
+  title: string;
+
+  @ApiProperty({ enum: PROGRAM_TEMPLATES })
+  @IsIn(PROGRAM_TEMPLATES)
+  template: ProgramTemplate;
+}
+
+export class RenameProgramDto {
+  @ApiProperty({ maxLength: 60 })
+  @IsString()
+  @MaxLength(80)
+  title: string;
+}
+
+export class ProgramDayDto {
+  @ApiProperty({ example: '2026-12-15' })
+  @Matches(ISO_DATE)
+  date: string;
+
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'null или активная — убрать',
+  })
+  @ValidateIf((o: ProgramDayDto) => o.programId !== null)
+  @IsUUID()
+  programId: string | null;
 }

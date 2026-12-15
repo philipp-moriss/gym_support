@@ -2,15 +2,24 @@ import {
   Column,
   Entity,
   ForeignKey,
+  Index,
   PrimaryColumn,
   UpdateDateColumn,
 } from 'typeorm';
 import type { DayPlan, WorkoutType } from '../program.types';
 
-/** Цикл, расписание и правила пользователя: одна строка на аккаунт. */
+/** Цикл, расписание и правила программы: одна строка на программу. */
 @Entity('program_settings')
 export class ProgramSettings {
   @PrimaryColumn('uuid')
+  @ForeignKey('programs', {
+    name: 'FK_program_settings_program',
+    onDelete: 'CASCADE',
+  })
+  programId: string;
+
+  @Index('IDX_program_settings_user')
+  @Column('uuid')
   @ForeignKey('accounts', {
     name: 'FK_program_settings_account',
     onDelete: 'CASCADE',

@@ -54,6 +54,23 @@ describe('program template (e2e)', () => {
       .expect(409);
   });
 
+  it('kettlebell template: two workouts, technique from the catalog', async () => {
+    const auth = await client('kettlebell');
+    const res = await http().get('/api/program').set(auth).expect(200);
+    expect(res.body.settings.workouts.map((w: { id: string }) => w.id)).toEqual(
+      ['kb-a', 'kb-b'],
+    );
+    const swing = res.body.exercises.find(
+      (e: { id: string }) => e.id === 'kb-swing',
+    );
+    expect(swing.workouts).toEqual(['kb-a', 'kb-b']);
+    expect(swing.images).toEqual([
+      '/exercise-images/kettlebell-swing/0.jpg',
+      '/exercise-images/kettlebell-swing/1.jpg',
+    ]);
+    expect(swing.howTo.length).toBeGreaterThan(0);
+  });
+
   it('rejects a filled program and the empty template', async () => {
     const auth = await client('back');
     await http()

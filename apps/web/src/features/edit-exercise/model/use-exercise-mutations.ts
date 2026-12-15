@@ -1,25 +1,22 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation } from '@tanstack/react-query'
 import {
-  programKey,
+  usePinnedProgram,
   type Exercise,
   type ExerciseInput,
   type Program,
 } from '@/entities/program'
-import { api } from '@/shared/api'
 
+/** Оптимистичная правка кэша программы — той, для которой мутация. */
 function usePatchCache() {
-  const queryClient = useQueryClient()
+  const pinned = usePinnedProgram()
   return {
-    queryClient,
+    ...pinned,
     async optimistic(update: (p: Program) => Program) {
-      await queryClient.cancelQueries({ queryKey: programKey })
-      const prev = queryClient.getQueryData<Program>(programKey)
-      if (prev) queryClient.setQueryData(programKey, update(prev))
+      const prev = await pinned.snapshot()
+      if (prev) pinned.write(update(prev))
       return { prev }
     },
-    rollback: (ctx?: { prev?: Program }) =>
-      queryClient.setQueryData(programKey, ctx?.prev),
-    refetch: () => queryClient.invalidateQueries({ queryKey: programKey }),
+    rollback: (ctx?: { prev?: Program }) => pinned.write(ctx?.prev),
   }
 }
 
@@ -27,9 +24,9 @@ export function useCreateExercise() {
   const cache = usePatchCache()
   return useMutation({
     mutationFn: (input: ExerciseInput) =>
-      api.post<Exercise>('/program/exercises', input),
+      cache.api.post<Exercise>('/program/exercises', input),
     onSuccess: (created) =>
-      cache.queryClient.setQueryData<Program>(programKey, (p) =>
+      cache.write((p) =>
         p ? { ...p, exercises: [...p.exercises, created] } : p,
       ),
   })
@@ -44,7 +41,7 @@ export function useUpdateExercise() {
     }: {
       id: string
       patch: Partial<ExerciseInput>
-    }) => api.patch<Exercise>(`/program/exercises/${id}`, patch),
+    }) => cache.api.patch<Exercise>(`/program/exercises/${id}`, patch),
     onMutate: ({ id, patch }) =>
       cache.optimistic((p) => ({
         ...p,
@@ -63,7 +60,7 @@ export function useUpdateExercise() {
       })),
     onError: (_e, _v, ctx) => cache.rollback(ctx),
     onSuccess: (saved) =>
-      cache.queryClient.setQueryData<Program>(programKey, (p) =>
+      cache.write((p) =>
         p
           ? {
               ...p,
@@ -79,7 +76,7 @@ export function useUpdateExercise() {
 export function useDeleteExercise() {
   const cache = usePatchCache()
   return useMutation({
-    mutationFn: (id: string) => api.delete(`/program/exercises/${id}`),
+    mutationFn: (id: string) => cache.api.delete(`/program/exercises/${id}`),
     onMutate: (id) =>
       cache.optimistic((p) => ({
         ...p,
@@ -96,7 +93,7 @@ export function useReorderExercises() {
   const cache = usePatchCache()
   return useMutation({
     mutationFn: (ids: string[]) =>
-      api.put<Program>('/program/exercises/order', { ids }),
+      cache.api.put<Program>('/program/exercises/order', { ids }),
     onMutate: (ids) =>
       cache.optimistic((p) => ({
         ...p,
@@ -106,7 +103,7 @@ export function useReorderExercises() {
         })),
       })),
     onError: (_e, _v, ctx) => cache.rollback(ctx),
-    onSuccess: (program) => cache.queryClient.setQueryData(programKey, program),
+    onSuccess: (program) => cache.write(program),
   })
 }
 
@@ -115,7 +112,7 @@ export function useSetBases() {
   const cache = usePatchCache()
   return useMutation({
     mutationFn: (bases: Record<string, number>) =>
-      api.post<Program>('/program/bases', { bases }),
-    onSuccess: (program) => cache.queryClient.setQueryData(programKey, program),
+      cache.api.post<Program>('/program/bases', { bases }),
+    onSuccess: (program) => cache.write(program),
   })
 }

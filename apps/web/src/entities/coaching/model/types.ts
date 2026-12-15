@@ -46,9 +46,16 @@ export interface ClientNotes {
 export interface ProgramChange {
   id: string
   actorId: string
+  /** Программа на момент правки; удалена — programId null, название остаётся. */
+  programId: string | null
+  program: string | null
   exerciseId: string | null
   exercise: string | null
-  /** base, step, weeks, days, name, tips, added, removed, schedule, rules, startDate, swaps, resetAt */
+  /**
+   * base, step, weeks, days, name, tips, added, removed, schedule, rules,
+   * startDate, swaps, resetAt, program-template, program-added,
+   * program-active, program-title, program-removed
+   */
   field: string
   before: string | null
   after: string | null

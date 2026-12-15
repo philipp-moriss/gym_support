@@ -220,6 +220,12 @@ describe('coaching flow (e2e)', () => {
       ).body;
     }
     expect(analysis.status).toBe('ready');
+    // Анализ привязан к программе, по которой строился.
+    const scoped = await http()
+      .get('/api/program')
+      .set({ ...bearer(coach.token), 'X-Client-Id': clientId })
+      .expect(200);
+    expect(analysis.programId).toBe(scoped.body.program.id);
     expect(analysis.result.program.changes).toHaveLength(1);
     expect(analysis.result.program.dropped).toBe(1);
 
@@ -262,6 +268,29 @@ describe('coaching flow (e2e)', () => {
     expect(
       program.body.exercises.find((e: { id: string }) => e.id === 'bench').base,
     ).toBe(35);
+
+    // Программу анализа удалили (сначала активной стала другая) — 409.
+    const asClient = { ...bearer(coach.token), 'X-Client-Id': clientId };
+    const other = await http()
+      .post('/api/programs')
+      .set(asClient)
+      .send({ title: 'Другая', template: 'back' })
+      .expect(201);
+    await http()
+      .post(`/api/programs/${other.body.id}/activate`)
+      .set(asClient)
+      .expect(200);
+    await http()
+      .delete(`/api/programs/${analysis.programId}`)
+      .set(asClient)
+      .expect(204);
+    await http()
+      .post(`${base}/analyses/${analysis.id}/apply`)
+      .set(bearer(coach.token))
+      .send({
+        changes: [{ exerciseId: 'bench', base: 37.5, reason: 'r' }],
+      })
+      .expect(409);
   });
 
   it('admin: disabled coach cannot sign in, user tokens do not open the admin', async () => {
