@@ -56,22 +56,29 @@ export function ProgramSwitcher({ mode }: { mode: 'plan' | 'today' }) {
 
   return (
     <>
-      <Button
-        variant="highlight"
-        size="sm"
-        className="max-w-full self-start"
+      <button
+        type="button"
         aria-haspopup="dialog"
         aria-expanded={open}
         onClick={() => {
           haptic()
           setOpen(true)
         }}
+        className="flex w-full max-w-md cursor-pointer items-center gap-3 rounded-md bg-card p-3 text-left text-card-foreground transition-transform hover:-translate-y-0.5 active:scale-[0.99]"
       >
-        <span className="truncate">
-          {mode === 'today' ? `По программе «${shown?.title}»` : shown?.title}
+        <span className="grid size-11 shrink-0 place-items-center rounded-full bg-accent text-ink">
+          <Dumbbell className="size-5" />
         </span>
-        <ChevronDown />
-      </Button>
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <span className="mono-label text-muted-foreground">
+            {mode === 'today' ? 'Сегодня по программе' : 'Программа'}
+          </span>
+          <span className="truncate text-[17px] leading-tight font-bold">
+            {shown?.title}
+          </span>
+        </span>
+        <ChevronDown className="size-5 shrink-0 text-muted-foreground" />
+      </button>
       {open && (
         <Sheet label="Программы" onClose={close}>
           <div className="-mx-1 flex max-h-[68dvh] flex-col gap-3 overflow-y-auto px-1 py-1">
