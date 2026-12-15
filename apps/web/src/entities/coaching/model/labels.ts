@@ -18,6 +18,11 @@ const FIELDS: Record<string, string> = {
   startDate: 'Старт цикла',
   swaps: 'Замены',
   resetAt: 'Сброс подстройки',
+  'program-template': 'Шаблон программы',
+  'program-added': 'Новая программа',
+  'program-active': 'Активная программа',
+  'program-title': 'Название программы',
+  'program-removed': 'Программа удалена',
 }
 
 export const changeFieldLabel = (c: Pick<ProgramChange, 'field'>) =>
