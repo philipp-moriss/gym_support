@@ -1,4 +1,4 @@
-import { useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useLayoutEffect, useState } from 'react'
 import {
   Navigate,
@@ -10,13 +10,21 @@ import {
 import { activitiesKey } from '@/entities/activity'
 import { dayNotesKey, entriesKey, pendingEntries } from '@/entities/entry'
 import { nutritionKey, pendingFood } from '@/entities/food'
-import { programKey } from '@/entities/program'
+import {
+  programKey,
+  programsKey,
+  programsQuery,
+  todayProgramId,
+  useViewedProgram,
+  viewedProgram,
+  type Program,
+} from '@/entities/program'
 import { useMe } from '@/entities/session'
 import { PrivacyConsent } from '@/features/accept-privacy'
 import { useLogout } from '@/features/logout'
-import { actingAs, session } from '@/shared/api'
+import { actingAs, programScope, session } from '@/shared/api'
 import { routes } from '@/shared/config'
-import { startScreen } from '@/shared/lib'
+import { startScreen, todayIso } from '@/shared/lib'
 import { PageState } from '@/shared/ui'
 
 /** Пускает дальше только вошедшего; иначе — на экран входа. */
@@ -34,10 +42,12 @@ export function RequireAuth() {
   )
   if (startAtFood && location.pathname !== routes.today) setStartAtFood(false)
 
-  // Очередь записей без сети — своя у каждого аккаунта.
+  // Очередь записей без сети — своя у каждого аккаунта; открытая в «Плане»
+  // программа — тоже.
   useLayoutEffect(() => {
     pendingEntries.setOwner(me?.id ?? null)
     pendingFood.setOwner(me?.id ?? null)
+    viewedProgram.set(null)
   }, [me?.id])
 
   // «me» в кэше с прошлой версии — без отметки о политике: спрашиваем сервер.
@@ -105,6 +115,8 @@ export function CoachClientScope() {
       queryClient.removeQueries({ queryKey: dayNotesKey })
       queryClient.removeQueries({ queryKey: activitiesKey })
       queryClient.removeQueries({ queryKey: nutritionKey })
+      queryClient.removeQueries({ queryKey: programsKey })
+      viewedProgram.set(null)
     }
     drop()
     actingAs.set(clientId)
@@ -118,5 +130,54 @@ export function CoachClientScope() {
   }, [clientId, queryClient])
 
   if (active !== clientId) return <PageState />
+  return <Outlet />
+}
+
+/**
+ * Какую программу показывают «План» (открытая в переключателе) и «Сегодня»
+ * (программа на сегодня). Пока область не та, кэш программы выбрасываем и
+ * детей не рисуем — чужая программа не мелькнёт. Вне обёртки область пустая:
+ * остальные экраны видят активную.
+ */
+export function ProgramScope({ mode }: { mode: 'plan' | 'today' }) {
+  const queryClient = useQueryClient()
+  const viewed = useViewedProgram()
+  const programs = useQuery({ ...programsQuery(), enabled: mode === 'today' })
+  // Список не пришёл (ошибка или нет сети) — «Сегодня» по активной.
+  const wanted: string | null | undefined =
+    mode === 'plan'
+      ? viewed
+      : programs.data
+        ? todayProgramId(programs.data, todayIso())
+        : programs.isError || programs.isPaused
+          ? null
+          : undefined
+  const [scoped, setScoped] = useState<string | null | undefined>(undefined)
+
+  useLayoutEffect(() => {
+    if (wanted === undefined) return
+    // Кэш с прошлого запуска мог остаться от другой программы.
+    const ref = queryClient.getQueryData<Program>(programKey)?.program
+    const stale = ref && (wanted ? ref.id !== wanted : !ref.active)
+    if (programScope.get() !== wanted || stale) {
+      programScope.set(wanted)
+      queryClient.removeQueries({ queryKey: programKey })
+    }
+    // Дети должны смонтироваться уже после переключения: их запросы стартуют в их эффектах.
+    // oxlint-disable-next-line react/set-state-in-effect
+    setScoped(wanted)
+  }, [wanted, queryClient])
+
+  // Ушли со страницы — остальные экраны снова видят активную.
+  useLayoutEffect(
+    () => () => {
+      if (programScope.get() === null) return
+      programScope.set(null)
+      queryClient.removeQueries({ queryKey: programKey })
+    },
+    [queryClient],
+  )
+
+  if (wanted === undefined || scoped !== wanted) return <PageState />
   return <Outlet />
 }

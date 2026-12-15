@@ -27,7 +27,7 @@ import { TodayPage } from '@/pages/today'
 import { coachPaths, routes } from '@/shared/config'
 import { AppShell } from '@/widgets/app-shell'
 import { CoachShell } from '@/widgets/coach-shell'
-import { CoachClientScope, RequireAuth } from './guards'
+import { CoachClientScope, ProgramScope, RequireAuth } from './guards'
 
 export const router = createBrowserRouter([
   { path: routes.login, element: <LoginPage /> },
@@ -38,12 +38,22 @@ export const router = createBrowserRouter([
       {
         element: <AppShell />,
         children: [
-          { path: routes.today, element: <TodayPage /> },
-          { path: routes.plan, element: <PlanPage /> },
-          { path: routes.planExercises, element: <PlanExercisesPage /> },
-          { path: routes.planSchedule, element: <PlanSchedulePage /> },
-          { path: routes.planCycle, element: <PlanCyclePage /> },
-          { path: routes.planRules, element: <PlanRulesPage /> },
+          {
+            // «Сегодня» — по программе на сегодня.
+            element: <ProgramScope mode="today" />,
+            children: [{ path: routes.today, element: <TodayPage /> }],
+          },
+          {
+            // «План» — по открытой программе; область живёт между подстраницами.
+            element: <ProgramScope mode="plan" />,
+            children: [
+              { path: routes.plan, element: <PlanPage /> },
+              { path: routes.planExercises, element: <PlanExercisesPage /> },
+              { path: routes.planSchedule, element: <PlanSchedulePage /> },
+              { path: routes.planCycle, element: <PlanCyclePage /> },
+              { path: routes.planRules, element: <PlanRulesPage /> },
+            ],
+          },
           { path: routes.profile, element: <ProfilePage /> },
           { path: routes.journal, element: <JournalPage /> },
           { path: routes.awards, element: <AwardsPage /> },
@@ -72,14 +82,22 @@ export const router = createBrowserRouter([
             element: <CoachClientScope />,
             children: [
               { path: coachPaths.client, element: <CoachClientPage /> },
-              { path: coachPaths.plan, element: <PlanPage /> },
               {
-                path: coachPaths.planExercises,
-                element: <PlanExercisesPage />,
+                element: <ProgramScope mode="plan" />,
+                children: [
+                  { path: coachPaths.plan, element: <PlanPage /> },
+                  {
+                    path: coachPaths.planExercises,
+                    element: <PlanExercisesPage />,
+                  },
+                  {
+                    path: coachPaths.planSchedule,
+                    element: <PlanSchedulePage />,
+                  },
+                  { path: coachPaths.planCycle, element: <PlanCyclePage /> },
+                  { path: coachPaths.planRules, element: <PlanRulesPage /> },
+                ],
               },
-              { path: coachPaths.planSchedule, element: <PlanSchedulePage /> },
-              { path: coachPaths.planCycle, element: <PlanCyclePage /> },
-              { path: coachPaths.planRules, element: <PlanRulesPage /> },
               { path: coachPaths.journal, element: <JournalPage /> },
               { path: coachPaths.food, element: <NutritionPage /> },
               {
