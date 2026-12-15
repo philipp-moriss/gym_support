@@ -7,6 +7,7 @@ import {
   ProgramChangesController,
   ProgramController,
 } from './controllers/program.controller';
+import { ProgramsController } from './controllers/programs.controller';
 import { CatalogExercise } from './entities/catalog-exercise.entity';
 import { Exercise } from './entities/exercise.entity';
 import { ProgramChange } from './entities/program-change.entity';
@@ -16,6 +17,7 @@ import { Program } from './entities/program.entity';
 import { CatalogService } from './services/catalog.service';
 import { ProgramImportService } from './services/program-import.service';
 import { ProgramService } from './services/program.service';
+import { ProgramsService } from './services/programs.service';
 
 /** Программа тренировок пользователя: свои упражнения, веса, расписание, журнал правок тренера, каталог. */
 @Module({
@@ -30,9 +32,15 @@ import { ProgramService } from './services/program.service';
     ]),
     AiModule,
   ],
-  controllers: [ProgramChangesController, ProgramController, CatalogController],
+  controllers: [
+    ProgramChangesController,
+    ProgramsController,
+    ProgramController,
+    CatalogController,
+  ],
   providers: [
     ProgramService,
+    ProgramsService,
     ProgramImportService,
     CatalogService,
     { provide: PROGRAM_SEEDER, useExisting: ProgramService },
