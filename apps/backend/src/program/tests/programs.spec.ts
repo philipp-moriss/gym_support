@@ -10,6 +10,11 @@ describe('resumeStartDate', () => {
     expect(resumeStartDate('2026-10-19', paused, now)).toBe('2026-11-02');
   });
 
+  it('shifts by one week after a pause of exactly 7 days', () => {
+    const now = new Date(paused.getTime() + 7 * day);
+    expect(resumeStartDate('2026-10-19', paused, now)).toBe('2026-10-26');
+  });
+
   it('keeps the start after a pause shorter than a week', () => {
     const now = new Date(paused.getTime() + 6 * day);
     expect(resumeStartDate('2026-10-19', paused, now)).toBe('2026-10-19');
@@ -24,6 +29,10 @@ describe('resumeStartDate', () => {
 describe('normalizeTitle', () => {
   it('trims and collapses spaces', () => {
     expect(normalizeTitle('  Гиря   дома ')).toBe('Гиря дома');
+  });
+
+  it('collapses tabs and newlines', () => {
+    expect(normalizeTitle('Гиря\t\tдома\n\nутро')).toBe('Гиря дома утро');
   });
 
   it('rejects empty and too long titles', () => {

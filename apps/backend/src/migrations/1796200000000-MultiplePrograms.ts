@@ -82,6 +82,12 @@ export class MultiplePrograms1796200000000 implements MigrationInterface {
       `ALTER TABLE "program_changes" ADD CONSTRAINT "FK_program_changes_program" FOREIGN KEY ("programId") REFERENCES "programs"("id") ON DELETE SET NULL ON UPDATE NO ACTION`,
     );
 
+    // ai_analyses: правки ИИ применяются к программе, по которой строился анализ.
+    await q.query(`ALTER TABLE "ai_analyses" ADD "programId" uuid`);
+    await q.query(
+      `ALTER TABLE "ai_analyses" ADD CONSTRAINT "FK_ai_analyses_program" FOREIGN KEY ("programId") REFERENCES "programs"("id") ON DELETE SET NULL ON UPDATE NO ACTION`,
+    );
+
     await q.query(
       `CREATE TABLE "program_days" ("userId" uuid NOT NULL, "date" date NOT NULL, "programId" uuid NOT NULL, CONSTRAINT "PK_program_days" PRIMARY KEY ("userId"))`,
     );
@@ -95,6 +101,20 @@ export class MultiplePrograms1796200000000 implements MigrationInterface {
 
   public async down(q: QueryRunner): Promise<void> {
     await q.query(`DROP TABLE "program_days"`);
+    await q.query(
+      `ALTER TABLE "ai_analyses" DROP CONSTRAINT "FK_ai_analyses_program"`,
+    );
+    await q.query(`ALTER TABLE "ai_analyses" DROP COLUMN "programId"`);
+    // У кого нет активной — активной становится самая старая, чтобы не потерять всё.
+    await q.query(
+      `UPDATE "programs" SET "active" = true WHERE "id" IN (
+         SELECT DISTINCT ON ("userId") "id" FROM "programs" p
+          WHERE NOT EXISTS (
+            SELECT 1 FROM "programs" a WHERE a."userId" = p."userId" AND a."active"
+          )
+          ORDER BY "userId", "createdAt"
+       )`,
+    );
     // Остаются только активные программы: у аккаунта снова одна.
     await q.query(`DELETE FROM "programs" WHERE NOT "active"`);
 

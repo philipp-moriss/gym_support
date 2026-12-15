@@ -220,6 +220,12 @@ describe('coaching flow (e2e)', () => {
       ).body;
     }
     expect(analysis.status).toBe('ready');
+    // Анализ привязан к программе, по которой строился.
+    const scoped = await http()
+      .get('/api/program')
+      .set({ ...bearer(coach.token), 'X-Client-Id': clientId })
+      .expect(200);
+    expect(analysis.programId).toBe(scoped.body.program.id);
     expect(analysis.result.program.changes).toHaveLength(1);
     expect(analysis.result.program.dropped).toBe(1);
 

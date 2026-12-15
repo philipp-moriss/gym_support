@@ -7,7 +7,13 @@ import {
 import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
 import { isUUID } from 'class-validator';
 import { randomBytes } from 'crypto';
-import { DataSource, EntityManager, IsNull, Repository } from 'typeorm';
+import {
+  DataSource,
+  EntityManager,
+  IsNull,
+  QueryFailedError,
+  Repository,
+} from 'typeorm';
 import type {
   ExerciseChange,
   ProgramAccess,
@@ -28,6 +34,7 @@ import { Program } from '../entities/program.entity';
 import { TEMPLATE_CATALOG_SLUGS } from '../catalog-media';
 import { TEMPLATE_TITLES, templates } from '../templates';
 import { foreign, logChanges } from './change-log';
+import { resumeStartDate } from './programs';
 import {
   normalizeImport,
   stepFor,
@@ -69,6 +76,11 @@ const mondayOf = (date: string) => {
   d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
   return d.toISOString().slice(0, 10);
 };
+
+/** Нарушение уникальности в Postgres (23505). */
+const isUniqueViolation = (e: unknown) =>
+  e instanceof QueryFailedError &&
+  (e.driverError as { code?: string } | undefined)?.code === '23505';
 
 /** Фото и «Как делать» из каталога — упражнениям с тем же названием, если у них пусто. */
 export const fillTechniqueFromCatalog = (m: EntityManager, userId?: string) =>
@@ -115,17 +127,42 @@ export class ProgramService implements ProgramSeeder, ProgramAccess {
     }
     const active = await this.programs.findOneBy({ userId, active: true });
     if (active) return active;
-    // Активной нет (сбой) — активной становится самая старая.
+    // Активной нет (сбой) — активной становится самая старая, цикл сдвигается на паузу.
     const first = await this.programs.findOne({
       where: { userId },
       order: { createdAt: 'ASC' },
     });
-    if (first) {
-      await this.programs.update(first.id, { active: true, pausedAt: null });
-      return { ...first, active: true, pausedAt: null };
+    try {
+      if (!first) {
+        await this.seed(userId, 'empty');
+        return await this.programs.findOneByOrFail({ userId, active: true });
+      }
+      // Только из неактивной: цикл сдвигает один запрос, а не каждый параллельный.
+      const { affected } = await this.programs.update(
+        { id: first.id, active: false },
+        { active: true, pausedAt: null },
+      );
+      if (!affected)
+        return await this.programs.findOneByOrFail({ userId, active: true });
+    } catch (e) {
+      // Параллельный запрос успел первым — его активная программа и есть ответ.
+      if (isUniqueViolation(e))
+        return this.programs.findOneByOrFail({ userId, active: true });
+      throw e;
     }
-    await this.seed(userId, 'empty');
-    return this.programs.findOneByOrFail({ userId, active: true });
+    const settings = await this.settings.findOneBy({ programId: first.id });
+    if (settings?.cycleStartedAt && first.pausedAt)
+      await this.settings.update(
+        { programId: first.id },
+        {
+          startDate: resumeStartDate(
+            settings.startDate,
+            first.pausedAt,
+            new Date(),
+          ),
+        },
+      );
+    return { ...first, active: true, pausedAt: null };
   }
 
   async seed(userId: string, template: ProgramTemplate) {
@@ -166,16 +203,22 @@ export class ProgramService implements ProgramSeeder, ProgramAccess {
     const settings = await this.settings.findOneBy({ programId: program.id });
     if (settings) return settings;
     const t = templates.empty;
-    await this.settings.insert({
-      userId: program.userId,
-      programId: program.id,
-      startDate: thisMonday(),
-      swaps: {},
-      resetAt: null,
-      schedule: t.schedule,
-      rules: t.rules,
-      workouts: t.workouts,
-    });
+    // orIgnore: параллельный запрос мог вставить строку раньше.
+    await this.settings
+      .createQueryBuilder()
+      .insert()
+      .values({
+        userId: program.userId,
+        programId: program.id,
+        startDate: thisMonday(),
+        swaps: {},
+        resetAt: null,
+        schedule: t.schedule,
+        rules: t.rules,
+        workouts: t.workouts,
+      })
+      .orIgnore()
+      .execute();
     return this.settings.findOneByOrFail({ programId: program.id });
   }
 

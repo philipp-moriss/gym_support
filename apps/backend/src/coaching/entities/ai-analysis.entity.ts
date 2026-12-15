@@ -18,6 +18,17 @@ export class AiAnalysis extends BaseEntity {
   @Column('uuid')
   coachId: string;
 
+  /**
+   * Программа, по которой строился анализ: правки применяются к ней, даже если
+   * активной стала другая. null — анализ до появления программ или программа удалена.
+   */
+  @ForeignKey('programs', {
+    name: 'FK_ai_analyses_program',
+    onDelete: 'SET NULL',
+  })
+  @Column({ type: 'uuid', nullable: true })
+  programId: string | null;
+
   @Column({ type: 'varchar', length: 10, default: 'pending' })
   status: 'pending' | 'ready' | 'failed';
 

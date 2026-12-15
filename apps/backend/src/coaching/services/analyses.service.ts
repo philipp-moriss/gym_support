@@ -109,10 +109,13 @@ export class AnalysesService {
     const row = await this.get(coachId, clientId, id);
     if (row.status !== 'ready')
       throw new ConflictException('Analysis is not ready');
-    const program = await this.program.applyExerciseChanges(clientId, changes, {
-      id: coachId,
-      source: 'ai',
-    });
+    // Правки — в программу анализа; у старых анализов (без programId) — в активную.
+    const program = await this.program.applyExerciseChanges(
+      clientId,
+      changes,
+      { id: coachId, source: 'ai' },
+      row.programId ?? undefined,
+    );
     await this.analyses.update(row.id, { appliedAt: new Date() });
     return program;
   }
@@ -151,6 +154,7 @@ export class AnalysesService {
         this.journal.history(clientId, since),
         this.notes.findOneBy({ clientId }),
       ]);
+      await this.analyses.update(id, { programId: program.program.id });
       const notes = note?.text ?? '';
       const week = cycleWeek(program.settings, today);
 
