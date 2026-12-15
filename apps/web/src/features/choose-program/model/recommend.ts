@@ -1,6 +1,6 @@
 import type { ProgramTemplate } from '@/entities/program'
 
-export type Focus = 'strength' | 'back' | 'fit'
+export type Focus = 'strength' | 'back' | 'fit' | 'kettlebell'
 export type Days = 2 | 3 | 4
 export type Level = 'new' | 'some' | 'pro'
 
@@ -22,6 +22,11 @@ export const FOCUSES: { key: Focus; label: string; hint: string }[] = [
     hint: 'Болит спина, грыжа или протрузии — без осевой нагрузки',
   },
   { key: 'fit', label: 'Просто быть в форме', hint: 'Здоровье и тонус' },
+  {
+    key: 'kettlebell',
+    label: 'Только гиря',
+    hint: 'Дома или на улице, без зала',
+  },
 ]
 
 export const DAYS: { key: Days; label: string; hint: string }[] = [
@@ -42,7 +47,7 @@ export interface Recommendation {
 }
 
 /**
- * Ответы → шаблон. Спина — всегда «Для спины». Сплит верх/низ — только
+ * Ответы → шаблон. Спина — всегда «Для спины», гиря — «Гиря». Сплит верх/низ — только
  * если 4+ раза в неделю и не новичок; иначе «Всё тело»: каждая мышца
  * несколько раз в неделю при 2–3 тренировках.
  */
@@ -51,6 +56,11 @@ export function recommend(a: Answers): Recommendation | null {
     return {
       template: 'back',
       why: 'Без осевой нагрузки и с правилами безопасности: веса растут, только когда спина в порядке.',
+    }
+  if (a.focus === 'kettlebell')
+    return {
+      template: 'kettlebell',
+      why: 'Одна гиря закрывает всё тело: махи для ягодиц и выносливости, присед, жим и тяга — на силу.',
     }
   if (!a.focus || !a.days || !a.level) return null
   if (a.days >= 4 && a.level !== 'new')

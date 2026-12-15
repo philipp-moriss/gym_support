@@ -4,6 +4,7 @@ export const PROGRAM_TEMPLATES = [
   'empty',
   'upper-lower',
   'full-body',
+  'kettlebell',
 ] as const;
 export type ProgramTemplate = (typeof PROGRAM_TEMPLATES)[number];
 

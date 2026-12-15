@@ -1,5 +1,6 @@
 /** Шаблоны программ бэкенда (PROGRAM_TEMPLATES). */
-export type ProgramTemplate = 'back' | 'upper-lower' | 'full-body' | 'empty'
+export type ProgramTemplate =
+  'back' | 'upper-lower' | 'full-body' | 'kettlebell' | 'empty'
 
 /**
  * Название и описание шаблона: при регистрации и в онбординге на «Сегодня».
@@ -28,6 +29,11 @@ export const PROGRAM_TEMPLATES: {
     title: 'Всё тело, 3 дня',
     name: 'Всё тело',
     text: 'Пн, ср, пт: по упражнению на каждую группу мышц. Хороший старт для новичка.',
+  },
+  {
+    id: 'kettlebell',
+    title: 'Гиря, 3 дня',
+    text: 'Дома или на улице, нужна только гиря. Две тренировки по очереди: махи, присед, жим, тяга, взятие, выпады, турецкий подъём.',
   },
   {
     id: 'empty',

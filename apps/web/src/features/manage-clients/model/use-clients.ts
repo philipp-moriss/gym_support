@@ -8,7 +8,8 @@ import {
 import { api } from '@/shared/api'
 
 /** Шаблоны программ бэкенда (PROGRAM_TEMPLATES). */
-export type ProgramTemplate = 'back' | 'upper-lower' | 'full-body' | 'empty'
+export type ProgramTemplate =
+  'back' | 'upper-lower' | 'full-body' | 'kettlebell' | 'empty'
 
 /** Тренер заводит клиента: аккаунт с программой, код входа — в ответе один раз. */
 export function useCreateClient() {

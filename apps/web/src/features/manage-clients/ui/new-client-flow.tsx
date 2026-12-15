@@ -8,6 +8,7 @@ const templateChips: [ProgramTemplate, string][] = [
   ['back', 'Для спины'],
   ['upper-lower', 'Верх / низ, 4 дня'],
   ['full-body', 'Всё тело, 3 дня'],
+  ['kettlebell', 'Гиря, 3 дня'],
   ['empty', 'С нуля'],
 ]
 

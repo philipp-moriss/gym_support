@@ -4,6 +4,7 @@ import type {
   ProgramTemplateData,
   WeekPlan,
 } from './program.types';
+import { kettlebell } from './kettlebell-template';
 import { fullBody, upperLower } from './split-templates';
 
 export const same = (plan: WeekPlan): WeekPlan[] =>
@@ -264,7 +265,7 @@ export const defaultSchedule = (): DayPlan[] =>
   );
 
 export const templates: Record<
-  'back' | 'empty' | 'upper-lower' | 'full-body',
+  'back' | 'empty' | 'upper-lower' | 'full-body' | 'kettlebell',
   ProgramTemplateData
 > = {
   back: {
@@ -281,6 +282,7 @@ export const templates: Record<
   },
   'upper-lower': upperLower,
   'full-body': fullBody,
+  kettlebell,
 };
 
 /** Название первой программы и программы из шаблона по умолчанию. */

@@ -24,7 +24,7 @@ const TITLES: Record<Step, string> = {
 
 /**
  * Программа пустая: три вопроса в один тап каждый → подходящий шаблон →
- * «Взять программу». Спина сразу ведёт к шаблону «Для спины». Можно выбрать
+ * «Взять программу». Спина и гиря сразу ведут к своему шаблону. Можно выбрать
  * другой шаблон или собрать программу самому.
  */
 export function ProgramOnboarding({
@@ -39,10 +39,11 @@ export function ProgramOnboarding({
   const apply = useApplyTemplate()
   const step = history[history.length - 1]
   const rec = recommend(a)
-  const steps: Step[] =
-    a.focus === 'back'
-      ? ['focus', 'result']
-      : ['focus', 'days', 'level', 'result']
+  // Спина и гиря — сразу к шаблону, без вопросов о днях и опыте.
+  const direct = (f: Answers['focus']) => f === 'back' || f === 'kettlebell'
+  const steps: Step[] = direct(a.focus)
+    ? ['focus', 'result']
+    : ['focus', 'days', 'level', 'result']
 
   const goTo = (next: Step) => {
     haptic()
@@ -99,7 +100,7 @@ export function ProgramOnboarding({
               active={a.focus === o.key}
               onClick={() => {
                 setA({ ...a, focus: o.key })
-                goTo(o.key === 'back' ? 'result' : 'days')
+                goTo(direct(o.key) ? 'result' : 'days')
               }}
             />
           ))}
