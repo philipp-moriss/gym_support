@@ -1,4 +1,12 @@
-import { Check, ChevronDown } from 'lucide-react'
+import {
+  CalendarCheck,
+  Check,
+  ChevronDown,
+  Dumbbell,
+  Pencil,
+  Trash2,
+  X,
+} from 'lucide-react'
 import { useState } from 'react'
 import {
   todayProgramId,
@@ -148,7 +156,15 @@ export function ProgramSwitcher({ mode }: { mode: 'plan' | 'today' }) {
   )
 }
 
-/** Программа в списке «Плана»: активная — жёлтый контур и подпись. */
+/** Цвет кружка: активная — жёлтый, на сегодня — небо, остальные — сирень. */
+const tone = (active: boolean, today?: boolean) =>
+  active ? 'var(--hi-vis-yellow)' : today ? 'var(--sky)' : 'var(--lilac)'
+
+/**
+ * Программа в списке «Плана»: кружок с иконкой, название и подпись (тап —
+ * открыть), справа — переименовать и удалить, снизу — главные действия.
+ * Активная — жёлтый контур.
+ */
 function ProgramRow({
   program,
   shown,
@@ -176,57 +192,117 @@ function ProgramRow({
     remove.reset()
     setToday.reset()
   }
+  const Icon = today && !program.active ? CalendarCheck : Dumbbell
+  const hint = [
+    `${program.exercises} ${plural(program.exercises, ['упражнение', 'упражнения', 'упражнений'])}`,
+    program.active ? 'активная' : today ? 'на сегодня' : null,
+    // Активная и так открыта по умолчанию — подпись только для чужой.
+    shown && !program.active ? 'открыта' : null,
+  ]
+    .filter(Boolean)
+    .join(' · ')
+  const save = () => {
+    fresh()
+    rename.mutate(
+      { id: program.id, title: title.trim() },
+      { onSuccess: () => setRenaming(false) },
+    )
+  }
 
   return (
     <div
       className={cn(
         'flex flex-col gap-3 rounded-md p-3',
-        program.active ? 'border-[3px] border-accent' : 'bg-muted',
+        program.active ? 'bg-card ring-[3px] ring-accent' : 'bg-muted',
       )}
     >
-      {renaming ? (
-        <div className="flex gap-2">
-          <Input
-            value={title}
-            maxLength={60}
-            autoFocus
-            aria-label="Название программы"
-            onChange={(e) => setTitle(e.target.value)}
-          />
-          <Button
-            variant="ink"
-            disabled={rename.isPending || !title.trim()}
-            onClick={() => {
-              fresh()
-              rename.mutate(
-                { id: program.id, title: title.trim() },
-                { onSuccess: () => setRenaming(false) },
-              )
+      <div className="flex items-center gap-2">
+        {renaming ? (
+          <form
+            className="flex min-w-0 flex-1 gap-2"
+            onSubmit={(e) => {
+              e.preventDefault()
+              if (title.trim() && !rename.isPending) save()
             }}
           >
-            Сохранить
-          </Button>
-        </div>
-      ) : (
-        <div className="flex items-baseline justify-between gap-2">
-          <span className="min-w-0 font-bold break-words">{program.title}</span>
-          <span className="mono-label shrink-0 text-muted-foreground">
-            {program.active
-              ? 'активная'
-              : `${program.exercises} ${plural(program.exercises, ['упражнение', 'упражнения', 'упражнений'])}`}
-          </span>
-        </div>
-      )}
-      <div className="flex flex-wrap gap-2">
-        {!shown && (
-          <Button size="sm" variant="outline" onClick={onOpen}>
-            Открыть
+            <Input
+              value={title}
+              maxLength={60}
+              autoFocus
+              aria-label="Название программы"
+              onChange={(e) => setTitle(e.target.value)}
+            />
+            <Button
+              type="submit"
+              variant="ink"
+              disabled={rename.isPending || !title.trim()}
+            >
+              Сохранить
+            </Button>
+          </form>
+        ) : (
+          <button
+            type="button"
+            disabled={shown}
+            onClick={() => {
+              haptic()
+              onOpen()
+            }}
+            className="-m-1 flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-md p-1 text-left transition-transform active:scale-[0.99] disabled:cursor-default disabled:active:scale-100"
+          >
+            <span
+              className="grid size-11 shrink-0 place-items-center rounded-full text-ink"
+              style={{ background: tone(program.active, today) }}
+            >
+              <Icon className="size-5" />
+            </span>
+            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+              <span className="text-[17px] leading-tight font-bold break-words">
+                {program.title}
+              </span>
+              <span className="text-sm text-muted-foreground">{hint}</span>
+            </span>
+          </button>
+        )}
+        <Button
+          size="icon"
+          variant="ghost"
+          className="size-9"
+          aria-label={renaming ? 'Отменить переименование' : 'Переименовать'}
+          onClick={() => {
+            fresh()
+            setTitle(program.title)
+            setRenaming((v) => !v)
+          }}
+        >
+          {renaming ? <X /> : <Pencil />}
+        </Button>
+        {!program.active && !renaming && (
+          <Button
+            size="icon"
+            variant="ghost"
+            className="size-9 text-destructive"
+            aria-label="Удалить программу"
+            onClick={() => {
+              fresh()
+              setDeleting(true)
+            }}
+          >
+            <Trash2 />
           </Button>
         )}
-        {!program.active && (
+      </div>
+      {!program.active && !deleting && (
+        <div
+          className={cn(
+            'grid gap-2',
+            today !== undefined ? 'grid-cols-[1fr_auto]' : 'grid-cols-1',
+          )}
+        >
           <Button
             size="sm"
             variant="ink"
+            className="w-full px-3 tracking-normal"
             haptic
             disabled={activate.isPending}
             onClick={() => {
@@ -236,44 +312,22 @@ function ProgramRow({
           >
             Сделать активной
           </Button>
-        )}
-        {!program.active && today !== undefined && (
-          <Button
-            size="sm"
-            variant="outline"
-            disabled={setToday.isPending}
-            onClick={() => {
-              fresh()
-              setToday.mutate(today ? null : program.id)
-            }}
-          >
-            {today ? 'Снять на сегодня' : 'На сегодня'}
-          </Button>
-        )}
-        <Button
-          size="sm"
-          variant="ghost"
-          onClick={() => {
-            fresh()
-            setTitle(program.title)
-            setRenaming((v) => !v)
-          }}
-        >
-          {renaming ? 'Отмена' : 'Переименовать'}
-        </Button>
-        {!program.active && !deleting && (
-          <Button
-            size="sm"
-            variant="ghost"
-            onClick={() => {
-              fresh()
-              setDeleting(true)
-            }}
-          >
-            Удалить
-          </Button>
-        )}
-      </div>
+          {today !== undefined && (
+            <Button
+              size="sm"
+              variant="outline"
+              className="w-full px-3 tracking-normal"
+              disabled={setToday.isPending}
+              onClick={() => {
+                fresh()
+                setToday.mutate(today ? null : program.id)
+              }}
+            >
+              {today ? 'Снять на сегодня' : 'На сегодня'}
+            </Button>
+          )}
+        </div>
+      )}
       {deleting && (
         <Confirm
           danger
