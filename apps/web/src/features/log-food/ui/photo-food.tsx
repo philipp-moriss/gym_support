@@ -177,6 +177,12 @@ export function PhotoFoodCard({
   const [input, setInput] = useState<PhotoInput | null>(null)
   const [compressError, setCompressError] = useState(false)
   const [rows, setRows] = useState<Row[]>([])
+  /**
+   * Уже добавили: второй тап, пока экран не ушёл, записал бы всё ещё раз.
+   * Ref — чтобы двойной тап до перерисовки тоже не прошёл.
+   */
+  const added = useRef(false)
+  const [adding, setAdding] = useState(false)
   const [hint, setHint] = useState('')
   const [ownOpen, setOwnOpen] = useState(false)
   const [chips, setChips] = useState<string[]>([])
@@ -268,7 +274,9 @@ export function PhotoFoodCard({
     setRows((cur) => cur.map((x, j) => (j === i ? { ...x, ...patch } : x)))
 
   function addAll() {
-    if (!valid.length) return
+    if (!valid.length || added.current) return
+    added.current = true
+    setAdding(true)
     for (const r of valid)
       addFood.mutate({
         date,
@@ -567,7 +575,8 @@ export function PhotoFoodCard({
         {result ? (
           <BottomActionButton
             haptic="success"
-            disabled={!valid.length}
+            disabled={!valid.length || adding}
+            busy={adding}
             onClick={addAll}
           >
             Добавить в дневник
